@@ -177,8 +177,28 @@ banned = {c for c in calls
                                   "_try_create", "release")}
 case("🔴 the engine's holder never removes, forces or releases another's lock",
      not banned, f"it calls {sorted(banned)}")
-case("  …it takes the lock through the module's own context manager",
-     "render_lock.hold" in calls, sorted(calls))
+# 23 Nov 2026: the engine's turn is decided by EPISODE first (heavy_slot — render_lock
+# alone lets a second hold from the same process straight through), and heavy_slot is
+# the one place that then takes the file lock. So the chain is checked, both links.
+case("  …it takes its turn through heavy_slot.hold (by episode, then the file lock)",
+     "heavy_slot.hold" in calls, sorted(calls))
+SLOT = ast.parse((HERE / "heavy_slot.py").read_text(encoding="utf-8"))
+scalls = set()
+for n in ast.walk(SLOT):
+    if isinstance(n, ast.Call):
+        f = n.func
+        if isinstance(f, ast.Attribute):
+            base = f.value.id if isinstance(f.value, ast.Name) else "?"
+            scalls.add(f"{base}.{f.attr}")
+        elif isinstance(f, ast.Name):
+            scalls.add(f.id)
+case("  …and heavy_slot takes the FILE lock through the module's own context manager",
+     "render_lock.hold" in scalls and "render_lock.acquire" not in scalls, sorted(scalls))
+sbanned = {c for c in scalls
+           if c.split(".")[-1] in ("remove", "unlink", "rmtree", "kill", "terminate",
+                                   "_try_create", "release")}
+case("🔴 …and heavy_slot never removes, forces or releases another's lock",
+     not sbanned, f"it calls {sorted(sbanned)}")
 case("  …and it reads the holder through the API, never by parsing the message",
      "render_lock.read_holder" in calls, sorted(calls))
 
