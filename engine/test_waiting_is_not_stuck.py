@@ -234,7 +234,10 @@ def main():                                                            # noqa: C
     case("  …it is 'waiting', which is a legitimate state that ends by itself",
          r[1]["state"] == "waiting", str(r[1]))
     case("  …and the card NAMES what it is waiting for (#3: say who)",
-         r[1]["stage"] == "Waiting for " + engine.WAITING_ON_OTHER_LINE,
+         # 23 Nov 2026: a wait for a heavy turn now reads "Queued for the machine —"
+         # (the board's four states); the name of what it waits for is unchanged.
+         r[1]["stage"] == "Queued for the machine — waiting for "
+                          + engine.WAITING_ON_OTHER_LINE,
          r[1]["stage"])
     case("  …and it never says 'Stuck' or 'nobody is coming'",
          "Stuck" not in r[1]["stage"] and "nobody" not in r[1]["stage"].lower())

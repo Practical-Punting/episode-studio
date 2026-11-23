@@ -1882,6 +1882,10 @@ def _on_flag_cleared(ctx) -> None:
     be recorded for an episode whose halt had not even been raised yet. That is
     EP23's fault exactly (see `_record_gate_answers`), one layer up.
     """
+    # The flag is down (both callers only get here then), so "asked since" is over —
+    # whichever path saw it. Left behind, the NEXT flag would inherit an old time.
+    if ctx.state.pop("flag_since", None) is not None:
+        ctx.save()
     raised = ctx.state.get("flag_step")
     if not raised:
         return                      # no flag was ever raised — nobody has been asked
@@ -1997,6 +2001,9 @@ def flag_and_wait(ctx, name, message):
     # rendered the TITLE CARD (Jodie, 11 Aug 2026, reported twice). One field for two
     # artefacts; the board now asks by step.
     ctx.state["flag_step"] = name
+    # WHEN she was asked, so the board's "Waiting on you" strip can say how long and put
+    # the oldest first (23 Nov 2026). Kept across a restart; gone with the flag.
+    ctx.state.setdefault("flag_since", datetime.now(timezone.utc).isoformat())
     ctx.save()
     rail.flag_needs_look(ctx.id, message)
     # 🔴 THE STORED COLUMN NEVER SAYS "PAUSED". (16 Aug 2026 — three sightings in

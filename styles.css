@@ -420,3 +420,15 @@ footer{margin:34px 0 0;font-size:12.5px;color:#b3aca3;}
    a request for different covers is not a veto on the ones already offered. */
 .covers.dim{margin-top:8px;opacity:0.72;}
 .covers.dim:hover,.covers.dim:focus-within{opacity:1;}
+
+/* "Waiting on you" — her queue, oldest first (23 Nov 2026) */
+.yourturn { margin: 0 0 18px; padding: 12px 14px; border-radius: 10px;
+  border: 2px solid var(--need, #d97706); background: var(--need-bg, rgba(217,119,6,.08)); }
+.yourturn.none { border-style: dashed; opacity: .8; }
+.yourturn h2 { margin: 0 0 6px; font-size: 1.05rem; }
+.yourturn p { margin: 0; }
+.yourturn ol { margin: 0; padding-left: 1.3em; }
+.yourturn li { margin: 4px 0; line-height: 1.35; overflow-wrap: anywhere; }
+.yourturn .yt-what { font-weight: 600; }
+.yourturn .yt-title { opacity: .75; }
+.yourturn .yt-since { margin-left: .5em; font-size: .9em; opacity: .75; white-space: nowrap; }

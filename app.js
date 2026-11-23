@@ -540,7 +540,7 @@ function stageLine(ep) {
    * "Assembling…" for fifty minutes is the sentence that makes somebody intervene.
    * Naming the thing is the whole of CLAUDE.md #3 — anything that waits must say it
    * is waiting, and say WHO it is waiting on. */
-  if (ss && ss.waitingOn) return "Waiting for " + ss.waitingOn;
+  if (ss && ss.waitingOn) return "Queued for the machine — waiting for " + ss.waitingOn;
   /* 🔴 A FINISHED EPISODE IS NOT DESCRIBED BY THE LAST STEP THAT RAN. (16 Aug 2026,
    * the third sighting of C2 in one day.) EP28 sat at `ready` with all four
    * approvals TRUE while the rail advertised "Waiting on you — four approvals", and
@@ -1276,6 +1276,78 @@ function refreshArrivedCards() {
   rememberCovers();
 }
 
+/* ═══ "WAITING ON YOU" — EVERY TURN THAT IS HERS, OLDEST FIRST (Jodie, 23 Nov 2026) ═══
+ * "With three episodes on the board she needs to see at a glance which one is waiting
+ * for her." One row per thing she is being asked, read from the rail every render —
+ * DERIVED, NEVER STORED, so it cannot outlive the gate by one poll. An episode waiting
+ * only for the MACHINE (another episode's heavy turn, HeyGen cooking) is not here: the
+ * strip is her queue, and padding it with the machine's waits is how a queue stops
+ * being read. A published episode is never in it, whatever stale field it carries. */
+const FLAG_ASKS = {
+  cards_render: "look at the title card",
+  listen_check: "listen to Gordon's render",
+  thumbnail: "look at the thumbnail",
+};
+
+function yourTurns(ep) {
+  if (!ep || ep.status === "published") return [];
+  if (isTwoWay(ep)) {
+    const tw = ep.twoway || {};
+    return tw.gate ? [{ ep, what: TWOWAY_GATES[tw.gate] || tw.gate,
+                        since: tw.gate_since || null }] : [];
+  }
+  const bs = ep.build_state || {};
+  const o = bs.order || {};
+  if (ep.needs_look) {
+    const step = bs.flag_step || (bs.current || {}).step;
+    return [{ ep, what: FLAG_ASKS[step] || "have a look — something needs you",
+              since: bs.flag_since || null }];
+  }
+  if (engineStopped(ep)) return [];          // the card says so; nothing for her to click
+  if (packagingEntryPending(ep)) return [{ ep, what: "write the hook and byline",
+                                           since: ep.created_at || null }];
+  if (wordsGatePending(ep)) return [{ ep, what: "read and approve the script",
+                                      since: ep.updated_at || null }];
+  const out = [];
+  if (ep.status === "awaiting_render" ||
+      (ep.status === "building" && ep.heygen_name && !ep.render_started_at)) {
+    out.push({ ep, what: "start Gordon's render in HeyGen",
+               since: o.render_offered_at || null });
+  }
+  if (ep.status === "awaiting_cover" ||
+      ((ep.status === "building" || ep.status === "rendering") && coverPickOpen(ep))) {
+    out.push({ ep, what: "pick a cover", since: o.covers_ready_at || null });
+  }
+  if (ep.status === "awaiting_approval") out.push({ ep, what: "the four approvals",
+                                                    since: ep.finished_at || null });
+  if (ep.status === "ready") out.push({ ep, what: "publish", since: ep.updated_at || null });
+  return out;
+}
+
+function waitingOnYou(eps) {
+  const all = [].concat(...(eps || []).map(yourTurns));
+  const t = (i) => (i.since ? new Date(i.since).getTime() : Infinity);
+  return all.sort((a, b) => t(a) - t(b) ||
+                            (a.ep.ep_number || 0) - (b.ep.ep_number || 0));
+}
+
+function stripHtml(items) {
+  if (!items.length) {
+    return '<section class="yourturn none"><h2>Waiting on you</h2>' +
+           "<p>Nothing is waiting on you right now.</p></section>";
+  }
+  return '<section class="yourturn"><div class="lane-head"><h2>Waiting on you</h2>' +
+    '<span class="n">' + items.length + "</span></div><ol>" +
+    items.map((i) => {
+      const num = i.ep.ep_number != null ? "PP-EP" + i.ep.ep_number : "PP-EP?";
+      const how = i.since ? ago(i.since) : "";
+      return '<li><span class="epnum">' + esc(num) + "</span> " +
+        '<span class="yt-what">' + esc(i.what) + "</span>" +
+        '<span class="yt-title"> · ' + esc(i.ep.title || "Untitled") + "</span>" +
+        (how ? '<span class="yt-since">waiting ' + esc(how) + "</span>" : "") + "</li>";
+    }).join("") + "</ol></section>";
+}
+
 function renderBoard(force) {
   const editing = force ? [] : editingNow();
   if (editing.length) {
@@ -1300,7 +1372,7 @@ function renderBoard(force) {
   $("count").innerHTML = "<span>" + n + "</span> " +
     (n === 1 ? "episode on the rail" : "episodes on the rail");
 
-  let out = "";
+  let out = stripHtml(waitingOnYou(EPISODES));
   for (const lane of LANES) {
     // Words-gate episodes are a HUMAN step, so they surface in "Your turn"
     // rather than sitting invisibly in Waiting.
@@ -1336,7 +1408,11 @@ function twoWayCard(ep) {
   const tw = ep.twoway || {};
   const num = ep.ep_number != null ? "PP-EP" + ep.ep_number : "PP-EP?";
   const lane = twoWayLane(ep);
-  const gate = tw.gate ? (TWOWAY_GATES[tw.gate] || tw.gate) : "";
+  // 🔴 A PUBLISHED EPISODE ASKS NOTHING (Jodie, 23 Nov 2026). The runner writes `twoway`
+  // only while it runs, so EP57-59 went live still carrying "publish" and
+  // "title_thumbnail" as their gate, and the card said Published AND "Waiting on you".
+  // The STATUS is the rail's truth about the episode; a gate is only read before it.
+  const gate = (lane !== "Done" && tw.gate) ? (TWOWAY_GATES[tw.gate] || tw.gate) : "";
   const pill = lane === "Done" ? { label: "Published", cls: "ok" }
     : gate ? { label: "Your turn — " + gate, cls: "need" }
     : lane === "Waiting" ? { label: "Ready to start in Claude Code", cls: "wait" }
