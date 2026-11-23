@@ -118,6 +118,14 @@ The worked example is `scripts/ppd/` (its README); `scripts/promo/card_lint.py` 
   **Until E11 lands: a mid-episode fix needs a MANUAL restart**, and the safe window
   is while the episode is FLAGGED — nothing is in flight then. Confirm the new
   process from the LOG (`engine up — … pid=`), never from having issued a start.
+  ✏️ **SUPERSEDED IN PART, 23 NOV 2026 (the yard, 59f34a3):** a changed file now makes
+  the engine DRAIN — nothing new starts, and every episode lets go at its next safe
+  place (between steps, between phases, or in a wait) — then it exits and the supervisor
+  restarts it on the new code. A step in flight is finished, never killed. **So saving
+  engine code mid-build now interrupts the build at the next step boundary** (it resumes
+  from the checkpoint). The freeze still stands as courtesy: land when nothing builds.
+  Every heavy step takes its turn through `engine/heavy_slot.py`; the numbers live in
+  `engine/capacity.json`. See `docs/PLAN-multi-episode-engine.md`.
 - Build principles: `G:\My Drive\Planning\Principles.md` (simple, small, real,
   one-source-of-truth, well-documented).
 
