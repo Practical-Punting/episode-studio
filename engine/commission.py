@@ -852,6 +852,28 @@ def commission(*, prompt: str, place: Path, find_artefact, what: str,
                add_dirs=(), tools=DEFAULT_TOOLS, budget_usd: float = 5.0,
                timeout: int = 900, model: str | None = None,
                runner=subprocess.run, log=print, on_start=None) -> dict:
+    """Take a WRITER TURN (capacity.json writers_at_once), then commission.
+
+    🔴 23 Nov 2026 — several episodes now commission from one engine at once (the
+    drafting worker writes the next script while another episode's cards are written).
+    Each is a `claude -p` on Jodie's subscription, so the number at once is capped.
+    The turn is taken BEFORE the writer's clock starts, so a wait never eats the
+    writer's own timeout. Injected runners (the tests) spawn nothing and take no turn.
+    """
+    kw = dict(prompt=prompt, place=place, find_artefact=find_artefact, what=what,
+              add_dirs=add_dirs, tools=tools, budget_usd=budget_usd, timeout=timeout,
+              model=model, runner=runner, log=log, on_start=on_start)
+    if runner is not subprocess.run:
+        return _commission(**kw)
+    import heavy_slot                                                  # noqa: PLC0415
+    with heavy_slot.writer_turn(what, say=lambda m: log(m, flush=True)):
+        return _commission(**kw)
+
+
+def _commission(*, prompt: str, place: Path, find_artefact, what: str,
+                add_dirs=(), tools=DEFAULT_TOOLS, budget_usd: float = 5.0,
+                timeout: int = 900, model: str | None = None,
+                runner=subprocess.run, log=print, on_start=None) -> dict:
     """Commission an author. Return the verdict; raise CommissionHalt otherwise.
 
     `find_artefact` is a zero-argument callable returning the produced file (or

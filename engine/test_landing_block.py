@@ -229,7 +229,8 @@ class StaleCodeGuard(unittest.TestCase):
         import inspect, engine
         self.assertIn("_code_changed_exit", inspect.getsource(engine.flag_and_wait),
                       "flag_and_wait is where EP15 actually sat for an hour")
-        self.assertIn("_code_changed_exit", inspect.getsource(engine.cmd_run),
+        # 23 Nov 2026: that wait moved, unchanged, into _work_episode (one per worker).
+        self.assertIn("_code_changed_exit", inspect.getsource(engine._work_episode),
                       "the outer acquire loop's own needs_look wait")
 
     def test_it_raises_rather_than_returning_a_flag(self):

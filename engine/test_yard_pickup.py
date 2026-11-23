@@ -290,14 +290,24 @@ try:
         whole = (HERE / "engine.py").read_text(encoding="utf-8")
         i = whole.index("def acquire():")
         src = whole[i:whole.index("\ndef ", i + 1)]
-        assert src.index("reclaim_stale") < src.index("claim_next"), (
-            "acquire() tries claim_next before reclaim_stale, so a brand-new build "
-            "would be started in front of an episode whose gate Jodie has already "
-            "opened — the yard fills faster than it drains")
-        assert "YARD_MAX" in src, "acquire() no longer respects the work-in-progress cap"
+        # 23 Nov 2026: new work lives in _claim_new_under_the_cap (shared by the one-leg
+        # run and the yard), and the yard has its own acquire, _acquire_yard. BOTH must
+        # reclaim before they claim, and the claim must sit behind the cap.
+        for fn in ("def acquire():", "def _acquire_yard("):
+            i = whole.index(fn)
+            src = whole[i:whole.index(chr(10) + "def ", i + 1)]
+            assert src.index("reclaim_stale") < src.index("_claim_new_under_the_cap"), (
+                f"{fn} tries a new claim before reclaim_stale, so a brand-new build "
+                "would be started in front of an episode whose gate Jodie has already "
+                "opened — the yard fills faster than it drains")
+        i = whole.index("def _claim_new_under_the_cap(")
+        src = whole[i:whole.index(chr(10) + "def ", i + 1)]
+        assert src.index("episodes_at_once()") < src.index("claim_next"), (
+            "a new claim no longer respects the work-in-progress cap")
 
     case("rail.reclaim_stale really sends the gate filter (drift guard)", _no_drift)
-    case("acquire() reclaims before it claims, and honours YARD_MAX", _acquire_order)
+    case("acquire() and the yard reclaim before they claim, and honour the cap",
+         _acquire_order)
 
 
     # ── STRUCTURAL GUARDS. These need no rail; they catch a change to the WIRING
@@ -322,16 +332,18 @@ try:
         assert "timedelta(seconds=1)" in src and "lease_until" in src,             "hand_back no longer expires the lease, so a parked episode waits it out"
 
     def _cap_exists_and_is_two():
-        i = ENGINE_SRC.index("YARD_MAX = ")
-        val = int(ENGINE_SRC[i:].split("=", 1)[1].splitlines()[0].strip())
+        # 23 Nov 2026: the cap moved from the YARD_MAX constant to its one home,
+        # engine/capacity.json (episodes_at_once), read fresh so a change needs no restart.
+        import json
+        val = json.loads((HERE / "capacity.json").read_text(encoding="utf-8"))["episodes_at_once"]
         assert val == 2, (
-            f"YARD_MAX is {val}. Jodie ruled the order — two, then three, then five — "
-            f"so 2 stands until somebody MEASURES what 3 returns per hour.")
+            f"episodes_at_once is {val}. Jodie ruled the order — two, then three, then "
+            f"five — so 2 stands until somebody MEASURES what 3 returns per hour.")
 
     def _cap_does_not_block_the_pickup():
         i = ENGINE_SRC.index("def acquire():")
         src = ENGINE_SRC[i:ENGINE_SRC.index(chr(10) + "def ", i + 1)]
-        assert src.index("reclaim_stale") < src.index("YARD_MAX"), (
+        assert src.index("reclaim_stale") < src.index("_claim_new_under_the_cap"), (
             "the cap is checked before reclaim_stale — a worker at its cap could not "
             "pick up its OWN parked episodes, or rescue a crashed one, and would jam")
 
@@ -344,7 +356,7 @@ try:
 
     case("reclaim_stale's original filters all survived", _the_other_filters_survived)
     case("hand_back still expires the lease", _hand_back_still_expires_the_lease)
-    case("YARD_MAX is 2 (Jodie: two, then three, then five)", _cap_exists_and_is_two)
+    case("episodes_at_once is 2 (Jodie: two, then three, then five)", _cap_exists_and_is_two)
     case("the cap cannot block the pick-up path", _cap_does_not_block_the_pickup)
     case("the release moves the claim and nothing a human decides",
          _every_gate_still_stands)

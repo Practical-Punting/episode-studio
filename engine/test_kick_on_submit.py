@@ -142,10 +142,12 @@ case("nothing that already has words, a Doc, or an open question is touched",
 def _the_loop_actually_uses_it():
     """The fix has to be at the call site, not merely available — the EP19 lesson."""
     src = (HERE / "engine.py").read_text(encoding="utf-8")
-    i = src.index("def cmd_run(")
+    # 23 Nov 2026: the drafting pass left the idle loop for its own worker
+    # (_draft_loop), so scripts are written while other episodes build.
+    i = src.index("def _draft_loop(")
     body = src[i:]
     assert "_a_brand_new_episode_is_waiting(provider)" in body, \
-        "the idle loop never asks the fast question"
+        "the drafting worker never asks the fast question"
     assert "FAST_DRAFT_SECS" in body, "the fast interval is not used in the loop"
     # the slow pass must SURVIVE — it is the safety net and the only retry path
     assert "> 900" in body, "the 900s safety net has been removed"
@@ -232,10 +234,12 @@ def _the_same_guards_apply():
 
 def _the_loop_asks_the_retry_question_too():
     src = Path(engine.__file__).read_text(encoding="utf-8")
-    i = src.index("def cmd_run(")
+    # 23 Nov 2026: the drafting pass left the idle loop for its own worker
+    # (_draft_loop), so scripts are written while other episodes build.
+    i = src.index("def _draft_loop(")
     body = src[i:]
     assert "_a_draft_is_ready_to_retry(provider)" in body, \
-        "the idle loop never asks the retry question, so the fix is unreachable"
+        "the drafting worker never asks the retry question, so the fix is unreachable"
     assert "> 900" in body, "the 900s safety net has been removed"
 
 

@@ -200,6 +200,44 @@ def hold(key, job: str, *, path: str | None = None, limit: int | None = None,
                     _cond.notify_all()
 
 
+# ── the writer turn: how many headless commissions run at once ────────────────────
+# Every commission is a `claude -p` on Jodie's Max SUBSCRIPTION (never an API wallet —
+# commission.assert_subscription_wallet). Several at once spend her allowance faster and
+# can lock HER out of working. `writers_at_once` in capacity.json (2, a GUESS to measure).
+# In-process only: the engine is the one place that commissions headlessly.
+_wcond = threading.Condition()
+_writers = {"n": 0}
+
+
+@contextmanager
+def writer_turn(what: str, say=None):
+    t0 = time.monotonic()
+    said = -SAY_EVERY_S
+    while True:
+        with _wcond:
+            limit = settings()[0]["writers_at_once"]
+            if _writers["n"] < limit:
+                _writers["n"] += 1
+                break
+            busy = _writers["n"]
+            _wcond.wait(POLL_S)
+        if say and time.monotonic() - said >= SAY_EVERY_S:
+            said = time.monotonic()
+            _call(say, f"    waiting for a free writer for {what} ({busy} already writing, "
+                       f"{int((time.monotonic() - t0) // 60)} min so far)")
+    try:
+        yield
+    finally:
+        with _wcond:
+            _writers["n"] -= 1
+            _wcond.notify_all()
+
+
+def writers_now() -> int:
+    with _wcond:
+        return _writers["n"]
+
+
 # ── plain-English failures (the module's own text names a shell command) ──────────
 def _clean(text) -> str:
     return str(text or "").replace("\\", " ").replace("/", " ")

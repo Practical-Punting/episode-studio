@@ -40,6 +40,7 @@ import broll_prompt_rules                      # the b-roll standing lines (EP24
 import check_page_images                       # the general "does every <img> resolve"
 import downloads_sweep                         # ~/Downloads by NAME, never by recency
 import heavy_slot                              # every heavy job takes its turn (23 Nov 2026)
+import threading
 import render_lock                             # (only for its two exception types)
 
 
@@ -67,6 +68,13 @@ SKILL_DIR = REPO_DIR / ".claude/skills/pp-episode-production"
 # executes this script — it has its own self_qc — so there is nothing to bypass.)
 QC_SCRIPT = "qc_episode.py"
 QC_REL = ".claude/skills/pp-episode-production/scripts/qc_episode.py"
+
+
+_HF_TURN = threading.Lock()
+"""ONE HIGGSFIELD CREATE AT A TIME, ACROSS EVERY EPISODE IN THIS ENGINE (23 Nov 2026).
+hf_guard records what the SHARED balance moved by around each create, so two episodes
+creating at once each see the other's charge (EP57: quoted 88, ledger 113.5/110). The
+per-episode 110 ceiling is only true if the creates do not overlap."""
 
 
 @contextmanager
@@ -2360,8 +2368,9 @@ class RealProvider:
         import hf_guard                                          # noqa: PLC0415
         hf_guard.HF = self.hf
         try:
-            entry = hf_guard.guarded_create(ep["ep_number"], label, list(create_args),
-                                            pp=self.pp)
+            with _HF_TURN:            # see _HF_TURN: the ledger is only true one at a time
+                entry = hf_guard.guarded_create(ep["ep_number"], label, list(create_args),
+                                                pp=self.pp)
         except hf_guard.Refused as r:
             raise EngineFlag(str(r))
         except hf_guard.GuardError as g:

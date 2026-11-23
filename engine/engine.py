@@ -180,7 +180,11 @@ def log(msg, **_):
     # commission relay calls its logger with flush=True, and the alternative was
     # letting those lines fall through to a bare print(), which would put half the
     # run log's lines under a timestamp and half of them not.
-    print(f"[{datetime.now(timezone.utc).strftime('%H:%M:%S')}] {msg}", flush=True)
+    # 🔴 SEVERAL EPISODES SHARE ONE LOG NOW (23 Nov 2026). A line from a worker carries
+    # its episode's name, or two builds interleave into one unreadable story.
+    th = threading.current_thread()
+    tag = "" if th is threading.main_thread() else f"[{th.name}] "
+    print(f"[{datetime.now(timezone.utc).strftime('%H:%M:%S')}] {tag}{msg}", flush=True)
 
 
 def _retry_delays(mock):
@@ -1196,6 +1200,10 @@ def step_cover_pick(ctx):
             rail.progress(ctx.id, "Waiting on you — pick a cover (A or B)", 33)
             log(">> waiting on the cover pick (the render is still cooking)")
         waited += 1
+        # A WAIT ON A PERSON IS A SAFE PLACE TO LET GO (E11; 23 Nov 2026). With several
+        # episodes in one engine a deploy waits for every worker to reach one, and this
+        # wait can last a day.
+        _code_changed_exit(ctx, "while waiting on the cover pick")
         time.sleep(3 if ctx.mock else 15)
 
 
@@ -1417,6 +1425,7 @@ def step_heygen_download(ctx):
             ctx.save()
             if hj["polls"] % 10 == 1:
                 log(f"   HeyGen not ready yet (poll {hj['polls']}) — waiting ({e})")
+            _code_changed_exit(ctx, "while waiting for Gordon's render")
             time.sleep(60)
             continue
         hj["polls"] += 1
@@ -1427,6 +1436,7 @@ def step_heygen_download(ctx):
             _master_landed(ctx)
             return {"file": path}
         log(f"   HeyGen not ready yet (poll {hj['polls']}) — waiting")
+        _code_changed_exit(ctx, "while waiting for Gordon's render")
         time.sleep(60)
 
 
@@ -2256,6 +2266,10 @@ def _run_phase_steps(ctx, status, steps, lo, hi, side):
         if ctx.state["steps"].get(name, {}).get("done"):
             log(f"   [{name}] already done — skipping (resume)")
             continue
+        # BETWEEN TWO STEPS NOTHING IS IN FLIGHT: the last one returned and was saved.
+        # So a deploy (or a drain) lets go HERE, and the restarted engine resumes at
+        # exactly this step from the checkpoint (23 Nov 2026).
+        _code_changed_exit(ctx, f"before {name}")
         pct = lo + (hi - lo) * i // max(1, len(steps) - 1)
         rail.progress(ctx.id, f"{STEP_LABEL[name]} — {i + 1} of {len(steps)}", pct)
         log(f"-- step {name} ({status})")
@@ -2359,9 +2373,6 @@ def _why_idle():
 # ⚠️ Raise it only on a MEASUREMENT — what actually came back per hour at 2, then at 3
 # — never on the reasoning that more must be faster. Write the number that lost beside
 # the number that won, the way CARD_SHARDS does.
-YARD_MAX = 2
-
-
 def acquire():
     """Pick up work: FINISH WHAT IS STARTED BEFORE STARTING MORE.
 
@@ -2385,17 +2396,42 @@ def acquire():
             f"(a gate opened, or a lease died)")
         return ep
     # ── only now is NEW work considered, and only under the cap ──────────────────
+    return _claim_new_under_the_cap()
+
+
+def episodes_at_once() -> int:
+    """THE CAP, FROM ITS ONE HOME — engine/capacity.json (23 Nov 2026). It replaced the
+    YARD_MAX constant: same number (2), same ruling, now changeable without a restart.
+    A bad value falls back to the safe default and is logged once."""
+    vals, problems = heavy_slot.settings()
+    for pr in problems:
+        if pr not in _SAID_PROBLEMS:
+            _SAID_PROBLEMS.add(pr)
+            log(f"!! {pr}")
+    return vals["episodes_at_once"]
+
+
+_SAID_PROBLEMS: set = set()
+_SAID_HOLDING = {"last": None}
+
+
+def _claim_new_under_the_cap():
+    """NEW work, only under the cap. Shared by the one-leg run and the yard."""
     carrying = rail.in_flight(WORKER)
-    if len(carrying) >= YARD_MAX:
+    cap = episodes_at_once()
+    if len(carrying) >= cap:
         held = ", ".join(f"PP-EP{r.get('ep_number')}@{r.get('status')}"
                          for r in carrying)
-        log(f"holding {len(carrying)} episode(s) at YARD_MAX={YARD_MAX} — "
-            f"not starting another ({held})")
+        if _SAID_HOLDING["last"] != held:          # say it when it changes, not every poll
+            _SAID_HOLDING["last"] = held
+            log(f"holding {len(carrying)} episode(s) at episodes_at_once={cap} — "
+                f"not starting another ({held})")
         return None
+    _SAID_HOLDING["last"] = None
     ep = rail.claim_next(WORKER, LEASE_SECS)
     if ep:
         log(f"claimed PP-EP{ep.get('ep_number')} ({ep.get('title')!r}) -> building "
-            f"[{len(carrying) + 1}/{YARD_MAX} in the yard]")
+            f"[{len(carrying) + 1}/{cap} in the yard]")
         return ep
     return None
 
@@ -2678,7 +2714,7 @@ def _code_changed_exit(ctx, when: str) -> None:
     running code older than the repo", which is E11 part 2 and the half Hugh needs,
     because for him that state is undiagnosable.
     """
-    changed = _code_changed()
+    changed = _code_changed() or (DRAINING.is_set() and "the engine is draining;")
     if not changed:
         return
     log(f"{changed} changed on disk {when} — exiting so fresh code loads "
@@ -3143,10 +3179,11 @@ def _draft_watch(provider):
     is left exactly as it was — still queued, still waiting on the gate, with
     `_why_idle` still saying so in the words it already uses.
 
-    ⚠️ NAMED LIMITATION: a commission takes minutes and this blocks the idle loop
-    for that long, so an episode approved mid-draft waits to be claimed. That is
-    the cost of not building a second engine, it is measured on EP18, and Shape B
-    is the fallback if it bites (design section 7).
+    ✅ THE NAMED LIMITATION THAT WAS HERE IS GONE (23 Nov 2026). This used to run in
+    the idle loop, so a commission blocked it and an episode approved mid-draft waited
+    to be claimed — and, worse, no script was drafted while anything was building.
+    It now runs on its own worker (`_draft_loop`), beside the episodes, never in front
+    of them.
     """
     if os.environ.get("ENGINE_COMMISSION", "1") == "0":
         return
@@ -3544,171 +3581,273 @@ def _stage8_watch():
         log(f"stage-8 close-out skipped ({e})")
 
 
+def _work_episode(ep, provider, watch, mock):
+    """Carry ONE episode as far as it can go: through its phases, waiting at a flag,
+    letting go at a gate. Used by the one-leg run AND by every worker in the yard.
+
+    Lifted out of the old single loop on 23 Nov 2026, NOT rewritten, so every rule
+    written into it below still applies — now per episode.
+    """
+    hb = Heartbeat(ep["id"])
+    ctx = Ctx(ep, provider, hb, watch, mock)
+    try:
+        while True:
+            _code_changed_exit(ctx, "between phases")
+            status = ctx.refresh().get("status")
+            if ctx.ep.get("needs_look"):
+                # flagged (maybe by a previous run) — wait for the human
+                hb.active.set()
+                log("episode is flagged 'needs a look' — waiting (heartbeat live)")
+                poll = 3 if mock else 15
+                while ctx.refresh().get("needs_look"):
+                    ctx.check_alive()
+                    _code_changed_exit(ctx, "while this episode was flagged")
+                    time.sleep(poll)
+                log("flag cleared — carrying on")
+                continue
+            # C3 — REACHING HERE MEANS THE BOARD IS NOT FLAGGED, so any gate still
+            # holding only an `.asked-…` was answered while nothing was watching.
+            # THIS IS THE PATH EP23 ACTUALLY TOOK: Windows updated overnight and
+            # killed the engine between the listen gate asking and Jodie answering,
+            # so neither wait loop above ever ran. Without this the gate would ask
+            # again on every resume forever; with it, it asks exactly once more —
+            # which is the correct behaviour, because the ask it recorded was never
+            # answered by anyone.
+            #
+            # 🔴 THIS IS THE RESUME PATH — the one taken after "flag cleared —
+            # carrying on" above, and therefore the one taken after EVERY restart.
+            # It calls the SAME `_on_flag_cleared` as `flag_and_wait` does, because
+            # hooking only the other one is a bug that looks like a working
+            # feature: EP41 was cleared at 13:36:09 on 29 Aug, came straight back
+            # at 13:36:12, and its `episode.json` was never written.
+            _on_flag_cleared(ctx)
+            if status in PHASES:
+                hb.active.set()
+                run_phase(ctx)
+                hb.active.clear()
+            elif status in HUMAN_GATES:
+                hb.active.clear()          # board ignores heartbeat at gates
+                if status == "awaiting_approval" or not watch:
+                    log(f"parked at {status} — done here for now")
+                    break
+                # ══ THE YARD (2) — RELEASE AT THE NON-APPROVAL GATES ═════════
+                # This line was `time.sleep(idle_poll)`: the engine sat in a poll
+                # loop HOLDING THE CLAIM until the gate opened. Every build
+                # reaches `awaiting_render` early and Gordon's render is the long
+                # pole of the whole pipeline, so that sleep is where the studio
+                # actually spends its day — one episode's worth of waiting,
+                # blocking the machine, with nothing running.
+                #
+                # 🔴 WHAT THIS CHANGES IS WHAT **BLOCKS**, NEVER WHAT A HUMAN
+                # DECIDES (Jodie, 18 Aug). The gate is not weakened, skipped or
+                # shortened: the episode still stops dead here and still cannot
+                # move until she clicks. The only difference is that the ENGINE
+                # stops waiting with it and goes and does other work.
+                #
+                # `hand_back` rather than `release`: it leaves a NAMED owner and a
+                # dead lease, so the episode never enters the dead zone where
+                # claimed_by is NULL at a status nothing scans (E11's bug). The
+                # board advances the status into WORKING when she acts, and
+                # `reclaim_stale` — carrying the Script Gate — takes it back up.
+                # That is the whole pick-up path, and it is the same mechanism the
+                # stale-code exit has used since it was written.
+                rail.hand_back(ctx.id, WORKER, f"parked at {status}")
+                log(f"parked at {status} and RELEASED — the gate is Jodie's and "
+                    f"it has not moved; the engine is free for other work and "
+                    f"will pick this up again the moment she acts")
+                break
+            elif status == "revising":
+                hb.active.set()
+                flag_and_wait(ctx, "audit_inputs",
+                              "A change was requested, but the revise loop is "
+                              "Phase 3 — I can't do targeted re-dos yet. Make the "
+                              "change manually, set the status forward, then clear this flag.")
+            else:                           # ready / published / unknown
+                rail.release(ctx.id, WORKER)
+                log(f"episode is {status} — nothing for the engine; released")
+                break
+    except OwnershipLost:
+        log("stopped work on the episode (ownership lost) — moving on")
+    except SystemExit:
+        raise
+    finally:
+        hb.stop()
+
+
+# ══ THE YARD (3) — ONE WORKER PER EPISODE (Jodie, 23 Nov 2026) ═════════════════════
+#
+# PLAN-multi-episode-engine.md, approved 23 Nov. The single loop carried ONE episode and
+# waited with it: 3h50m on EP61's title-card look and 9h25m on EP63's listen check with
+# nothing else moving, and EP61's script not commissioned until 7 seconds after EP60
+# parked for approvals. Now each episode gets a worker thread running _work_episode —
+# exactly the code the single loop ran — so a wait blocks only the episode waiting.
+#
+# WHAT IS SHARED, AND WHAT GUARDS IT:
+#   · the machine — heavy_slot (heavy_jobs_at_once, measured 1); every heavy step;
+#   · the Higgsfield balance — one create at a time (providers._HF_TURN), because
+#     hf_guard counts the SHARED balance's movement;
+#   · the writer allowance — writers_at_once (commission.py);
+#   · the rail rows — one worker per episode, never two (`busy`), the lease as before.
+# WHAT IS NOT SHARED: each episode's Ctx, build_state, Heartbeat and folder.
+#
+# A DEPLOY DRAINS, IT NEVER KILLS: on a code change no new worker starts, every worker
+# lets go at its next safe place (between steps, between phases, in a wait), the
+# drafting worker finishes any live commission, and only then does the engine exit for
+# the supervisor to restart it. A step in flight is waited for.
+DRAINING = threading.Event()
+CRASH_COOLDOWN_S = 300
+YARD_POLL_S = 15          # how often the yard looks for work it can start
+DRAFT_POLL_S = 5          # how often the drafting worker asks its fast question
+_CRASHED_UNTIL: dict = {}
+
+
+def _acquire_yard(busy: set):
+    """acquire()'s order — FINISH WHAT IS STARTED BEFORE STARTING MORE — for a yard,
+    skipping every episode a worker here is already carrying."""
+    now = time.time()
+    # 1. MY OWN working episodes nobody here is carrying: after a restart that is all of
+    #    them (resume_own returned one; a yard resumes every one, a worker each).
+    for r in rail.in_flight(WORKER):
+        if (r.get("claimed_by") == WORKER and r.get("status") in rail.WORKING
+                and r["id"] not in busy and _CRASHED_UNTIL.get(r["id"], 0) < now):
+            if rail.heartbeat(r["id"], WORKER):
+                ep = rail.get_episode(r["id"])
+                log(f"resuming my episode PP-EP{ep.get('ep_number')} at {ep['status']}")
+                return ep
+    # 2. gate-parked (a human just acted) and crash-stranded — never one of ours
+    ep = rail.reclaim_stale(WORKER, LEASE_SECS)
+    if ep:
+        log(f"picked PP-EP{ep.get('ep_number')} back up at {ep['status']} "
+            f"(a gate opened, or a lease died)")
+        return ep
+    # 3. only now NEW work, and only under the cap
+    return _claim_new_under_the_cap()
+
+
+def _yard_worker(ep, provider, mock):
+    try:
+        _work_episode(ep, provider, True, mock)
+    except SystemExit:
+        log("let go of this episode for new code — handed back, nothing lost")
+    except BaseException as e:                                         # noqa: BLE001
+        # The single loop died here and the supervisor restarted it five minutes later.
+        # A worker must not take the other episodes down with it, so it stops alone and
+        # its episode waits out the same five minutes before it is picked up again.
+        _CRASHED_UNTIL[ep["id"]] = time.time() + CRASH_COOLDOWN_S
+        import traceback
+        log(f"!! this episode's worker stopped on an unexpected error "
+            f"({type(e).__name__}: {e}) — the episode is safe where it was; I'll pick "
+            f"it up again in {CRASH_COOLDOWN_S // 60} minutes.\n"
+            + traceback.format_exc())
+
+
+def _draft_loop(mock):
+    """THE DRAFTING WORKER — scripts are written WHILE other episodes build.
+
+    The drafting pass used to run only when nothing was claimable, so the next
+    episode's script waited out the whole of the current build (EP61, 18 Nov: its
+    commission began 7 seconds after EP60 parked). Same pass, same timers, same
+    attempt bound, same guards — its own thread and its own provider, so it can
+    neither delay a build nor be delayed by one. It stops between passes when the
+    engine drains: a live commission is finished, never killed.
+    """
+    if mock:
+        return
+    provider = RealProvider(PP_VIDEOS)
+    draft_last = fast_last = 0.0
+    while not DRAINING.is_set() and not _code_changed():
+        try:
+            fast = False
+            if time.time() - fast_last > FAST_DRAFT_SECS:
+                fast_last = time.time()
+                nn = _a_brand_new_episode_is_waiting(provider)
+                if nn is not None:
+                    log(f"PP-EP{nn:02d} was just queued and has no script — starting on "
+                        f"it now rather than waiting for the {900 // 60}-minute pass")
+                    fast = True
+                else:
+                    nn = _a_draft_is_ready_to_retry(provider)
+                    if nn is not None:
+                        log(f"PP-EP{nn:02d}'s last drafting attempt did not produce a "
+                            f"usable script — trying again now rather than waiting for "
+                            f"the {900 // 60}-minute pass")
+                        fast = True
+            if fast or time.time() - draft_last > 900:
+                _draft_watch(provider)
+                draft_last = time.time()
+        except rail.RailUnavailable as e:
+            log(f"!! drafting: the rail is unreachable ({e}) — trying again shortly")
+        except Exception as e:                                         # noqa: BLE001
+            import traceback
+            log(f"!! drafting pass stopped on an unexpected error ({type(e).__name__}: "
+                f"{e}) — trying again in a minute\n" + traceback.format_exc())
+            time.sleep(60)
+        time.sleep(DRAFT_POLL_S)
+
+
+def _run_yard(provider, mock):
+    idle_poll = 3 if mock else YARD_POLL_S
+    workers: dict = {}
+    drafter = None
+    s8_last = gate_last = 0.0
+    while True:
+        for i, th in list(workers.items()):
+            if not th.is_alive():
+                del workers[i]
+        changed = _code_changed()
+        if changed and not DRAINING.is_set():
+            DRAINING.set()
+            log(f"{changed} changed on disk — draining: nothing new starts, every episode "
+                f"lets go at its next safe moment, then I exit so fresh code loads")
+        if DRAINING.is_set():
+            if not workers and not (drafter and drafter.is_alive()):
+                log("drained — exiting so fresh code loads (the supervisor restarts me)")
+                return
+            time.sleep(idle_poll)
+            continue
+        if not mock and (drafter is None or not drafter.is_alive()):
+            drafter = threading.Thread(target=_draft_loop, args=(mock,),
+                                       name="drafting", daemon=True)
+            drafter.start()
+        try:
+            while True:
+                ep = _acquire_yard(set(workers))
+                if not ep:
+                    break
+                name = f"PP-EP{int(ep.get('ep_number') or 0):02d}"
+                th = threading.Thread(target=_yard_worker, args=(ep, provider, mock),
+                                      name=name, daemon=True)
+                workers[ep["id"]] = th
+                th.start()
+            if not workers:
+                if time.time() - gate_last > 300:
+                    _why_idle()
+                    gate_last = time.time()
+                if not mock and time.time() - s8_last > 600:
+                    _stage8_watch()
+                    s8_last = time.time()
+        except rail.RailUnavailable as e:
+            log(f"!! the rail is unreachable ({e}) — staying up and polling; nothing is "
+                f"lost, the engine simply cannot see the board yet")
+        time.sleep(idle_poll)
+
+
 def cmd_run(mock, watch):
     _acquire_lock()
     provider = MockProvider(MOCK_ROOT) if mock else RealProvider(PP_VIDEOS)
     log(f"engine up — worker={WORKER} pid={os.getpid()} provider={provider.name} watch={watch}")
     check_locked_order()
-    idle_poll = 3 if mock else 30
-    _s8_last = 0.0
-    _gate_last = 0.0
-    _draft_last = 0.0
-    _draft_fast_last = 0.0
-    while True:
-        changed = _code_changed()
-        if changed:
-            log(f"{changed} changed on disk since start — exiting so fresh code loads "
-                "(restart the engine)")
-            return
-        # THE IDLE LOOP MUST OUTLIVE THE NETWORK. This is where the engine was when
-        # it died on 28 Jul: EP13 released and parked, nothing claimed, so the only
-        # outbound calls in flight were these rail polls. rail retries the transient
-        # family itself; RailUnavailable means it has been unreachable for minutes,
-        # and the right answer to that is to wait and poll again, not to exit and
-        # leave the board saying "working" all night.
-        try:
-            ep = acquire()
-            if not ep:
-                if not watch:
-                    _why_idle()
-                    log("nothing to do (no claimable episode) — exiting")
-                    return
-                if time.time() - _gate_last > 300:
-                    _why_idle()
-                    _gate_last = time.time()
-                if not mock and time.time() - _s8_last > 600:
-                    _stage8_watch()
-                    _s8_last = time.time()
-                # THE DRAFTING PASS — same branch, same process, same guards. It
-                # runs ONLY when nothing was claimable, so it can never delay work
-                # the engine could otherwise be doing; and on a long interval,
-                # because it is the one thing here that can block for minutes.
-                # KICK ON SUBMIT. The 900s timer is right for retries and wrong for the
-                # thing a person does: pressing Build and watching nothing happen for up
-                # to a quarter of an hour. So every FAST_DRAFT_SECS the engine asks one
-                # cheap question — is there an episode that has never been drafted at
-                # all? — and if so it starts now instead of waiting out the timer.
-                # The slow pass stays exactly as it was: it is the safety net, and it is
-                # the ONLY thing that retries. See _a_brand_new_episode_is_waiting.
-                fast = False
-                if not mock and time.time() - _draft_fast_last > FAST_DRAFT_SECS:
-                    _draft_fast_last = time.time()
-                    nn = _a_brand_new_episode_is_waiting(provider)
-                    if nn is not None:
-                        log(f"PP-EP{nn:02d} was just queued and has no script — "
-                            f"starting on it now rather than waiting for the "
-                            f"{900 // 60}-minute pass")
-                        fast = True
-                    else:
-                        # AND THE SAME FOR A DRAFT THAT FAILED AND HAS GOES LEFT.
-                        # Thirteen of EP22's twenty silent minutes were this timer.
-                        # The attempt bound is unchanged; only the waiting between
-                        # attempts is, so a self-healing draft finishes in minutes and
-                        # one that cannot reaches its visible flag sooner.
-                        nn = _a_draft_is_ready_to_retry(provider)
-                        if nn is not None:
-                            log(f"PP-EP{nn:02d}'s last drafting attempt did not "
-                                f"produce a usable script — trying again now rather "
-                                f"than waiting for the {900 // 60}-minute pass")
-                            fast = True
-                if not mock and (fast or time.time() - _draft_last > 900):
-                    _draft_watch(provider)
-                    _draft_last = time.time()
-                time.sleep(idle_poll)
-                continue
-        except rail.RailUnavailable as e:
-            if not watch:
-                raise
-            log(f"!! the rail is unreachable ({e}) — staying up and polling; "
-                f"nothing is lost, the engine simply cannot see the board yet")
-            time.sleep(idle_poll)
-            continue
-
-        hb = Heartbeat(ep["id"])
-        ctx = Ctx(ep, provider, hb, watch, mock)
-        try:
-            while True:
-                status = ctx.refresh().get("status")
-                if ctx.ep.get("needs_look"):
-                    # flagged (maybe by a previous run) — wait for the human
-                    hb.active.set()
-                    log("episode is flagged 'needs a look' — waiting (heartbeat live)")
-                    poll = 3 if mock else 15
-                    while ctx.refresh().get("needs_look"):
-                        ctx.check_alive()
-                        _code_changed_exit(ctx, "while this episode was flagged")
-                        time.sleep(poll)
-                    log("flag cleared — carrying on")
-                    continue
-                # C3 — REACHING HERE MEANS THE BOARD IS NOT FLAGGED, so any gate still
-                # holding only an `.asked-…` was answered while nothing was watching.
-                # THIS IS THE PATH EP23 ACTUALLY TOOK: Windows updated overnight and
-                # killed the engine between the listen gate asking and Jodie answering,
-                # so neither wait loop above ever ran. Without this the gate would ask
-                # again on every resume forever; with it, it asks exactly once more —
-                # which is the correct behaviour, because the ask it recorded was never
-                # answered by anyone.
-                #
-                # 🔴 THIS IS THE RESUME PATH — the one taken after "flag cleared —
-                # carrying on" above, and therefore the one taken after EVERY restart.
-                # It calls the SAME `_on_flag_cleared` as `flag_and_wait` does, because
-                # hooking only the other one is a bug that looks like a working
-                # feature: EP41 was cleared at 13:36:09 on 29 Aug, came straight back
-                # at 13:36:12, and its `episode.json` was never written.
-                _on_flag_cleared(ctx)
-                if status in PHASES:
-                    hb.active.set()
-                    run_phase(ctx)
-                    hb.active.clear()
-                elif status in HUMAN_GATES:
-                    hb.active.clear()          # board ignores heartbeat at gates
-                    if status == "awaiting_approval" or not watch:
-                        log(f"parked at {status} — done here for now")
-                        break
-                    # ══ THE YARD (2) — RELEASE AT THE NON-APPROVAL GATES ═════════
-                    # This line was `time.sleep(idle_poll)`: the engine sat in a poll
-                    # loop HOLDING THE CLAIM until the gate opened. Every build
-                    # reaches `awaiting_render` early and Gordon's render is the long
-                    # pole of the whole pipeline, so that sleep is where the studio
-                    # actually spends its day — one episode's worth of waiting,
-                    # blocking the machine, with nothing running.
-                    #
-                    # 🔴 WHAT THIS CHANGES IS WHAT **BLOCKS**, NEVER WHAT A HUMAN
-                    # DECIDES (Jodie, 18 Aug). The gate is not weakened, skipped or
-                    # shortened: the episode still stops dead here and still cannot
-                    # move until she clicks. The only difference is that the ENGINE
-                    # stops waiting with it and goes and does other work.
-                    #
-                    # `hand_back` rather than `release`: it leaves a NAMED owner and a
-                    # dead lease, so the episode never enters the dead zone where
-                    # claimed_by is NULL at a status nothing scans (E11's bug). The
-                    # board advances the status into WORKING when she acts, and
-                    # `reclaim_stale` — carrying the Script Gate — takes it back up.
-                    # That is the whole pick-up path, and it is the same mechanism the
-                    # stale-code exit has used since it was written.
-                    rail.hand_back(ctx.id, WORKER, f"parked at {status}")
-                    log(f"parked at {status} and RELEASED — the gate is Jodie's and "
-                        f"it has not moved; the engine is free for other work and "
-                        f"will pick this up again the moment she acts")
-                    break
-                elif status == "revising":
-                    hb.active.set()
-                    flag_and_wait(ctx, "audit_inputs",
-                                  "A change was requested, but the revise loop is "
-                                  "Phase 3 — I can't do targeted re-dos yet. Make the "
-                                  "change manually, set the status forward, then clear this flag.")
-                else:                           # ready / published / unknown
-                    rail.release(ctx.id, WORKER)
-                    log(f"episode is {status} — nothing for the engine; released")
-                    break
-        except OwnershipLost:
-            log("stopped work on the episode (ownership lost) — moving on")
-        except SystemExit:
-            raise
-        finally:
-            hb.stop()
-        if not watch:
-            return
+    if watch:
+        log(f"   yard: up to {episodes_at_once()} episode(s) at once, "
+            f"{heavy_slot.heavy_limit()} heavy job(s) at once (engine/capacity.json)")
+        return _run_yard(provider, mock)
+    # ONE LEG (no --watch): pick up one episode, carry it to its next gate, exit.
+    ep = acquire()
+    if not ep:
+        _why_idle()
+        log("nothing to do (no claimable episode) — exiting")
+        return
+    _work_episode(ep, provider, watch, mock)
 
 
 # --- admin commands ----------------------------------------------------------
