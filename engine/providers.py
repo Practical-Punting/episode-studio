@@ -33,11 +33,14 @@ import time
 import urllib.request
 import uuid
 from datetime import datetime, timezone
+from contextlib import contextmanager
 from pathlib import Path
 
 import broll_prompt_rules                      # the b-roll standing lines (EP24 onward)
 import check_page_images                       # the general "does every <img> resolve"
 import downloads_sweep                         # ~/Downloads by NAME, never by recency
+import heavy_slot                              # every heavy job takes its turn (23 Nov 2026)
+import render_lock                             # (only for its two exception types)
 
 
 def sha256_text(text: str) -> str:
@@ -64,6 +67,28 @@ SKILL_DIR = REPO_DIR / ".claude/skills/pp-episode-production"
 # executes this script — it has its own self_qc — so there is nothing to bypass.)
 QC_SCRIPT = "qc_episode.py"
 QC_REL = ".claude/skills/pp-episode-production/scripts/qc_episode.py"
+
+
+@contextmanager
+def heavy_turn(ep, what: str):
+    """THIS EPISODE'S TURN ON THE MACHINE for one CPU-heavy job (Jodie, 23 Nov 2026:
+    "every heavy step … must take its turn through the same heavy-job lock").
+
+    Wrap ONLY the render itself — never a commission, never a review flag, never a poll.
+    A flag raised inside a turn would keep the whole studio's machine waiting on Jodie.
+    🔴 And never a tool that takes render_lock itself (repeated_words, the two-way
+    masters/words/film-QC tools): the child would wait on its own parent for ever.
+    The `with` sits OUTSIDE self.py()/self.run(), so the wait happens before any child
+    exists and PASS_TIMEOUT still measures the child alone.
+    """
+    try:
+        with heavy_slot.hold((ep or {}).get("id") or what,
+                             f"{ep_folder(ep)} {what}"):
+            yield
+    except render_lock.LockStale:
+        raise EngineFlag(heavy_slot.stale_text(render_lock.read_holder()))
+    except render_lock.LockBusy:
+        raise EngineFlag(heavy_slot.busy_text(render_lock.read_holder()))
 
 
 class EngineFlag(Exception):
@@ -3263,10 +3288,11 @@ class RealProvider:
             # The old hard-coded 1600x2263 (and the cover-src/cover.png override
             # that could disagree with both) are gone — see cover_canvas().
             w, h = cover_canvas(src)
-            self.py("render_still.py", src, cover, w, h, cwd=d)
-            # Overlap/clip QC (the EP09 cover lesson): fail rather than ship a
-            # cover whose text collides or clips.
-            self.py("cover_check.py", src, str(w), str(h), cwd=d, timeout=180)
+            with heavy_turn(ep, "e-book cover"):
+                self.py("render_still.py", src, cover, w, h, cwd=d)
+                # Overlap/clip QC (the EP09 cover lesson): fail rather than ship a
+                # cover whose text collides or clips.
+                self.py("cover_check.py", src, str(w), str(h), cwd=d, timeout=180)
         elif not cover.is_file():
             raise EngineFlag(
                 f"No e-book cover for {d.name}: ebook/cover-src/cover.html could not be "
@@ -3320,7 +3346,8 @@ class RealProvider:
         # 3. HARD GATE before we spend Chromium on clips: a card with a collision
         #    would ship into the video AND the matching e-book figure (design §12).
         try:
-            self.py("card_check.py", export, cwd=d, timeout=600)
+            with heavy_turn(ep, "card check"):
+                self.py("card_check.py", export, cwd=d, timeout=600)
         except RuntimeError as e:
             raise EngineFlag(
                 "A card page has a layout collision and must not be rendered — it "
@@ -3328,7 +3355,8 @@ class RealProvider:
                 "problem below names the elements and the overlap.\n"
                 f"{str(e)[-900:]}")
         # 4. render every page to a clip
-        self.py("render_cards_batch.py", export, d / "overlay/clips", cwd=d)
+        with heavy_turn(ep, "card render"):
+            self.py("render_cards_batch.py", export, d / "overlay/clips", cwd=d)
         epj = self.epjson(ep)
         ids = [c["id"] for c in epj["cards"]]
         clips = [str(self._clip(ep, cid)) for cid in ids]    # verifies every card landed
@@ -3392,7 +3420,8 @@ class RealProvider:
             self._heygen_fetch(ep, master)         # returns only when downloaded
         t["download"] = time.monotonic() - _t0
         _t0 = time.monotonic()
-        print(f"    {trim_master_lead_in(master)}")
+        with heavy_turn(ep, "presenter trim"):
+            print(f"    {trim_master_lead_in(master)}")
         t["trim"] = time.monotonic() - _t0
         _t0 = time.monotonic()
         # STANDING STEP, immediately after the trim (Jodie, 29 Jul 2026). Everything
@@ -3952,9 +3981,10 @@ class RealProvider:
         head = str(self.epjson(ep).get("build", {}).get("title_head", 7.0))
         # --episode arms the end-sequence + midroll checks (the EP08 lessons)
         try:
-            self.py("qc_episode.py", final_path, d / "renders/shot-map.json",
-                    d / "output/qc", "--head", head,
-                    "--episode", d / "docs/episode.json", cwd=d, timeout=900)
+            with heavy_turn(ep, "final check (QC)"):
+                self.py("qc_episode.py", final_path, d / "renders/shot-map.json",
+                        d / "output/qc", "--head", head,
+                        "--episode", d / "docs/episode.json", cwd=d, timeout=900)
         except RuntimeError as e:
             # 🔴 THE FLAG SHOWED HER THE WRONG END OF THE REPORT. (EP35, 22 Aug 2026.)
             #
@@ -4050,7 +4080,8 @@ class RealProvider:
                    " Authoring reported success, so this is unexpected; check the ebook "
                    "folder."))
         out = d / "output" / f"{ep_folder(ep)}-ebook.pdf"
-        self.py("build_ebook.py", src, out, cwd=d, timeout=600)
+        with heavy_turn(ep, "e-book PDF"):
+            self.py("build_ebook.py", src, out, cwd=d, timeout=600)
         return str(out)
 
     def publish_thumbnail_preview(self, ep) -> str | None:
@@ -4190,7 +4221,8 @@ class RealProvider:
                 "hero to copy. Pick a cover first; that gate writes it.")
         out = d / "output" / f"{ep_folder(ep)}-thumbnail.png"
         out.parent.mkdir(parents=True, exist_ok=True)
-        self.py("render_still.py", pages[0], out, "1280", "720", cwd=d, timeout=300)
+        with heavy_turn(ep, "thumbnail"):
+            self.py("render_still.py", pages[0], out, "1280", "720", cwd=d, timeout=300)
         # 🔴 THE REVIEW IS NO LONGER RAISED FROM IN HERE, and that is the same change
         # step_cards_render made for the title card on 3 Aug: a step that raises before
         # it returns never gets to RECORD anything, so the preview existed only as a

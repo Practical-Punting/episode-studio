@@ -1,0 +1,9 @@
+{
+  "heavy_jobs_at_once": 1,
+  "episodes_at_once": 2,
+  "writers_at_once": 2,
+  "_why": "One home for how much the engine runs at once (Jodie, 23 Nov 2026 — PLAN-multi-episode-engine.md). Read fresh at every use, so a change needs no restart. A bad value falls back to the safe default and is logged.",
+  "_measured_heavy": "23 Nov 2026, Lenovo 83UG (31.5 GB, Core Ultra 7 355, 8C/8T): EP62's real pass A to scratch, 70-88 s alone, 0.8 GB peak; TWO AT ONCE 188 s for both, slower than one after the other. Raise only on a new measurement.",
+  "_episodes": "Jodie's standing ruling: run two, then three, then five; raise only on a measurement of what came back per hour. Write the number that lost beside the number that won.",
+  "_writers": "GUESS, to be measured: headless commissions spend Jodie's Max allowance; two lets the next script be drafted while another episode's cards are commissioned."
+}
