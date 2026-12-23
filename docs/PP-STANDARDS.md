@@ -1189,6 +1189,19 @@ not, the episode carries no byline.** The test is what the page says, not a hous
     lengthen the angled scrim's stops if the orange line lands on sky (EP55: 118deg, orange l2
     3.68:1). Measured: faces clear by 80px. **Reach for the wider copy block before anything that
     takes the photo off part of the frame.**
+- 🔒 **A THUMBNAIL NEVER CROPS A PERSON'S HEAD OR HAT (Jodie, 23 Dec 2026 — RULED).** EP65's
+  first thumbnail cut the top of the woman's head and her Akubra off: the hero is portrait
+  (1696×2528, like every cover hero) and the default `center 60%` window showed the wrong band.
+  **In this order:**
+  1. **MOVE THE CROP FIRST** — `thumbnail.hero_focus`; free and instant. EP65: `center 42%`.
+  2. **WIDEN THE PICTURE ONLY IF NO CROP CAN FIT THE WHOLE HEAD** — `engine/widen_hero.py`
+     (outpaint through hf_guard; the original's pixels put back and PROVED unchanged). It refuses
+     when a crop would do, and **a widened picture must not cut off anyone else's head at its
+     edges either.** EP65 was widened as a trial (2 credits) and Jodie chose the crop instead.
+  - Nothing in the engine knows where a head is (E32), so the rule is asked in the placement
+    review every episode raises (`providers.HEAD_RULE`). ⚠️ The Higgsfield `outpaint` model does
+    NOT keep the original's pixels — it redraws the whole frame (EP65: ~16% larger, her face
+    12/255 different) — which is why the widening re-registers and re-pastes the original.
 - Bold Anton caps, colour-split headline, orange eyebrow, small WHITE-wordmark logo in a corner. The thumbnail text is a HOOK (3–5 words), different from — but not contradicting — the title. Strategy/curiosity only; no odds/guarantees.
 - ✅ **DONE 28 Jul 2026 — the thumbnail template CARRIES the series part treatment.**
   The §E-book SERIES PART TREATMENT rule (Jodie, 26 Jul 2026) applies to the cover, the

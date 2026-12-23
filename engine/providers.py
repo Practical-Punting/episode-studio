@@ -745,6 +745,7 @@ def thumbnail_placement_message(png, url=None, hero_size=None, focus="center") -
         "It is built at the standard placement (text upper-left over the scrim), which "
         "is what EP11 and EP12 both used. What needs your eye is the HERO CROP — whether "
         "the horses are framed well and every line of text is clear of them.\n"
+        + HEAD_RULE + "\n"
         + (measured + "\n" if measured else "")
         + "Happy? Clear this flag and the build carries on. Not happy? Say so and the crop "
         "is one value (thumbnail.hero_focus, e.g. \"center 62%\") — EP12 needed 62% "
@@ -959,6 +960,25 @@ def stage_thumbnail_hero(ep_dir: Path) -> str:
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(src, dst)
     return f"thumbnail hero staged from the picked cover hero ({src.name} -> {dst.name})"
+
+
+# ══ A THUMBNAIL NEVER CROPS A PERSON'S HEAD OR HAT (Jodie, 23 Dec 2026) ════════
+# EP65's thumbnail cut the top of the woman's head and her hat off: the hero is portrait
+# (1696 × 2528, like every cover hero) and `object-fit:cover` at the default focus showed
+# the wrong band. Her ruling, in this order:
+#   1. MOVE THE CROP FIRST — it is free and instant (thumbnail.hero_focus; EP65 took
+#      "center 42%", her pick, over a widened picture she was also shown);
+#   2. WIDEN THE PICTURE ONLY IF NO CROP CAN FIT THE WHOLE HEAD (`engine/widen_hero.py`,
+#      which refuses when a crop would do), and a widened picture must not cut off anyone
+#      else's head at its edges either.
+# Nothing in the engine knows where a head is (E32: a clever automatic guess is worse than
+# a default a human reviews), so the rule is put IN THE QUESTION the placement review
+# already asks every episode — see HEAD_RULE, used by thumbnail_placement_message.
+HEAD_RULE = (
+    "Check every head and hat in the picture is whole — a thumbnail never cuts off a "
+    "person's head or hat. If one is cut, the first fix is moving the crop up or down "
+    "(free and instant). Only if no crop can fit the whole head does Claude Code widen the "
+    "picture, and then nobody's head may be cut at its edges either.")
 
 
 def stage_title_hero(ep_dir: Path) -> str:
