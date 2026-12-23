@@ -733,19 +733,45 @@ def mark_headings(body):
 # first name with the speaker's own initials in brackets (the form twoway_split learned on
 # 11 Nov). Unrecognised, the book printed those two turns without the speaker rule the
 # other eight have. The code is read from the bracket.
+#
+# EP66's article (23 Dec 2026) opens with the full-name form of the same thing, `The
+# Optimist (TO):` / `Denton Jardine (DJ):` — one to three capitalised words, then the
+# speaker's own initials in brackets (twoway_split's NAMED_LABEL, the form it reads the
+# writers from when the byline names one).
 SPEAKER_LEAD = re.compile(
     r'(<p)((?![^>]*\bclass=)[^>]*)(>)(\s*)'
-    r'((?:[A-Z]{2}|[A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,2}|[A-Z][a-z]+\s+\([A-Z]{2}\)):\s)')
+    r'((?:[A-Z]{2}|[A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,2}'
+    r'|[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2}\s+\([A-Z]{2}\)):\s)')
 
 
-def mark_speakers(body):
+def speaker_classes(ep: dict) -> dict:
+    """{writer initials: the READER's colour key} for a two-way, else {}.
+
+    The two colours in ebook-template.html (`p.spk-BB` / `p.spk-BM`) are GORDON's and
+    STEVE's, filed under the Fundamentals initials because Fundamentals came first. For
+    EP66 Denton Jardine's turns (Gordon) take spk-BB and The Optimist's (Steve) spk-BM —
+    through engine/twoway_pairs.py, the ONE translation. Brian/Barry map to themselves."""
+    spk = (ep or {}).get("speakers") or {}
+    if not spk:
+        return {}
+    engine = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..",
+                          "engine")
+    if engine not in sys.path:
+        sys.path.insert(0, engine)
+    import twoway_pairs as tp
+    return tp.asset_keys(spk)
+
+
+def mark_speakers(body, classes: dict | None = None):
     """Class every paragraph that OPENS WITH A SPEAKER LABEL. Markup only.
 
-    Adds `.speaks` plus `.spk-<initials>` so the stylesheet can give each man his own
-    side of the page without anything being typed per episode. Adds NOTHING inside the
-    paragraph: the fidelity gate strips tags before comparing, and an inner <span> is
-    the one edit that could reach the article's own bytes.
+    Adds `.speaks` plus `.spk-<key>` so the stylesheet can give each man his own side of
+    the page without anything being typed per episode — the key is the READER's
+    (`speaker_classes`), so Gordon's colour follows Gordon whoever he reads. Adds NOTHING
+    inside the paragraph: the fidelity gate strips tags before comparing, and an inner
+    <span> is the one edit that could reach the article's own bytes.
     """
+    classes = classes or {}
     n = [0]
 
     def add(m):
@@ -754,7 +780,8 @@ def mark_speakers(body):
         bracket = re.search(r"\(([A-Z]{2})\)", label)
         code = bracket.group(1) if bracket else (label if len(label) <= 3 else "".join(
             w[0] for w in label.split() if w)[:2])
-        return (f'{m.group(1)}{m.group(2)} class="speaks spk-{code.upper()}"'
+        code = classes.get(code.upper(), code.upper())
+        return (f'{m.group(1)}{m.group(2)} class="speaks spk-{code}"'
                 f'{m.group(3)}{m.group(4)}{m.group(5)}')
 
     out = SPEAKER_LEAD.sub(add, body)
@@ -2059,7 +2086,8 @@ def main():
             + (f"{len(lifted)} chart(s) LIFTED from the capture into a slot the body "
                f"declared — no cell was re-typed. " if lifted else "")
             + f"The check is in author_ebook.py and it HARD-FAILS; it is not advisory. -->")
-    page = tpl.replace(SLOT_BODY, head + "\n" + mark_speakers(mark_headings(body)))
+    page = tpl.replace(SLOT_BODY, head + "\n" + mark_speakers(mark_headings(body),
+                                                             speaker_classes(ep)))
 
     os.makedirs(a.out_dir, exist_ok=True)
     out = os.path.join(a.out_dir, f"{ep_stem(a.out_dir)}-ebook-source.html")
