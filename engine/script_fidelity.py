@@ -487,16 +487,54 @@ def ranges_as_to(text: str, drop_first_marker: bool = False) -> str:
     return _RANGE_PAIR.sub(sub, text or "")
 
 
+# ── THE WRITER'S GRAMMAR (Jodie via Cowork, 23 Dec 2026, EP66) ─────────────────
+# Two readings a person makes and the fold did not, both about a SLASH:
+#   · PAGE NUMBERS: "pages 18/19" is "pages eighteen AND nineteen" — two pages, not odds
+#     ("eighteen to nineteen") and not a fraction.
+#   · A SLASH BETWEEN WORDS IS NEVER SAID "SLASH". Labels and bet names (any item
+#     capitalised) are a list, said with commas — "AB/AB/Field" is "AB, AB, Field", as
+#     EP66's own outro says it. Lowercase words are alternatives, said with "or" —
+#     "his/her" is "his or her", "speed/power/class" "speed, power or class"; and
+#     "product/s" is "products". Measured on every slash in the 56 captures (18 shapes).
+# Only with `grammar=True` (with spoken_form's money-before-a-noun rule): the two-way
+# WRITER's fold. The gate reads the same text this way too, as ONE extra reading
+# (`readings()`), so whatever the writer says, the gate can trace.
+_PAGES_SLASH = re.compile(r"\b(pages?|pp\.?)\s+(\d+)\s*/\s*(\d+)\b", re.I)
+_WORD_SLASHES = re.compile(r"(?<![\w/.:])[A-Za-z][\w'-]*(?:[ \t]?/[ \t]?[A-Za-z][\w'-]*)+(?![\w/])")
+
+
+def _said_slashes(m: re.Match) -> str:
+    items = [x.strip() for x in m.group(0).split("/")]
+    if len(items) == 2 and items[1].lower() in ("s", "es"):
+        return items[0] + items[1]
+    if items[-1].lower() in ("or", "and"):          # "and/or" is said "and or"
+        return " ".join(items)
+    if any(x[0].isupper() for x in items):
+        return ", ".join(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " or " + items[-1]
+
+
+def writer_grammar(s: str) -> str:
+    """The writer-only slash readings above, on raw article text (before any figure folds)."""
+    s = _PAGES_SLASH.sub(lambda m: f"{m.group(1)} {m.group(2)} and {m.group(3)}", s)
+    return _WORD_SLASHES.sub(_said_slashes, s)
+
+
 def fold(text: str, frac=_frac_said, reading: str = "cardinal",
          ordinal_dates: bool = False, spans_as_to: int = 0,
-         unit_reading: str | None = None) -> str:
+         unit_reading: str | None = None, grammar: bool = False) -> str:
     """The article, written the way it is SAID.
 
     ORDER IS LOAD-BEARING. Racing notation and units go first, because
     spoken_form's bare-integer rule would otherwise eat `8-1` as two numbers and
     would never see `1600m` at all.
+
+    `grammar=True` is the two-way writer's reading (see `writer_grammar` and
+    align_to_script's money-before-a-noun rule). Default False = the old reading.
     """
     s = text or ""
+    if grammar:
+        s = writer_grammar(s)
     # 🔴 THE AUTHOR'S OWN DOLLARS-AND-CENTS TYPING, UN-GLUED. (EP29, 16 Aug 2026.)
     # Philip Roy's 1997 worked example prints `$1.67c` — a dollar sign AND a cents
     # mark on the one figure, which is how these old pages were set. spoken_form
@@ -611,7 +649,7 @@ def fold(text: str, frac=_frac_said, reading: str = "cardinal",
     s = re.sub(r"\b(\d+)\s*/\s*(\d+)\b", frac, s)
     s = re.sub(r"\b(\d+)\s*-\s*(\d+)\s*\bON\b", _odds_on, s, flags=re.I)
     s = re.sub(r"\b(\d+)\s*-\s*(\d+)\b", _odds, s)
-    return spoken_form(s)
+    return spoken_form(s, grammar=grammar)
 
 
 def _num_readings(n: int, reading: str) -> str:
@@ -740,6 +778,11 @@ def readings(src: str) -> list[list[str]]:
                 if sing != s:
                     out.append(norm_words(sing))
                     out.append(norm_words(re.sub(units, " ", sing)))
+    # ⭐ THE TWO-WAY WRITER'S OWN READING, as ONE extra (23 Dec 2026): "pages eighteen and
+    # nineteen", "AB, AB, Field", "a twenty dollar outlay". Whatever the writer says from
+    # this article, the gate can trace — one definition, not two (CLAUDE.md 2b). Additive:
+    # every reading above is unchanged, so nothing that passed before stops passing.
+    out.append(norm_words(fold(src, grammar=True, unit_reading="hundreds")))
     return out
 
 

@@ -335,7 +335,7 @@ def pieces(ep_number: int, words: dict, pp: pathlib.Path = None) -> list[dict]:
 
 # ───────────────────────────────────────────────────────────── the placement ──
 
-def midpoint_handover(turns: list[dict], host: str) -> int:
+def midpoint_handover(turns: list[dict], host: str, grammar: bool = False) -> int:
     """The host turn whose START is nearest the middle of the spoken episode.
 
     🔴 COMPUTED, NEVER CHOSEN. The midroll is Gordon speaking as himself, so it can
@@ -347,7 +347,7 @@ def midpoint_handover(turns: list[dict], host: str) -> int:
     spoken = [t for t in turns if t["speaker"] != "NARR"]
     if not spoken:
         raise NotComposable("no spoken turns — there is no episode to place a midroll in.")
-    words = [len(ts.spoken(t["text"]).split()) for t in spoken]
+    words = [len(ts.spoken(t["text"], grammar).split()) for t in spoken]
     total = sum(words)
     starts, run = [], 0
     for t, w in zip(spoken, words):
@@ -376,7 +376,8 @@ def place(turns: list[dict], host: str, ep_number: int, words: dict,
     host_turns = [t for t in spoken if t["speaker"] == host]
     if not host_turns:
         raise NotComposable(f"no turns for the host {host}.")
-    mid_turn = midpoint_handover(turns, host)
+    g = ts.grammar_for(ep_number)                 # the writer's grammar, EP60 on
+    mid_turn = midpoint_handover(turns, host, g)
     by_where: dict[str, list[dict]] = {}
     for p in pieces(ep_number, words, pp):
         by_where.setdefault(p["where"], []).append(p)
@@ -392,7 +393,7 @@ def place(turns: list[dict], host: str, ep_number: int, words: dict,
             for p in by_where.get("midpoint-handover-into-host", []):
                 out.append(furn(p))
         out.append({"kind": "turn", "id": f"turn-{t['n']}", "name": f"turn {t['n']}",
-                    "text": ts.spoken(t["text"]), "provenance": "the article, verbatim, "
+                    "text": ts.spoken(t["text"], g), "provenance": "the article, verbatim, "
                     "folded for the ear", "turn": t["n"]})
         if i == 0:
             for p in by_where.get("after-host-turn-1", []):

@@ -500,7 +500,28 @@ def reading_differences(turns: list[dict], reading: list[dict], subs: list[dict]
 
 # ───────────────────────────────────────────────────────────── the two scripts ──
 
-def spoken(text: str) -> str:
+GRAMMAR_FROM_EP = 60
+"""🔴 THE WRITER'S GRAMMAR, FROM EP60 (Jodie via Cowork, 23 Dec 2026, on EP66's board read).
+Money before a noun takes the singular ("a twenty dollar outlay", "one dollar units"), a
+comma after an amount is kept (that half is a plain bug fix, for everyone), page numbers
+"18/19" read "eighteen and nineteen", and a slash between words is never said "slash"
+("AB, AB, Field"; "his or her"). See script_fidelity.writer_grammar and
+align_to_script.spoken_form. EP49-EP59 were rendered and published before it, so they keep
+exactly the reading they were made with — their scripts would otherwise change on any
+re-compose."""
+
+
+def grammar_for(n: int | None) -> bool:
+    return n is not None and int(n) >= GRAMMAR_FROM_EP
+
+
+def grammar_of(epj: dict) -> bool:
+    """The same switch, from an episode.json ("episode": "EP66")."""
+    m = re.search(r"\d+", str((epj or {}).get("episode") or ""))
+    return grammar_for(int(m.group(0))) if m else False
+
+
+def spoken(text: str, grammar: bool = False) -> str:
     """One turn's verbatim text, written the way it is said.
 
     Two changes, both disclosed, and nothing else:
@@ -517,8 +538,11 @@ def spoken(text: str) -> str:
          the page's inline `<b>` sub-headings — typography, not words. The WORDS are
          the author's and stay exactly as printed; only the asterisks go, because an
          avatar will otherwise read them.
+
+    `grammar` — the writer's grammar (GRAMMAR_FROM_EP): pass `grammar_for(ep_number)`.
     """
-    return sf.fold(re.sub(r"\*\*(.+?)\*\*", r"\1", text), unit_reading=UNIT_READING)
+    return sf.fold(re.sub(r"\*\*(.+?)\*\*", r"\1", text), unit_reading=UNIT_READING,
+                   grammar=grammar)
 
 
 def assert_no_furniture(script_text: str, who: str) -> None:
@@ -543,12 +567,13 @@ def assert_no_furniture(script_text: str, who: str) -> None:
                 f"recognise the paragraph it came from; widen it and run again.")
 
 
-def script_for(code: str, turns: list[dict], limit: int | None = None) -> str:
+def script_for(code: str, turns: list[dict], limit: int | None = None,
+               grammar: bool = False) -> str:
     """One speaker's turns, article order, an SSML pause between every pair.
 
     `limit` takes only the first n turns — the PAIR TEST (build spec A5).
     """
-    mine = [spoken(t["text"]) for t in turns if t["speaker"] == code]
+    mine = [spoken(t["text"], grammar) for t in turns if t["speaker"] == code]
     if limit:
         mine = mine[:limit]
     return f"\n\n{BREAK}\n\n".join(mine) + "\n"
@@ -596,7 +621,8 @@ def build(ep_number: int, pp: pathlib.Path = PP, write: bool = False,
     # differs from it only by the episode's sanctioned substitutions (usually none).
     subs = load_substitutions(docs) + list(extra_subs or [])
     reading = reading_turns(turns, subs)
-    scripts = {code: script_for(code, reading) for code in speakers}
+    g = grammar_for(ep_number)
+    scripts = {code: script_for(code, reading, grammar=g) for code in speakers}
     for code, s in scripts.items():
         assert_no_furniture(s, speakers[code])
 
@@ -632,7 +658,7 @@ def build(ep_number: int, pp: pathlib.Path = PP, write: bool = False,
     out = {"turns.json": json.dumps({"turns": turns}, indent=2, ensure_ascii=False) + "\n"}
     for code in speakers:
         out[f"spoken-words-{code}.txt"] = scripts[code]
-        pair = script_for(code, reading, limit=PAIR_TEST_TURNS)
+        pair = script_for(code, reading, limit=PAIR_TEST_TURNS, grammar=g)
         assert_no_furniture(pair, speakers[code])
         out[f"pairtest-{code}.txt"] = pair
 

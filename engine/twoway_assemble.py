@@ -156,7 +156,7 @@ def sentence_ends_in(cues: list[dict], lo: float, hi: float) -> list[float]:
 
 
 def planned_entry(mine: list[dict], s: dict, cues: list[dict], lo: float,
-                  hi: float) -> float | None:
+                  hi: float, grammar: bool = False) -> float | None:
     """The MEASURED end of the sentence the plan put immediately before graphic `s`.
 
     🔴 EP56, 12 Nov 2026: the plan places a graphic on a SENTENCE — the segment before it
@@ -177,7 +177,7 @@ def planned_entry(mine: list[dict], s: dict, cues: list[dict], lo: float,
     if not snap:
         return None
     import twoway_a17 as ta17
-    tail = ta17.spoken_words(snap)[-6:]
+    tail = ta17.spoken_words(snap, grammar)[-6:]
     if not tail:
         return None
     for c in cues:
@@ -208,7 +208,7 @@ def turn_open_entry(mine: list[dict], s: dict, lo: float) -> float | None:
 
 
 def map_layout(plan: list[dict], tl: list[dict], cues: list[dict],
-               head_s: float) -> list[dict]:
+               head_s: float, grammar: bool = False) -> list[dict]:
     """The dialogue layout, stretched onto the measured timeline, turn by turn.
 
     🔴 FRACTIONAL WITHIN A TURN, THEN SNAPPED. Keeping each boundary's position as a
@@ -299,7 +299,8 @@ def map_layout(plan: list[dict], tl: list[dict], cues: list[dict],
                 if cands:
                     # Aim at the sentence the PLAN put this graphic after (or the
                     # turn-open entry); the arithmetic position is only the fallback.
-                    ref = tos if tos is not None else planned_entry(mine, s, cues, lo, hi)
+                    ref = tos if tos is not None else planned_entry(mine, s, cues, lo, hi,
+                                                                    grammar)
                     ref = t0 if ref is None else ref
                     cand = min(cands, key=lambda e: abs(e - ref))
                     t0 = cand
@@ -700,7 +701,8 @@ def mapped_segments(d: pathlib.Path, epj: dict, tl: list[dict], cues: list[dict]
     exist (their clips are authored from what it measures). A b-roll clamp moves the
     segment after it; measuring on any other copy of this would time points to a card
     entry the render never uses."""
-    mapped = map_layout(epj["layout_plan"], tl, cues, TITLE_HEAD_S)
+    import twoway_split as ts
+    mapped = map_layout(epj["layout_plan"], tl, cues, TITLE_HEAD_S, grammar=ts.grammar_of(epj))
 
     # 🔴 THE FURNITURE IS PART OF THE PICTURE TIMELINE, NOT A NOTE BESIDE IT. Gordon
     # speaks each piece alone, full frame, and those seconds are on the same clock as

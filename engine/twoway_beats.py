@@ -388,7 +388,8 @@ def beats_from_turns(turns: list[dict]) -> list[dict]:
     return out
 
 
-def measured_beats(beats: list[dict], cues: list[dict], timeline: list[dict]) -> list[dict]:
+def measured_beats(beats: list[dict], cues: list[dict], timeline: list[dict],
+                   grammar: bool = False) -> list[dict]:
     """The beats with `est_s` replaced by each paragraph's MEASURED length.
 
     🔴 EP56, 12 Nov 2026: THE PLAN WAS MADE ON THE ESTIMATE CLOCK, AND ONE TURN DID NOT
@@ -424,7 +425,7 @@ def measured_beats(beats: list[dict], cues: list[dict], timeline: list[dict]) ->
         # EVERY SENTENCE, not only every paragraph: the planner moves in sentences, and a
         # turn-open card may land mid-sentence only if that sentence really runs past 5s.
         sents = [(b, sentences(b["line"]) or [b["line"]]) for b in mine]
-        counts = [len(ta17.spoken_words(s)) for _b, ss in sents for s in ss]
+        counts = [len(ta17.spoken_words(s, grammar)) for _b, ss in sents for s in ss]
         total = sum(counts) or 1
         starts, k = [], 0
         for n in counts:

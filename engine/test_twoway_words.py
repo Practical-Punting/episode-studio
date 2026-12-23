@@ -140,7 +140,9 @@ check("  both chip lines and both changes, before and after",
       txt.count(": writer, Practical Punting") == 2 and "CHANGES TO THE ARTICLE'S OWN WORDS — 2" in txt
       and "first two home" in txt and "on the tote." in txt and "This is a nice approach" in txt)
 check("  the article's '$44' is spoken as words in the script but shown as printed in the change",
-      "forty four dollars" in txt and "only $44" in txt)
+      # EP66 is a writer-grammar episode (twoway_split.GRAMMAR_FROM_EP, 23 Dec 2026):
+      # compound numbers are hyphenated there, "forty-four", as Cowork asked.
+      "forty-four dollars" in txt and "only $44" in txt)
 s2 = stop_of(ep)
 check("running again with nothing changed posts nothing new and stays shut",
       s2 is not None and s2.gate == "words" and row["script_snapshot"] == txt)

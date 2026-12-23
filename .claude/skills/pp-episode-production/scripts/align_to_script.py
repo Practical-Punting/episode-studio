@@ -124,7 +124,49 @@ def int_words(n: int) -> str:
     return head if n % 1_000_000 == 0 else head + " " + int_words(n % 1_000_000)
 
 
-def spoken_form(text: str) -> str:
+# ── MONEY BEFORE A NOUN (Jodie via Cowork, 23 Dec 2026, EP66) ──────────────────
+# "a $20 outlay" is said "a twenty DOLLAR outlay", "$1 units" is "one DOLLAR units",
+# "$1" alone is "one DOLLAR". The fold always wrote the plural, so EP66's script read
+# "a one dollars unit", "a twenty dollars outlay", "for one dollars units".
+# The rule, measured on all 356 dollar amounts in the 56 captures (23 Dec 2026):
+#   · ONE dollar is singular wherever it stands — every real "$1" ("$1 units", "$1
+#     eachway", "$1 per race", "the $1 win stake") is said "one dollar";
+#   · any other amount is singular when it DESCRIBES the noun after it: a determiner in
+#     front ("a", "the", "each" …) and a word behind that is not one of English's
+#     closed-class words (prepositions, conjunctions, pronouns, auxiliaries) nor a
+#     participle or adverb ("-ed", "-ly"). "a $25 dividend", "a $5 winner" → singular;
+#     "the $5 is divided", "the $100 invested", "$5 eachway", "between $20 and $30" stay
+#     plural. Without a determiner the plural stays — a missed singular is a small slip,
+#     a false one ("twenty dollar yesterday") is a wrong sentence.
+#   · "$1 million" is "one million dollars".
+# The closed classes are closed: English does not grow new prepositions or pronouns, so
+# this set is the language's, not a list of the cases met so far (CLAUDE.md fault 7).
+# 🔒 OFF BY DEFAULT. `grammar=False` is exactly the old output, byte for byte, so the
+# gate and the render alignment read as they always did. The two-way WRITER turns
+# it on, for episodes from twoway_split.GRAMMAR_FROM_EP.
+_DETERMINERS = frozenset("a an the this that each every any".split())
+_CLOSED_CLASS = frozenset((
+    "and or but nor so yet for to on in at of per by with from into onto over under "
+    "than as if then via up down off out back x plus minus "
+    "a an the this that these those each every any all some no not "
+    "i you he she it we they me him her us them his its our their "
+    "is are was were be been being am has have had having do does did "
+    "will would can could may might must shall should "
+    "eachway each-way straight-out instead separately total less more worth only just "
+    "who which what when where while because").split())
+_SCALE_WORDS = ("thousand", "million", "billion")
+
+
+def _money_noun_follows(text: str, start: int, end: int) -> bool:
+    before = re.search(r"([A-Za-z]+)\s+$", text[max(0, start - 30):start])
+    after = re.match(r" ([A-Za-z][A-Za-z'-]*)", text[end:end + 40])
+    if not before or not after or before.group(1).lower() not in _DETERMINERS:
+        return False
+    w = after.group(1).lower()
+    return not (w in _CLOSED_CLASS or w.endswith(("ed", "ly")))
+
+
+def spoken_form(text: str, grammar: bool = False) -> str:
     """Rewrite figures and symbols AS THE WORDS WE SPEAK THEM.
 
     🔴 ONE DEFINITION OF "THE SAME NUMBER", APPLIED TO BOTH SIDES. Two
@@ -142,23 +184,47 @@ def spoken_form(text: str) -> str:
     we write the plain reading, which is what Gordon is given.
     """
     s = text
+    if grammar:
+        # "$1 million" -> "one million dollars" (the scale word is part of the amount).
+        s = re.sub(r"\$\s*(\d+)\s+(" + "|".join(_SCALE_WORDS) + r")\b",
+                   lambda m: f"{int_words(int(m.group(1)))} {m.group(2)} dollars", s)
     # money first: $224.60 -> "two hundred and twenty four dollars sixty".
     # The cents are read as a bare number after "dollars", which is the house
     # form and what the spoken track carries.
     def _money(m):
         whole = int(m.group(1).replace(",", ""))
         cents = m.group(2)
-        out = int_words(whole) + " dollars"
+        unit = "dollars"
+        if grammar and (whole == 1 or _money_noun_follows(m.string, m.start(), m.end())):
+            unit = "dollar"
+        out = int_words(whole) + " " + unit
         if cents and int(cents) != 0:
             out += " " + int_words(int(cents))
         return out
-    s = re.sub(r"\$\s*([\d,]+)(?:\.(\d{2}))?", _money, s)
+    # 🔴 WITH THE GRAMMAR, THE AMOUNT ENDS ON A DIGIT. `[\d,]+` swallows the comma AFTER a
+    # figure — "for $1, usually costing" became "for one dollars usually costing", and 20
+    # amounts in 13 captures lost their comma the same way (EP66's "$90, or $45" too).
+    # The thousands commas inside a figure ("$3,140") are still part of it. (23 Dec 2026)
+    # ⚠️ Only under `grammar`, on purpose: everywhere else the fold is TOKENISED (the gate,
+    # the render alignment), where a comma is no word — but word_timeline interpolates by
+    # CHARACTER offset, so a kept comma would shift timings, and EP59's published script
+    # would recompose one comma different. Measured: 0 token changes in 56 captures.
+    amount = r"(\d[\d,]*\d|\d)" if grammar else r"([\d,]+)"
+    s = re.sub(r"\$\s*" + amount + r"(?:\.(\d{2}))?", _money, s)
     # per cent, however it was written
     s = re.sub(r"(\d)\s*%", lambda m: m.group(1) + " per cent", s)
     s = re.sub(r"\bpercent\b", "per cent", s, flags=re.I)
     # then any remaining whole number, commas and all
     s = re.sub(r"\b\d[\d,]*\b", lambda m: int_words(int(m.group(0).replace(",", ""))), s)
+    if grammar:
+        # Compound numbers are written with a hyphen — "forty-five", "thirty-six" — as
+        # Cowork wrote EP66's fix (23 Dec 2026). Said identically; every matcher in the
+        # studio tokenises on [a-z0-9]+, so a hyphen is a word break to all of them.
+        s = _COMPOUND.sub(r"\1-\2", s)
     return s
+
+
+_COMPOUND = re.compile(r"\b(" + "|".join(_TENS[2:]) + r") (" + "|".join(_ONES[1:10]) + r")\b")
 
 
 def parse_srt(path):

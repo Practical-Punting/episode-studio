@@ -104,11 +104,13 @@ def untagged(cues: list[dict]) -> list[tuple[float, float, str]]:
     return [(c["start"], c["end"], _TAG.sub("", c["text"] or "")) for c in cues]
 
 
-def spoken_words(article_words: str) -> list[str]:
+def spoken_words(article_words: str, grammar: bool = False) -> list[str]:
     """The anchor as the reader SAYS it: the split's own figures-to-words fold, the same
-    one that wrote the script, so "$100,000" finds "one hundred thousand dollars"."""
+    one that wrote the script, so "$100,000" finds "one hundred thousand dollars".
+    `grammar`: the episode's own writer grammar (`ts.grammar_of(epj)`), so EP60+ anchors
+    say "one dollar units" exactly as their scripts do."""
     import twoway_split as ts
-    return norm_words(ts.spoken(article_words))
+    return norm_words(ts.spoken(article_words, grammar))
 
 
 def point_text(card: dict, key: str) -> str:
@@ -261,6 +263,8 @@ def measure(segments: list[dict], cues: list[dict], timeline: list[dict], epj: d
     point may not land before; without it the floor is 0.
     """
     import derive_card_timings as dct
+    import twoway_split as ts
+    gram = ts.grammar_of(epj)
     words = dct.word_timeline(untagged(cues))
     beats = {b["n"]: b for b in epj.get("beats", [])}
     out = {}
@@ -294,7 +298,7 @@ def measure(segments: list[dict], cues: list[dict], timeline: list[dict], epj: d
         floors = (base_delays or {}).get(c["id"]) or [0] * len(points(c))
         pts, after, prev = [], lo, None
         for i, (key, anchor) in enumerate(points(c)):
-            t = _find(words, spoken_words(anchor), lo, hi, after)
+            t = _find(words, spoken_words(anchor, gram), lo, hi, after)
             row = {"key": key, "anchor": anchor}
             if t is None:
                 row["problem"] = "not found in the reader's words in its own turn"
@@ -448,7 +452,9 @@ def main() -> int:
     floors = {c["id"]: ac.a17_floors(c, ac.load_block(c["block"]))
               for c in epj.get("cards", []) if is_a17(c)}
     if a.replan:
-        epj["beats"] = tb.measured_beats(epj["beats"], cues, tlj["timeline"])
+        import twoway_split as ts
+        epj["beats"] = tb.measured_beats(epj["beats"], cues, tlj["timeline"],
+                                         grammar=ts.grammar_of(epj))
         close_on_measured(d, epj, tlj["timeline"], cues, ta.TITLE_HEAD_S, floors)
         t = tb.tally(epj["layout_plan"])
         print(f"RE-PLANNED ON THE MEASURED CLOCK: dialogue {t['total_s']:.1f}s, two-box "
