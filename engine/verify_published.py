@@ -45,6 +45,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -161,8 +162,12 @@ def check_episode(ep: dict, fetch_fn=fetch) -> list[dict]:
             continue
         disk = local.read_bytes()
         # ORIGIN first — did our publish land? Cache-busted, so no edge can answer for it.
+        # 🔴 A FRESH BUSTER EVERY TIME (23 Dec 2026). It was the fixed `?pp-verify=1`, and
+        # the edge caches THAT address too: once anybody had verified an episode, every
+        # later "origin" fetch was the cache's copy. On EP64 it reported the e-book as
+        # matching (same text) while the edge was still handing out the old file.
         sep = "&" if "?" in url else "?"
-        origin, oerr = fetch_fn(f"{url}{sep}{CACHE_BUSTER}=1")
+        origin, oerr = fetch_fn(f"{url}{sep}{CACHE_BUSTER}={time.time_ns()}")
         if origin is None:
             row["why"] = f"could not fetch the published copy ({oerr})"
             out.append(row)
@@ -177,7 +182,10 @@ def check_episode(ep: dict, fetch_fn=fetch) -> list[dict]:
             # Before calling a byte difference a fault, ask whether the DOCUMENT
             # differs — PDFs are not byte-reproducible (see pdf_text above).
             same_doc = False
-            if url.lower().endswith(".pdf"):
+            # The FILE's suffix, not the address's: since 23 Dec 2026 a published address
+            # ends `…ebook.pdf?v=<fingerprint>`, and `url.endswith(".pdf")` went False.
+            is_pdf = local.suffix.lower() == ".pdf"
+            if is_pdf:
                 ta, tb = pdf_text(origin), pdf_text(disk)
                 same_doc = ta is not None and ta == tb
             if same_doc:
@@ -192,7 +200,7 @@ def check_episode(ep: dict, fetch_fn=fetch) -> list[dict]:
                     f"THE PUBLISHED FILE IS NOT THE ONE ON DISK — published "
                     f"{len(origin):,} bytes (sha {_sha(origin)[:16]}), on disk "
                     f"{len(disk):,} bytes (sha {_sha(disk)[:16]})"
-                    + (" AND THE WORDS DIFFER" if url.lower().endswith(".pdf") else "")
+                    + (" AND THE WORDS DIFFER" if is_pdf else "")
                     + ". The publish never happened, or happened from a different "
                       "file. OURS TO FIX: re-run the step that publishes it.")
         else:

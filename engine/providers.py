@@ -124,6 +124,50 @@ class EngineFlag(Exception):
         self.blockers = list(blockers)
 
 
+# --- the capture check (card_guard.py, Jodie 23 Dec 2026, after EP64) ---------------
+CAPTURE_MARK = "CAPTURE CHECK FAILED"
+
+
+def capture_check_flag(err, names=None):
+    """The flag for a render the capture check stopped, or None if it was something else.
+
+    The script has ALREADY re-made the card once (her ruling: re-make it once, then stop
+    and name it), so this is an EngineFlag — a stop for a person — never a retry.
+    The script names the PAGE FILE; a person is shown `names[stem]` instead ("card 1",
+    "the thumbnail"), because a file name in the operator's box is the thing
+    docs/PP-operator-box-rule.md forbids.
+    """
+    said = str(err)
+    at = said.find(CAPTURE_MARK)
+    if at < 0:
+        return None
+    msg = said[at:].split("\nthe capture check stopped")[0].strip()[:3000]
+    # Belt and braces: other shards share stderr, so keep only the message's own lines —
+    # never a web-server log line or another worker's chatter (no file names in her box).
+    lines = msg.splitlines()
+    msg = "\n".join([lines[0]] + [ln for ln in lines[1:] if ln.startswith("  ")])
+    head, _, rest = msg.partition("\n")
+    m = re.match(rf"{CAPTURE_MARK}: (.+?) came out wrong twice, so it was not kept\.", head)
+    if m:
+        who = (names or {}).get(m.group(1)) or m.group(1).replace("-", " ")
+        head = f"{who[:1].upper()}{who[1:]} came out wrong twice, so it was not kept."
+    return EngineFlag(head + (f"\n{rest}" if rest else ""))
+
+
+def card_names(epj: dict) -> dict:
+    """page stem -> what a person calls that card, from episode.json's own cards[]."""
+    words = {"TITLE": "the title card", "END": "the end card", "ENDCARD": "the end card",
+             "WARRANTY": "the warranty slide"}
+    out = {}
+    for c in epj.get("cards") or []:
+        cid, page = str(c.get("id") or ""), c.get("page")
+        if not page:
+            continue
+        m = re.fullmatch(r"C(\d+)", cid, re.I)
+        out[Path(page).stem] = f"card {int(m.group(1))}" if m else words.get(cid.upper(), cid)
+    return out
+
+
 # --- card authoring (1d, 28 Jul 2026) ----------------------------------------
 # The engine used to render cards it never authored, so an episode with no card
 # pages halted with "Zero card HTML pages existed — stage them, then clear this
@@ -1421,6 +1465,10 @@ def render_ebook_figures(ep_dir: Path) -> str:
          str(ep_dir / "docs/episode.json"), str(ep_dir / "overlay/export"),
          str(ep_dir / "ebook")],
         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
+    flag = capture_check_flag(r.stderr or "") if r.returncode else None
+    if flag is not None:
+        # card_guard.py stopped it (Jodie, 23 Dec 2026): its own plain words name the figure.
+        raise flag
     if r.returncode:
         raise EngineFlag(
             "The e-book figures could not be rendered from the card pages. A figure "
@@ -2513,9 +2561,11 @@ class RealProvider:
                                f"exited {r.returncode}: …{err}")
         return r
 
-    def py(self, script, *args, cwd, timeout=None):
+    def py(self, script, *args, cwd, timeout=None, tail=800):
+        # `tail`: how much of the tool's error output reaches the flag. The capture
+        # check's plain message is several lines, so its callers ask for more.
         return self.run([sys.executable, self.scripts / script, *args],
-                        cwd=cwd, timeout=timeout)
+                        cwd=cwd, timeout=timeout, tail=tail)
 
     def _clip_from_episode_json(self, ep, cid: str, clips: Path):
         """The clip this card NAMES, or None if episode.json cannot say.
@@ -3323,7 +3373,13 @@ class RealProvider:
             # that could disagree with both) are gone — see cover_canvas().
             w, h = cover_canvas(src)
             with heavy_turn(ep, "e-book cover"):
-                self.py("render_still.py", src, cover, w, h, cwd=d)
+                try:
+                    self.py("render_still.py", src, cover, w, h, cwd=d, tail=4000)
+                except RuntimeError as e:          # the capture check (card_guard.py)
+                    flag = capture_check_flag(e, {Path(src).stem: "the e-book cover"})
+                    if flag is None:
+                        raise
+                    raise flag from None
                 # Overlap/clip QC (the EP09 cover lesson): fail rather than ship a
                 # cover whose text collides or clips.
                 self.py("cover_check.py", src, str(w), str(h), cwd=d, timeout=180)
@@ -3388,9 +3444,22 @@ class RealProvider:
                 "would ship into the video and the matching e-book figure. Each "
                 "problem below names the elements and the overlap.\n"
                 f"{str(e)[-900:]}")
-        # 4. render every page to a clip
+        # 4. render every page to a clip — and every card is judged AS IT IS CAPTURED
+        #    (card_guard.py, Jodie 23 Dec 2026 after EP64): its words really drawn in
+        #    their own fonts, nothing spilling out of its panel. A card that fails is
+        #    re-made once inside the batch; failing twice STOPS here, naming the card,
+        #    instead of being retried — the re-make has already been spent.
         with heavy_turn(ep, "card render"):
-            self.py("render_cards_batch.py", export, d / "overlay/clips", cwd=d)
+            try:
+                # tail=4000, not the default 800: the plain message names the card and
+                # what was wrong, and it must arrive whole.
+                self.py("render_cards_batch.py", export, d / "overlay/clips", cwd=d,
+                        tail=4000)
+            except RuntimeError as e:
+                flag = capture_check_flag(e, card_names(self.epjson(ep)))
+                if flag is None:
+                    raise
+                raise flag from None
         epj = self.epjson(ep)
         ids = [c["id"] for c in epj["cards"]]
         clips = [str(self._clip(ep, cid)) for cid in ids]    # verifies every card landed
@@ -3847,20 +3916,39 @@ class RealProvider:
                 "Tell whoever looks after the engine which kind of file this is.")
         base = self._env("SUPABASE_URL").rstrip("/")
         key = self._env("SUPABASE_SERVICE_ROLE_KEY")
+        data = local.read_bytes()
         req = urllib.request.Request(
             f"{base}/storage/v1/object/episode-assets/{obj}",
-            data=local.read_bytes(), method="POST",
+            data=data, method="POST",
             headers={"Authorization": f"Bearer {key}", "apikey": key,
                      "Content-Type": ctype, "x-upsert": "true"})
         with urllib.request.urlopen(req, timeout=300) as r:
             r.read()
-        pub = f"{base}/storage/v1/object/public/episode-assets/{obj}"
-        with urllib.request.urlopen(pub, timeout=60) as r:      # visibility check
+        # 🔴 A REPLACED FILE MUST GET A NEW ADDRESS (Jodie, 23 Dec 2026). A re-publish
+        # lands on the SAME object name, and the address used to be the same too — so
+        # her browser AND the web cache in front of the bucket went on showing the OLD
+        # file: EP65's corrected thumbnail and e-book on the board, and EP64's corrected
+        # e-book still served stale an hour after the upload (cf-cache-status: HIT).
+        # The address now carries the file's own fingerprint, so a changed file is a new
+        # address that no cache has seen, and an unchanged one keeps its address. The
+        # object name is untouched, so nothing that finds the file by name is affected.
+        ver = hashlib.sha256(data).hexdigest()[:12]
+        pub = f"{base}/storage/v1/object/public/episode-assets/{obj}?v={ver}"
+        with urllib.request.urlopen(pub, timeout=300) as r:     # what a person receives
             served = (r.headers.get("Content-Type") or "").split(";")[0].strip()
-            if r.status != 200 or not r.read(64):
+            got = r.read() if r.status == 200 else b""
+            if not got:
                 raise EngineFlag(
                     f"Published {obj} but the public URL doesn't resolve — the board "
                     "can't show it. Check the episode-assets bucket, then clear this flag.")
+        # …AND IT MUST BE THIS FILE. The upload reports success whatever it stored; an
+        # address nobody has fetched before cannot be answered from a cache, so these
+        # bytes are the bucket's.
+        if hashlib.sha256(got).hexdigest() != hashlib.sha256(data).hexdigest():
+            raise EngineFlag(
+                f"{local.name} was uploaded, but the web is handing out a different file "
+                f"at its address ({len(got):,} bytes, not {len(data):,}). Nothing on the "
+                "drive is affected. Publishing it again usually sorts this out.")
         # ASSERT WHAT A PERSON RECEIVES, NOT WHAT WE SENT. The upload reports
         # success whatever it stored, and a PDF served as image/png still returns
         # 200 with bytes — it simply refuses to open in the browser.
@@ -3870,7 +3958,7 @@ class RealProvider:
                 f"instead of {ctype.split(';')[0]!r}. A browser would do the wrong "
                 "thing with it — most likely download it rather than open it. "
                 "Nothing else is affected; the file itself is fine.")
-        return pub
+        return pub          # carries ?v=<fingerprint>: the board shows THIS file, never a cached one
 
     def publish_artefact(self, ep, local: Path | str) -> str:
         """Put a finished artefact on the web and return its https URL.
@@ -4261,7 +4349,14 @@ class RealProvider:
         out = d / "output" / f"{ep_folder(ep)}-thumbnail.png"
         out.parent.mkdir(parents=True, exist_ok=True)
         with heavy_turn(ep, "thumbnail"):
-            self.py("render_still.py", pages[0], out, "1280", "720", cwd=d, timeout=300)
+            try:
+                self.py("render_still.py", pages[0], out, "1280", "720", cwd=d,
+                        timeout=300, tail=4000)
+            except RuntimeError as e:              # the capture check (card_guard.py)
+                flag = capture_check_flag(e, {Path(pages[0]).stem: "the thumbnail"})
+                if flag is None:
+                    raise
+                raise flag from None
         # 🔴 THE REVIEW IS NO LONGER RAISED FROM IN HERE, and that is the same change
         # step_cards_render made for the title card on 3 Aug: a step that raises before
         # it returns never gets to RECORD anything, so the preview existed only as a

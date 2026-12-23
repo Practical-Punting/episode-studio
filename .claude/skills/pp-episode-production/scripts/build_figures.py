@@ -85,6 +85,8 @@ threading.Thread(target=httpd.serve_forever, daemon=True).start()
 PORT = httpd.server_address[1]
 
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # card_guard sits beside this file
+import card_guard
 
 # The card's outer box, in the order a card may declare it. `.card` is the
 # fullscreen frame; `.panel` is the panel-push frame's inset rounded box. A card
@@ -124,16 +126,34 @@ with sync_playwright() as p:
         html = resolve(cid)
         if not html:
             warn.append(f"figure {n}: no HTML found for card {cid}"); continue
-        page = b.new_page(viewport={"width": 1920, "height": 1080}, device_scale_factor=SCALE)
-        page.goto(f"http://127.0.0.1:{PORT}/{quote(os.path.basename(html))}?print=1&paused=1", wait_until="load")
-        try: page.wait_for_function("document.fonts.status === 'loaded'", timeout=30000)
-        except Exception: pass
-        # seek animations to their END state — ?paused=1 freezes them at t=0 (all hidden)
-        try:
-            page.wait_for_function("typeof window.ppDuration === 'number'", timeout=8000)
-            page.evaluate("if (window.ppSeek) ppSeek(window.ppDuration)")
-        except Exception: pass
-        page.wait_for_timeout(200)
+        # THE CAPTURE CHECK (card_guard.py, Jodie 23 Dec 2026): a figure is the same card
+        # page as the clip, so it is asked the same thing as it is shot — words drawn in
+        # their own fonts, nothing spilling out of the panel. Re-made ONCE, in a fresh
+        # page; failing twice stops the e-book here and names the figure.
+        for attempt in (1, 2):
+            page = b.new_page(viewport={"width": 1920, "height": 1080}, device_scale_factor=SCALE)
+            page.goto(f"http://127.0.0.1:{PORT}/{quote(os.path.basename(html))}?print=1&paused=1", wait_until="load")
+            try: page.wait_for_function("document.fonts.status === 'loaded'", timeout=30000)
+            except Exception: pass
+            # seek animations to their END state — ?paused=1 freezes them at t=0 (all hidden)
+            try:
+                page.wait_for_function("typeof window.ppDuration === 'number'", timeout=8000)
+                page.evaluate("if (window.ppSeek) ppSeek(window.ppDuration)")
+            except Exception: pass
+            page.wait_for_timeout(200)
+            probs = card_guard.check(page)
+            if not probs:
+                break
+            page.close()
+            if attempt == 1:
+                print(f"  CAPTURE CHECK: figure {n} ({cid}) came out wrong — re-making it once:")
+                for x in probs:
+                    print(f"      {x}")
+        if probs:
+            print(card_guard.plain_failure(f"e-book figure {n}", probs),
+                  file=sys.stderr, flush=True)
+            sys.stdout.flush()
+            os._exit(3)
 
         # THE CARD'S OWN BOX — `.card` (fullscreen) or `.panel` (panel-push).
         el, box, sel = None, None, None

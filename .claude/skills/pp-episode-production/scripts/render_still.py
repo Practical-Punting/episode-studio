@@ -64,13 +64,12 @@ threading.Thread(target=httpd.serve_forever, daemon=True).start()
 URL = f"http://127.0.0.1:{httpd.server_address[1]}/{quote(HTML.name)}"
 
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))   # card_guard sits beside this file
+import card_guard
 
-with sync_playwright() as p:
-    b = p.chromium.launch(headless=True, args=[
-        "--force-color-profile=srgb", "--hide-scrollbars",
-        "--force-device-scale-factor=1"])
+
+def open_page(b):
     page = b.new_page(viewport={"width": W, "height": H}, device_scale_factor=1)
-    errs = []
     page.on("pageerror", lambda e: errs.append(str(e)))
     page.goto(URL, wait_until="load")
     page.wait_for_function("document.fonts.status === 'loaded'", timeout=60_000)
@@ -78,6 +77,31 @@ with sync_playwright() as p:
         "Array.from(document.images).every(i => i.complete && i.naturalWidth > 0)",
         timeout=60_000)
     page.wait_for_timeout(250)
+    return page
+
+
+with sync_playwright() as p:
+    b = p.chromium.launch(headless=True, args=[
+        "--force-color-profile=srgb", "--hide-scrollbars",
+        "--force-device-scale-factor=1"])
+    errs = []
+    page = open_page(b)
+    # THE CAPTURE CHECK, FONTS HALF (card_guard.py, Jodie 23 Dec 2026, after EP64): the
+    # wait above reads "loaded" even when the Google Fonts stylesheet never arrived, so
+    # ask what was actually DRAWN. A still is not a card, so it has no panel to spill
+    # from — its layout is cover_check's job. Re-made once, then stop and name it.
+    probs = card_guard.font_problems(page)
+    if probs:
+        print(f"  CAPTURE CHECK: {HTML.name} came out wrong — re-making it once:")
+        for x in probs:
+            print(f"      {x}")
+        page.close()
+        page = open_page(b)
+        probs = card_guard.font_problems(page)
+    if probs:
+        print(card_guard.plain_failure(HTML.stem, probs), file=sys.stderr, flush=True)
+        sys.stdout.flush()
+        import os; os._exit(3)
     cdp = page.context.new_cdp_session(page)
     shot = cdp.send("Page.captureScreenshot", {
         "format": "png",

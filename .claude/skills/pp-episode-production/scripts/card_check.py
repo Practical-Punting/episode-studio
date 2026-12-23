@@ -530,6 +530,21 @@ def check_page(page, url):
                 problems.append(f"UNDER THE LOGO: {label(r)} runs beneath the logo chip")
                 break
 
+    problems.extend(spill_problems(data))
+    return problems
+
+
+def spill_problems(data) -> list[str]:
+    """Text that runs outside its card/panel, or a box that has clipped its own content.
+
+    ONE DEFINITION, TWO MOMENTS (23 Dec 2026). This gate runs BEFORE the render;
+    `card_guard.py` asks the same question of the page AT CAPTURE, because EP64's c01
+    passed here with its fonts loaded and was then captured in a fallback font that ran
+    off the bottom of its panel. Both call this, so "outside the panel" cannot mean two
+    different things. `data` is what PROBE returns for the settled frame.
+    """
+    runs, boxes, root = data["runs"], data["boxes"], data["root"]
+    problems = []
     # 3. text clipped outside the card / panel.
     # A few px of line-box rounding is not a defect; a word cut off is.
     for r in runs:

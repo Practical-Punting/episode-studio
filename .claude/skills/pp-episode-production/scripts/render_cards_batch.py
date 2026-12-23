@@ -81,6 +81,16 @@ from urllib.parse import quote
 # A constant, so a bad night is one edit and a restart rather than a code change.
 CARD_SHARDS = 4
 
+# ══ THE CAPTURE CHECK (Jodie, 23 Dec 2026, after EP64) ═══════════════════════
+# EP64 shipped four clips in an Arial-style fallback, and c01's words ran off its panel:
+# the Google Fonts stylesheet never reached the FIRST page each worker opened, and
+# `fonts.status` still read "loaded". Every card is now asked, as it is captured, whether
+# its words were really drawn in their own fonts and whether anything spills out of its
+# panel (card_guard.py). Her ruling on a failure: RE-MAKE IT ONCE, THEN STOP AND NAME IT.
+# The re-make is in a FRESH browser context, because the fault was a fetch that failed in
+# one place; a card that fails twice is not kept, so no clip of it is left to be used.
+CAPTURE_FAILED = 3          # a worker's exit code when it stopped on the capture check
+
 SERVE = pathlib.Path(sys.argv[1]).resolve()
 OUTDIR = pathlib.Path(sys.argv[2]).resolve()
 rest = [a for a in sys.argv[3:] if a != "--worker"]
@@ -92,8 +102,17 @@ NAMES = [a for a in rest if a.endswith(".html")]
 FPS = 30; W, H = 1920, 1080
 OUTDIR.mkdir(parents=True, exist_ok=True)
 
-handler = functools.partial(SimpleHTTPRequestHandler, directory=str(SERVE))
-handler.log_message = lambda *a, **k: None
+class _Quiet(SimpleHTTPRequestHandler):
+    # 🔴 THE OLD LINE NEVER WORKED: it set `log_message` on the functools.partial, which
+    # the handler instances never see, so every request went to stderr. That mattered
+    # once stderr started carrying the capture check's plain message (23 Dec 2026): four
+    # shards write there at once, and a "GET /ep64-c01-….html" line could land inside
+    # the message Jodie reads — a file name in her box.
+    def log_message(self, *a, **k):
+        pass
+
+
+handler = functools.partial(_Quiet, directory=str(SERVE))
 httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
 threading.Thread(target=httpd.serve_forever, daemon=True).start()
 PORT = httpd.server_address[1]
@@ -115,6 +134,14 @@ if not IS_WORKER and CARD_SHARDS > 1 and len(cards) > 1:
     rcs = [p.wait() for p in procs]
     bad = [i for i, rc in enumerate(rcs) if rc != 0]
     if bad:
+        # A worker that stopped on the capture check has already printed its own plain
+        # "CAPTURE CHECK FAILED" block, naming the card. Say nothing that buries it.
+        if all(rcs[i] == CAPTURE_FAILED for i in bad):
+            # The SAME exit code as an unsharded run, so both paths mean one thing.
+            # (`sys.exit("text")` always exits 1 — found by running it, 23 Dec 2026.)
+            print("the capture check stopped the card render (see above)", file=sys.stderr)
+            sys.stderr.flush(); sys.stdout.flush()
+            os._exit(CAPTURE_FAILED)
         sys.exit(f"FATAL: shard(s) {bad} exited {[rcs[i] for i in bad]}")
     got = sorted(p.stem for p in OUTDIR.glob("*.mp4"))
     log(f"BATCH DONE (sharded {k}x): {len(got)} clip(s) in {OUTDIR}")
@@ -122,37 +149,49 @@ if not IS_WORKER and CARD_SHARDS > 1 and len(cards) > 1:
     os._exit(0)
 
 from browser_wait import wait_for_fonts_and_paint
+import card_guard
 from playwright.sync_api import sync_playwright
 
-with sync_playwright() as p:
-    browser = p.chromium.launch(headless=True, args=[
-        "--force-color-profile=srgb", "--disable-lcd-text",
-        "--hide-scrollbars", "--force-device-scale-factor=1"])
-    done = 0; skipped = []
-    for name in cards:
-        page = browser.new_page(viewport={"width": W, "height": H}, device_scale_factor=1)
-        errs = []; page.on("pageerror", lambda e: errs.append(str(e)))
-        page.goto(f"http://127.0.0.1:{PORT}/{quote(name)}?paused=1", wait_until="load")
-        try:
-            page.wait_for_function("typeof window.ppDuration === 'number'", timeout=8000)
-        except Exception:
-            skipped.append(name); page.close(); continue
-        # ⭐ WAIT ON A CONDITION, NEVER A CLOCK (browser_wait.py). This was
-        # `wait_for_timeout(120)` — a fixed bet that a freshly-swapped webfont would
-        # have painted, written when this file rendered one card at a time. Batch 6
-        # runs FOUR shards at once and the Yard will run several episodes, so the bet
-        # gets worse exactly as the studio gets busier — and it loses SILENTLY: a card
-        # captured in a fallback font still produces a perfectly valid MP4 that nothing
-        # downstream questions.
-        wait_for_fonts_and_paint(page)
-        dur_ms = page.evaluate("window.ppDuration")
+SKIPPED = object()
+
+
+def render_one(browser, name):
+    """Render ONE card to its clip and judge it at capture. Returns SKIPPED (the page is
+    not a card), or the capture check's problems — an empty list means the clip is good.
+    A clip with problems is DELETED here, so a bad clip is never left lying in clips/.
+
+    `browser.new_page()` gives every card its OWN browser context (Playwright makes one
+    per page and closes it with the page), so a re-make starts clean: its own fetch of
+    the fonts, nothing inherited from the attempt that went wrong.
+    """
+    page = browser.new_page(viewport={"width": W, "height": H}, device_scale_factor=1)
+    errs = []; page.on("pageerror", lambda e: errs.append(str(e)))
+    page.goto(f"http://127.0.0.1:{PORT}/{quote(name)}?paused=1", wait_until="load")
+    try:
+        page.wait_for_function("typeof window.ppDuration === 'number'", timeout=8000)
+    except Exception:
+        page.close(); return SKIPPED
+    # ⭐ WAIT ON A CONDITION, NEVER A CLOCK (browser_wait.py). This was
+    # `wait_for_timeout(120)` — a fixed bet that a freshly-swapped webfont would
+    # have painted, written when this file rendered one card at a time. Batch 6
+    # runs FOUR shards at once and the Yard will run several episodes, so the bet
+    # gets worse exactly as the studio gets busier — and it loses SILENTLY: a card
+    # captured in a fallback font still produces a perfectly valid MP4 that nothing
+    # downstream questions.
+    wait_for_fonts_and_paint(page)
+    # 🔴 …AND THE WAIT ABOVE CANNOT SEE A STYLESHEET THAT NEVER ARRIVED (EP64): with no
+    # font faces registered there is nothing to wait for, so it returns at once. Ask what
+    # was DRAWN before spending the capture on it.
+    probs = card_guard.font_problems(page)
+    out = OUTDIR / (pathlib.Path(name).stem + ".mp4")
+    dur_ms = page.evaluate("window.ppDuration")
+    if not probs:
         n = round((dur_ms / 1000 + TAIL) * FPS)
-        out = str(OUTDIR / (pathlib.Path(name).stem + ".mp4"))
         ff = subprocess.Popen([
             "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
             "-f", "image2pipe", "-framerate", str(FPS), "-i", "-",
             "-c:v", "libx264", "-preset", "veryfast", "-crf", "8",
-            "-pix_fmt", "yuv444p", out], stdin=subprocess.PIPE)
+            "-pix_fmt", "yuv444p", str(out)], stdin=subprocess.PIPE)
         cdp = page.context.new_cdp_session(page)
         clip = {"x": 0, "y": 0, "width": W, "height": H, "scale": 1}
         for f in range(n):
@@ -161,9 +200,42 @@ with sync_playwright() as p:
             shot = cdp.send("Page.captureScreenshot", {"format": "png", "clip": clip})
             ff.stdin.write(base64.b64decode(shot["data"]))
         ff.stdin.close(); rc = ff.wait()
-        if errs: log(f"  PAGE ERRORS {name}: {errs[:2]}")
-        page.close()
         if rc != 0: sys.exit(f"FATAL: ffmpeg exited {rc} on {name}")
-        done += 1; log(f"{name}: ppDuration={dur_ms}ms -> {out}  ({done}/{len(cards)})")
+        # The last frames were captured at the finished frame, so the page is on it now:
+        # judge THAT — fonts again (nothing swapped mid-capture) and anything spilling.
+        card_guard.settle(page)
+        probs = card_guard.check(page)
+    if errs: log(f"  PAGE ERRORS {name}: {errs[:2]}")
+    page.close()
+    if probs:
+        out.unlink(missing_ok=True)
+    else:
+        log(f"{name}: ppDuration={dur_ms}ms -> {out}")
+    return probs
+
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(headless=True, args=[
+        "--force-color-profile=srgb", "--disable-lcd-text",
+        "--hide-scrollbars", "--force-device-scale-factor=1"])
+    done = 0; skipped = []
+    for name in cards:
+        probs = render_one(browser, name)
+        if probs is SKIPPED:
+            skipped.append(name); continue
+        if probs:
+            log(f"  CAPTURE CHECK: {name} came out wrong — re-making it once:")
+            for x in probs:
+                log(f"      {x}")
+            probs = render_one(browser, name)
+            if probs is SKIPPED:          # it was a card a moment ago; that is a failure too
+                probs = ["the page did not start on the re-make (no ppDuration)"]
+        if probs:
+            # Her ruling: re-make it once, then STOP AND NAME IT. Plain words, last, on
+            # stderr — the engine shows the tail of a failed step's output.
+            print(card_guard.plain_failure(pathlib.Path(name).stem, probs),
+                  file=sys.stderr, flush=True)
+            sys.stdout.flush(); os._exit(CAPTURE_FAILED)
+        done += 1; log(f"  ({done}/{len(cards)}) {name} passed the capture check")
     log(f"BATCH DONE: {done} rendered; skipped (no ppDuration): {skipped}")
     sys.stdout.flush(); os._exit(0)  # browser.close() hangs on this machine
