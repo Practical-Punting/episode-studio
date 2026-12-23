@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""twoway_pairs.py — the ONE home of who wrote a two-way and who reads it.
+
+    python engine/twoway_pairs.py          check twoway_pairs.json and list every pair
+
+The settings live in `engine/twoway_pairs.json` (beside this file). Two kinds of fact, kept
+apart on purpose (docs/PLAN-twoway-writer-pairs.md, approved by Jodie 23 Dec 2026):
+
+  WRITERS — who wrote the words. Changes with every series. One entry per pair, keyed by the
+            initials the ARTICLE labels them with ("BB:", "DJ:").
+  READERS — Gordon and Steve: HeyGen template, side, host, rail column. The same for every pair.
+
+An episode's `docs/episode.json -> speakers` block is built from these, host first, in exactly
+the shape every two-way tool already reads (name, role, reader, template, side, host) — so
+EP49–EP59's blocks, written from the old hard-coded table, are what the Fundamentals entry
+builds, byte for byte.
+
+🔴 NOTHING HERE GUESSES. A pair is found only when BOTH initials AND both names match an entry;
+an unknown pair is None and the caller stops with a plain question. A value nobody has decided
+(a chip role, Hugh's close) is null in the file and is reported by `undecided()`, never filled.
+"""
+from __future__ import annotations
+
+import json
+import pathlib
+import sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+PAIRS_FILE = HERE / "twoway_pairs.json"
+SPEAKER_KEYS = ("name", "role", "reader", "template", "side", "host")
+
+
+class PairsError(Exception):
+    """twoway_pairs.json is malformed — said in plain words, naming the entry."""
+
+
+def load(path: pathlib.Path | None = None) -> dict:
+    f = pathlib.Path(path) if path else PAIRS_FILE
+    try:
+        cfg = json.loads(f.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise PairsError(f"could not read {f}: {e}") from e
+    validate(cfg)
+    return cfg
+
+
+def validate(cfg: dict) -> None:
+    readers = cfg.get("readers") or {}
+    if not readers:
+        raise PairsError("twoway_pairs.json names no readers.")
+    hosts = [r for r, v in readers.items() if v.get("host") is True]
+    if len(hosts) != 1:
+        raise PairsError(f"exactly one reader must be the host; the file has {hosts or 'none'}.")
+    for r, v in readers.items():
+        for k in ("template", "template_name", "side", "rail_column"):
+            if not isinstance(v.get(k), str) or not v.get(k):
+                raise PairsError(f"reader {r} has no {k}.")
+    seen_ids, seen_sets = set(), {}
+    for p in cfg.get("pairs") or []:
+        pid = p.get("id")
+        if not pid or pid in seen_ids:
+            raise PairsError(f"every pair needs its own id; {pid!r} is missing or used twice.")
+        seen_ids.add(pid)
+        w = p.get("writers") or {}
+        if len(w) != 2:
+            raise PairsError(f"pair {pid} names {len(w)} writers; a two-way has exactly two.")
+        for code, v in w.items():
+            if not code or not code.strip() or code != code.strip():
+                raise PairsError(f"pair {pid} has a writer with blank or padded initials {code!r}.")
+            if not isinstance(v.get("name"), str) or not v["name"].strip():
+                raise PairsError(f"pair {pid}: writer {code} has no name.")
+            if v.get("reader") not in readers:
+                raise PairsError(f"pair {pid}: writer {code} is read by {v.get('reader')!r}, "
+                                 f"who is not one of the readers {sorted(readers)}.")
+            if v.get("role") is not None and (not isinstance(v["role"], str) or not v["role"].strip()):
+                raise PairsError(f"pair {pid}: writer {code}'s role is blank — null if undecided.")
+        if sorted(v["reader"] for v in w.values()) != sorted(readers):
+            raise PairsError(f"pair {pid}: each reader must read exactly one writer "
+                             f"(has {[v['reader'] for v in w.values()]}).")
+        if p.get("close") is not None and not p.get("close_approved"):
+            raise PairsError(f"pair {pid} has a close with no approval recorded. The close is "
+                             "Hugh's: record who approved it and when, or leave it null.")
+        key = frozenset((c, v["name"].casefold()) for c, v in w.items())
+        if key in seen_sets:
+            raise PairsError(f"pairs {seen_sets[key]} and {pid} are the same two writers.")
+        seen_sets[key] = pid
+
+
+def find(found: dict[str, str], cfg: dict | None = None) -> dict | None:
+    """The pair whose initials AND names are exactly `found` ({code: name}, as the splitter
+    derives it). Names compare case-blind and trimmed; initials exactly. None if no entry."""
+    cfg = cfg or load()
+    want = {c: (n or "").strip().casefold() for c, n in found.items()}
+    for p in cfg.get("pairs") or []:
+        have = {c: v["name"].strip().casefold() for c, v in p["writers"].items()}
+        if have == want:
+            return p
+    return None
+
+
+def by_codes(codes, cfg: dict | None = None) -> list[dict]:
+    """Every pair whose initials are exactly these — used only to say what IS known."""
+    cfg = cfg or load()
+    return [p for p in cfg.get("pairs") or [] if set(p["writers"]) == set(codes)]
+
+
+def reader(name: str, cfg: dict | None = None) -> dict:
+    cfg = cfg or load()
+    return cfg["readers"][name]
+
+
+def speakers_block(pair: dict, cfg: dict | None = None) -> dict:
+    """episode.json `speakers`: host first, keys in the order every episode since EP49 has them."""
+    cfg = cfg or load()
+    rows = []
+    for code, w in pair["writers"].items():
+        r = cfg["readers"][w["reader"]]
+        rows.append((not r["host"], code, {"name": w["name"], "role": w.get("role"),
+                                           "reader": w["reader"], "template": r["template"],
+                                           "side": r["side"], "host": r["host"]}))
+    return {code: s for _h, code, s in sorted(rows, key=lambda t: t[0])}
+
+
+def codes(speakers: dict) -> list[str]:
+    """The episode's two codes, HOST (Gordon) FIRST. Order otherwise as written."""
+    return sorted(speakers, key=lambda c: not speakers[c].get("host"))
+
+
+def host(speakers: dict) -> str:
+    return codes(speakers)[0]
+
+
+def guest(speakers: dict) -> str:
+    return codes(speakers)[1]
+
+
+def undecided(pair: dict) -> list[str]:
+    """What a person still has to decide for this pair, in plain words. [] when settled."""
+    out = []
+    for code, w in pair["writers"].items():
+        if not w.get("role"):
+            out.append(f"the line under {w['reader']}'s name on the chip, for {w['name']}")
+    if not pair.get("close"):
+        names = " and ".join(w["name"] for w in pair["writers"].values())
+        out.append(f"the closing line for {names} (Hugh's to approve)")
+    return out
+
+
+def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    cfg = load()
+    print(f"{PAIRS_FILE}: OK — readers {', '.join(cfg['readers'])}")
+    for p in cfg["pairs"]:
+        who = "; ".join(f"{c} = {w['name']} (read by {w['reader']})" for c, w in p["writers"].items())
+        todo = undecided(p)
+        print(f"  {p['id']}: {who}" + (f"\n      still to decide: {'; '.join(todo)}" if todo else ""))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

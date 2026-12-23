@@ -1,0 +1,276 @@
+#!/usr/bin/env python3
+"""test_twoway_pairs.py — two-ways for ANY pair of writers (docs/PLAN-twoway-writer-pairs.md).
+
+    python engine/test_twoway_pairs.py
+
+A. The Fundamentals entry builds EXACTLY the speakers block EP49/EP55–EP59 carry (the old
+   hard-coded table, kept here as the historical fixture), and every real one on the Drive.
+B. ATTACKS on the settings file — each must be refused in plain words (control: the real
+   file passes first).
+C. Finding a pair needs BOTH initials AND both names; never a near miss.
+D. What is still undecided is reported, never filled (EP66's pair today: three things).
+E. A MADE-UP PAIR that exists only in this test runs the runner's stage 1 with NO code change:
+   split, episode.json (Gordon's writer first even when the byline names him second), the
+   rail's readers, the words gate, then the wait on undecided values — and a value already in
+   episode.json is never overwritten.
+F. An UNKNOWN pair stops with one plain question naming both writers; nothing is written.
+G. EP66's real article (copied to a sandbox) stops in plain words, never a traceback.
+
+Everything runs in temp folders; the real Drive is only READ (A's speakers check).
+"""
+import json
+import os
+import pathlib
+import shutil
+import sys
+import tempfile
+import types
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+import twoway_pairs as tp   # noqa: E402
+import twoway_run as tr     # noqa: E402
+
+REAL = pathlib.Path(os.environ.get("PP_VIDEOS_DIR", r"G:\My Drive\PP Videos"))
+FAILS = []
+
+
+def check(label, ok, detail=""):
+    print(f"  {'PASS' if ok else 'FAIL'}  {label}" + (f"   [{detail}]" if detail else ""))
+    if not ok:
+        FAILS.append(label)
+
+
+def refused(cfg) -> str | None:
+    try:
+        tp.validate(cfg)
+    except tp.PairsError as e:
+        return str(e)
+    return None
+
+
+# THE OLD TABLE, verbatim from twoway_run.py before 23 Dec 2026 — the historical fixture.
+OLD_SPEAKERS = {
+    "BB": {"name": "Brian Blackwell", "role": "editor, Practical Punting", "reader": "Gordon",
+           "template": "brian", "side": "left", "host": True},
+    "BM": {"name": "Barry Meadow", "role": "US handicapper", "reader": "Steve",
+           "template": "barry", "side": "right", "host": False},
+}
+OLD_TEMPLATE_NAMES = {"BB": "Gordon two-way small", "BM": "Barry test 2 small "}
+
+cfg = tp.load()
+fund = next(p for p in cfg["pairs"] if p["id"] == "fundamentals")
+
+# ── A ───────────────────────────────────────────────────────────────────────────
+print("-- A. the Fundamentals pair is exactly what EP49/EP55-EP59 carry --")
+blk = tp.speakers_block(fund, cfg)
+check("the settings build the old table, value for value", blk == OLD_SPEAKERS)
+check("  and text for text (key order included) — how episode.json writes it",
+      json.dumps(blk, indent=1, ensure_ascii=False) == json.dumps(OLD_SPEAKERS, indent=1, ensure_ascii=False))
+check("  the template names are the old ones, Steve's trailing space included",
+      {c: tp.reader(blk[c]["reader"], cfg)["template_name"] for c in blk} == OLD_TEMPLATE_NAMES)
+real = []
+for d in sorted(REAL.glob("PP-EP[0-9][0-9]-*")):
+    f = d / "docs/episode.json"
+    if f.is_file():
+        e = json.loads(f.read_text(encoding="utf-8"))
+        if e.get("format") == "two-way" and (e.get("speakers") or {}).keys() == {"BB", "BM"}:
+            real.append((d.name[:7], json.dumps(e["speakers"], indent=1, ensure_ascii=False)))
+if real:
+    same = [n for n, t in real if t == json.dumps(blk, indent=1, ensure_ascii=False)]
+    check(f"every real Brian/Barry episode's speakers block is what the settings build "
+          f"({len(same)}/{len(real)}, read only)", len(same) == len(real), ", ".join(same))
+else:
+    print("  (the Drive is not here — the real-episode half of A is skipped, not passed)")
+
+# ── B ───────────────────────────────────────────────────────────────────────────
+print("\n-- B. attacks on the settings file --")
+check("CONTROL: the real file passes", refused(cfg) is None)
+
+
+def mutated(fn):
+    c = json.loads(json.dumps(cfg))
+    fn(c)
+    return c
+
+
+ATTACKS = {
+    "two hosts": lambda c: c["readers"]["Steve"].update(host=True),
+    "no host": lambda c: c["readers"]["Gordon"].update(host=False),
+    "a reader with no template name": lambda c: c["readers"]["Steve"].pop("template_name"),
+    "a pair with three writers": lambda c: c["pairs"][0]["writers"].update(
+        XX={"name": "Extra Man", "role": "x", "reader": "Steve"}),
+    "a pair with one writer": lambda c: c["pairs"][0]["writers"].pop("BM"),
+    "a writer read by nobody we know": lambda c: c["pairs"][0]["writers"]["BM"].update(reader="Hugh"),
+    "both writers read by Gordon": lambda c: c["pairs"][0]["writers"]["BM"].update(reader="Gordon"),
+    "a close with no approval recorded": lambda c: c["pairs"][1].update(close="That was them."),
+    "a blank chip line (not null)": lambda c: c["pairs"][0]["writers"]["BB"].update(role="  "),
+    "padded initials": lambda c: c["pairs"][0]["writers"].update({" BX": c["pairs"][0]["writers"].pop("BB")}),
+    "the same two writers twice (names differ only in case)": lambda c: c["pairs"].append(
+        {"id": "again", "writers": {"BB": {"name": "brian blackwell", "role": "x", "reader": "Gordon"},
+                                    "BM": {"name": "BARRY MEADOW", "role": "y", "reader": "Steve"}},
+         "close": None, "close_approved": None}),
+    "two pairs with one id": lambda c: c["pairs"][1].update(id="fundamentals"),
+}
+for label, fn in ATTACKS.items():
+    why = refused(mutated(fn))
+    check(f"refused: {label}", why is not None, why or "ACCEPTED")
+
+# ── C ───────────────────────────────────────────────────────────────────────────
+print("\n-- C. finding a pair --")
+check("Brian Blackwell (BB) + Barry Meadow (BM) -> fundamentals",
+      (tp.find({"BB": "Brian Blackwell", "BM": "Barry Meadow"}, cfg) or {}).get("id") == "fundamentals")
+check("Denton Jardine (DJ) + The Optimist (TO) -> magic-multiples",
+      (tp.find({"TO": "The Optimist", "DJ": "Denton Jardine"}, cfg) or {}).get("id") == "magic-multiples")
+check("names compare case-blind and trimmed",
+      (tp.find({"BB": " brian blackwell", "BM": "BARRY MEADOW "}, cfg) or {}).get("id") == "fundamentals")
+check("CONTROL: the right names under the wrong initials is NOT a match",
+      tp.find({"BX": "Brian Blackwell", "BM": "Barry Meadow"}, cfg) is None)
+check("CONTROL: one writer from each pair is NOT a match",
+      tp.find({"BB": "Brian Blackwell", "TO": "The Optimist"}, cfg) is None)
+
+# ── D ───────────────────────────────────────────────────────────────────────────
+print("\n-- D. what is still undecided --")
+check("fundamentals: nothing", tp.undecided(fund) == [])
+mm = tp.undecided(next(p for p in cfg["pairs"] if p["id"] == "magic-multiples"))
+check("magic-multiples: both chip lines and Hugh's close", len(mm) == 3
+      and any("Denton Jardine" in x for x in mm) and any("The Optimist" in x for x in mm)
+      and any("Hugh" in x for x in mm), "; ".join(mm))
+
+# ── E ───────────────────────────────────────────────────────────────────────────
+print("\n-- E. a MADE-UP pair, settings only, through the runner's stage 1 --")
+SAND = pathlib.Path(tempfile.mkdtemp(prefix="twoway_pairs_"))
+(SAND / "docs").mkdir()
+
+
+def capture(n, byline, turns, slug):
+    body = "\n\n".join([f"# {slug.upper()}", byline, f"Source: https://example.invalid/{slug}",
+                        "---- ARTICLE TEXT BEGINS ----", slug.upper()] + turns
+                       + ["---- ARTICLE TEXT ENDS ----"])
+    f = SAND / "docs" / f"EP{n}-source-article-{slug}.md"
+    f.write_text(body + "\n", encoding="utf-8")
+    return f
+
+
+capture(77, "By Quentin Ashby and Rosalind Vane — PRACTICAL PUNTING - MAY 2031",
+        ["Quentin Ashby (QA): I like the inside draw at Flemington over 1200 metres.",
+         "Rosalind Vane (RV): The figures say otherwise when the rail is out.",
+         "It moves the whole picture.",
+         "QA: Then we bet both and see.", "RV: Small stakes until it proves itself."],
+        "imaginary-series-part-9")
+made_up = {"id": "made-up", "writers": {
+    "QA": {"name": "Quentin Ashby", "role": None, "reader": "Steve"},
+    "RV": {"name": "Rosalind Vane", "role": None, "reader": "Gordon"}},
+    "close": None, "close_approved": None}
+pairs_f = SAND / "twoway_pairs.json"
+
+
+def write_pairs(extra):
+    c = json.loads(json.dumps(cfg))
+    c["pairs"].append(extra)
+    pairs_f.write_text(json.dumps(c, indent=1, ensure_ascii=False), encoding="utf-8")
+
+
+write_pairs(made_up)
+tp.PAIRS_FILE = pairs_f          # the ONLY change: a settings entry. No code.
+row = {"source_url": "https://example.invalid/imaginary-series-part-9-20310501", "format": "two-way"}
+ep = tr.Ep(77, SAND, rail_row=row, offline=True)
+s = tr.advance(ep)
+check("stage 1 runs and stops at the words gate", s is not None and s.gate == "words",
+      f"{s.kind} {s.step}: {s.message[:90]}" if s else "")
+turns = json.loads(ep.p("docs/turns.json").read_text(encoding="utf-8"))["turns"]
+check("  the turns are QA's and RV's, in article order, the continuation folded into RV's",
+      [t["speaker"] for t in turns if t["speaker"] != "NARR"] == ["QA", "RV", "QA", "RV"]
+      and "whole picture" in turns[[t["speaker"] for t in turns].index("RV")]["text"])
+e = ep.epj()
+check("  episode.json: GORDON'S writer first, though the byline names her second",
+      list(e["speakers"]) == ["RV", "QA"] and e["speakers"]["RV"]["reader"] == "Gordon"
+      and e["speakers"]["RV"]["host"] is True and e["speakers"]["QA"]["side"] == "right")
+check("  the spoken-words files follow the pair",
+      (e["spoken_words_file"], e["spoken_words_file_bm"])
+      == ("docs/spoken-words-RV.txt", "docs/spoken-words-QA.txt"))
+check("  an undecided chip line is written as null, never invented",
+      e["speakers"]["RV"]["role"] is None and e["speakers"]["QA"]["role"] is None)
+sent = []
+sys.modules["rail"] = types.SimpleNamespace(set_fields=lambda rid, f: sent.append(f))
+ep_r = tr.Ep(77, SAND, rail_row=dict(row, id=0, twoway={"readers": {"BB": "Gordon", "BM": "Steve"}}))
+tr._set_rail(ep_r, 1, "words", "words")
+check("  the board is told the episode's OWN readers (not a stale BB/BM)",
+      sent and sent[0]["twoway"]["readers"] == {"RV": "Gordon", "QA": "Steve"},
+      sent[0]["twoway"].get("readers") if sent else "nothing sent")
+
+drafts = SAND / "docs/two-way-words-drafts"
+drafts.mkdir(parents=True)
+(drafts / "Imaginary-Part-9-new-words-APPROVED.md").write_text("Status: APPROVED\n\nwords\n", encoding="utf-8")
+tr.do_words(ep)
+check("  past the words gate, the next step is the wait on what people decide",
+      tr.where(ep) == (1, "pair_decided", "code"), str(tr.where(ep)))
+try:
+    tr.do_pair_decided(ep)
+    waited = None
+except tr.Stop as x:
+    waited = x
+check("  it WAITS (nothing is wrong), naming both chip lines and the close",
+      waited is not None and waited.kind == "wait" and "Quentin Ashby" in waited.message
+      and "Rosalind Vane" in waited.message and "closing line" in waited.message,
+      waited.message.replace("\n", " ")[:160] if waited else "did not stop")
+
+# A value already in episode.json is never overwritten by the settings.
+f = ep.p("docs/episode.json")
+e = json.loads(f.read_text(encoding="utf-8"))
+e["speakers"]["RV"]["role"] = "already here"
+f.write_text(json.dumps(e, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+made_up["writers"]["QA"]["role"] = "form analyst"
+made_up["writers"]["RV"]["role"] = "from the settings"
+write_pairs(made_up)
+try:
+    tr.do_pair_decided(ep)
+    waited = None
+except tr.Stop as x:
+    waited = x
+e = ep.epj()
+check("  a chip line decided later is copied in (blanks only)", e["speakers"]["QA"]["role"] == "form analyst")
+check("  CONTROL: a value already in episode.json is NOT overwritten",
+      e["speakers"]["RV"]["role"] == "already here")
+check("  still waiting on the close alone",
+      waited is not None and "closing line" in waited.message and "chip" not in waited.message)
+made_up["close"] = "That was Quentin and Rosalind."
+made_up["close_approved"] = "a test, not Hugh"
+write_pairs(made_up)
+check("  once everything is decided, it moves on to composing", tr.where(ep) == (1, "compose", "code"),
+      str(tr.where(ep)))
+
+# ── F ───────────────────────────────────────────────────────────────────────────
+print("\n-- F. an UNKNOWN pair stops with one plain question --")
+capture(78, "By Ursula Wren and Victor Hale — PRACTICAL PUNTING - JUNE 2031",
+        ["UW: One idea.", "VH: Another idea."], "unknown-pair-part-1")
+ep = tr.Ep(78, SAND, rail_row=dict(row, source_url="https://example.invalid/unknown-pair-part-1-20310601"),
+           offline=True)
+s = tr.advance(ep)
+check("a FAULT at the split, naming both writers and asking who reads whom",
+      s is not None and s.kind == "fault" and s.step == "split" and "Ursula Wren" in s.message
+      and "Victor Hale" in s.message and "Gordon and Steve" in s.message, s.message[:140] if s else "")
+check("  nothing written (no turns.json)", not ep.p("docs/turns.json").exists())
+check("  no traceback in what she reads", s is not None and "Traceback" not in s.message)
+
+# ── G ───────────────────────────────────────────────────────────────────────────
+print("\n-- G. EP66's real article --")
+tp.PAIRS_FILE = HERE / "twoway_pairs.json"
+cap66 = sorted((REAL / "docs").glob("EP66-source-article-*.md"))
+if cap66:
+    shutil.copy2(cap66[0], SAND / "docs" / cap66[0].name)
+    ep = tr.Ep(66, SAND, rail_row=dict(row, source_url="https://example.invalid/go-for-those-magic-"
+                                       "multiples-part-2-20140409"), offline=True)
+    s = tr.advance(ep)
+    # STAGE 1: its byline names ONE author, so the splitter (unchanged until stage 2) cannot
+    # derive the pair. What matters here: a plain stop, not the traceback EP66 met on 23 Dec.
+    check("a plain stop at the split, never a traceback",
+          s is not None and s.step == "split" and "Traceback" not in s.message, s.message[:140] if s else "")
+else:
+    print("  (EP66's capture is not here — G skipped, not passed)")
+
+shutil.rmtree(SAND, ignore_errors=True)
+print("\n" + ("two-way pairs: ALL PASS" if not FAILS else f"two-way pairs: {len(FAILS)} FAIL"))
+sys.exit(1 if FAILS else 0)

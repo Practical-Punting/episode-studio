@@ -1,0 +1,29 @@
+{
+ "_what_this_is": "WHO WROTE IT and WHO READS IT, for every two-way episode. A new pair of writers is ONE new entry under `pairs` — no code changes (Jodie, 23 Dec 2026: 'any future pair of writers is a settings change, not another rebuild'). Read by engine/twoway_pairs.py, which checks this file every time it loads it. Plan: docs/PLAN-twoway-writer-pairs.md.",
+ "_readers": "The READERS are the same for every pair: Gordon and Steve, their HeyGen templates, where they sit, which rail column holds their render id. Keyed by the reader, never by a writer's initials. `template` is the old key name carried in every episode.json speakers block since EP49 — kept so EP49-EP59 stay byte-for-byte as they are.",
+ "readers": {
+  "Gordon": {"template": "brian", "template_name": "Gordon two-way small", "side": "left", "host": true,
+             "rail_column": "heygen_video_id"},
+  "Steve": {"template": "barry", "template_name": "Barry test 2 small ", "side": "right", "host": false,
+            "rail_column": "heygen_video_id_2"}
+ },
+ "_template_name": "HeyGen TEMPLATE NAMES exactly as HeyGen shows them — Steve's has a REAL trailing space. Names, never ids: the ids live only in docs/HEYGEN-HUMAN-STEP.md.",
+ "_pairs": "One entry per pair of writers. `writers` is keyed by the initials the ARTICLE labels them with. `role` is the line under the reader's name on the chip; `close` is the spoken close and is Hugh's to approve. A value nobody has decided yet is null — the runner stops on it in plain words, it never invents one.",
+ "pairs": [
+  {"id": "fundamentals",
+   "writers": {
+    "BB": {"name": "Brian Blackwell", "role": "editor, Practical Punting", "reader": "Gordon"},
+    "BM": {"name": "Barry Meadow", "role": "US handicapper", "reader": "Steve"}
+   },
+   "close": "That was Barry Meadow and Brian Blackwell, from the pages of Practical Punting — read by Steve and me.",
+   "close_approved": "Hugh, 20 Sep 2026 (one-time OK)"},
+  {"id": "magic-multiples",
+   "writers": {
+    "DJ": {"name": "Denton Jardine", "role": null, "reader": "Gordon"},
+    "TO": {"name": "The Optimist", "role": null, "reader": "Steve"}
+   },
+   "readers_ruled": "Jodie, 23 Dec 2026: Gordon reads Denton Jardine, Steve reads The Optimist.",
+   "close": null,
+   "close_approved": null}
+ ]
+}

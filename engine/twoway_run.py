@@ -29,13 +29,13 @@ THREE KINDS OF STEP:
             words; a verdict with changes keeps each change as its own OPEN item (the
             standing "split every verdict" rule), and the gate stays shut until none is OPEN.
 
-THE STANDING RULINGS ARE FOLDED IN, NOT ASKED: Gordon reads Brian Blackwell, Steve reads
-Barry Meadow; web addresses in the article are named, not read (substitutions drafted by
-the standing rule); a NARR author bio is split off and soft hyphens stripped (twoway_split);
-no cadence (the pool); Hugh only for words that break the approved pattern (the furniture
-step refuses a different close); a list too long for a card shows what fits; stray render
-words between sentences are cut with a join WAV (twoway_render_words + twoway_masters);
-price is not a gate under 20 minutes; Higgsfield stays inside 110 credits (hf_guard).
+THE STANDING RULINGS ARE FOLDED IN, NOT ASKED: who reads which writer (engine/twoway_pairs.json —
+Gordon reads Brian Blackwell, Steve reads Barry Meadow, and so on per pair); web addresses in
+the article are named, not read (substitutions drafted by the standing rule); a NARR author
+bio is split off and soft hyphens stripped (twoway_split); no cadence (the pool); Hugh only
+for words that break the approved pattern (the furniture step refuses a different close); a
+list too long for a card shows what fits; stray render words between sentences are cut with a
+join WAV (twoway_render_words + twoway_masters); price is not a gate under 20 minutes; Higgsfield stays inside 110 credits (hf_guard).
 
 It never presses Generate in HeyGen, never spends a Higgsfield credit itself, never
 publishes. HeyGen is reached only to LIST and DOWNLOAD finished renders (pre-approved).
@@ -67,15 +67,12 @@ LOCAL_LOGS = pathlib.Path(os.environ.get("LOCALAPPDATA", str(pathlib.Path.home()
 PY = [sys.executable, "-X", "utf8"]
 SUBFOLDERS = ("broll", "docs", "ebook", "output", "overlay", "renders", "thumbnail")
 
-SPEAKERS = {   # build spec A2; the readers are standing (Jodie) — never asked
-    "BB": {"name": "Brian Blackwell", "role": "editor, Practical Punting", "reader": "Gordon",
-           "template": "brian", "side": "left", "host": True},
-    "BM": {"name": "Barry Meadow", "role": "US handicapper", "reader": "Steve",
-           "template": "barry", "side": "right", "host": False},
-}
-TEMPLATE_NAMES = {"BB": "Gordon two-way small", "BM": "Barry test 2 small "}
-"""The HeyGen TEMPLATE NAMES as they appear in HeyGen (Barry's has a real trailing space).
-NAMES, never ids: the ids live only in docs/HEYGEN-HUMAN-STEP.md."""
+import twoway_pairs as tp   # noqa: E402
+# WHO WROTE IT AND WHO READS IT live in engine/twoway_pairs.json, never here (Jodie, 23 Dec
+# 2026: a new pair of writers is a settings change, not a rebuild). This file used to hold a
+# SPEAKERS table and TEMPLATE_NAMES for Brian Blackwell / Barry Meadow only, and EP66 (Denton
+# Jardine / The Optimist) stopped at its first step. Every step below asks the EPISODE for its
+# two codes — `ep.codes()`, Gordon's first — and the readers' settings for the template.
 
 GATES = {
     "words": "the new words",
@@ -130,6 +127,27 @@ class Ep:
     def gates(self) -> dict:
         f = self.p("docs/twoway-gates.json")
         return json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+
+    def speakers(self) -> dict:
+        """episode.json `speakers` — the episode's OWN two writers and readers."""
+        s = self.epj().get("speakers") or {}
+        if len(s) != 2:
+            raise Stop("fault", "speakers", f"{self.tag}'s episode.json has no two speakers yet "
+                       f"(has {sorted(s)}).")
+        return s
+
+    def codes(self) -> list[str]:
+        """The episode's two writer codes, GORDON'S (the host's) FIRST — e.g. ['BB', 'BM']."""
+        return tp.codes(self.speakers())
+
+    def host(self) -> str:
+        return self.codes()[0]
+
+    def guest(self) -> str:
+        return self.codes()[1]
+
+    def template_name(self, code: str) -> str:
+        return tp.reader(self.speakers()[code]["reader"])["template_name"]
 
     def save_gates(self, g: dict) -> None:
         _write_json(self.p("docs/twoway-gates.json"), g)
@@ -210,8 +228,15 @@ def _set_rail(ep: Ep, stage: int, step: str, gate: str | None, status: str | Non
     tw = dict(ep.row.get("twoway") or {})
     if gate != tw.get("gate"):
         tw["gate_since"] = _now() if gate else None
-    tw.update({"stage": stage, "step": step, "gate": gate,
-               "readers": {c: s["reader"] for c, s in SPEAKERS.items()}})
+    tw.update({"stage": stage, "step": step, "gate": gate})
+    # The board's "who reads whom" comes from the EPISODE's own speakers. Before episode.json
+    # has them there is nothing true to say, so nothing is said (EP66 showed BB/BM readers on
+    # the board for an episode with neither writer in it, copied from the old hard-coded table).
+    spk = (ep.epj() if ep.dir is not None else {}).get("speakers") or {}
+    if spk:
+        tw["readers"] = {c: s["reader"] for c, s in spk.items()}
+    else:
+        tw.pop("readers", None)
     fields = {"twoway": tw}
     if status and ep.row.get("status") != status:
         fields["status"] = status
@@ -286,6 +311,28 @@ def draft_substitutions(turns: list[dict]) -> tuple[list[dict], list[str]]:
     return subs, odd
 
 
+def split_and_pair(ep: Ep) -> tuple[list[dict], dict]:
+    """(turns, the settings entry for this article's two writers), through the repo's own
+    splitter. Stops in plain words — never a traceback, never a guess — when the article cannot
+    be split, or its two writers are not a pair in engine/twoway_pairs.json."""
+    import twoway_split as ts
+    cap = ep.capture()
+    try:
+        turns, speakers, _narr = ts.split_turns(cap[0].read_text(encoding="utf-8"))
+    except ts.Unsplittable as e:
+        raise Stop("fault", "split", f"I could not split {ep.tag}'s article into its two writers' "
+                   f"turns: {e}\nNothing has been written. Retrying will not change this.")
+    pair = tp.find(speakers)
+    if pair is None:
+        who = " and ".join(f"{n} ({c})" for c, n in speakers.items())
+        raise Stop("fault", "split",
+                   f"{ep.tag}'s article is a conversation between {who}, and they are not a pair "
+                   f"of writers I know yet. Who should read which writer — Gordon and Steve? "
+                   f"(Once you say, it is one new entry in engine/twoway_pairs.json; nothing has "
+                   f"been written for {ep.tag}.)")
+    return turns, pair
+
+
 def do_split(ep: Ep) -> None:
     """turns.json ONLY, through the repo's own `twoway_split.split_turns` — as EP56's was.
 
@@ -293,12 +340,7 @@ def do_split(ep: Ep) -> None:
     reading would say aloud; but the substitutions that remove them can only be drafted FROM the
     turns. So the turns come first, the substitutions second, and the scripts are written by the
     furniture step from the reading. turns.json stays the article, verbatim."""
-    import twoway_split as ts
-    cap = ep.capture()
-    turns, speakers, _narr = ts.split_turns(cap[0].read_text(encoding="utf-8"))
-    if set(speakers) != set(SPEAKERS):
-        raise Stop("fault", "split", f"the byline gives speakers {speakers}, not Brian Blackwell "
-                   "and Barry Meadow. A different pair of writers is a new kind of two-way — ask Jodie.")
+    turns, _pair = split_and_pair(ep)
     body = json.dumps({"turns": turns}, indent=2, ensure_ascii=False) + "\n"
     f = ep.p("docs/turns.json")
     f.write_text(body, encoding="utf-8", newline="\n")
@@ -341,10 +383,54 @@ def do_episode_json(ep: Ep) -> None:
     e.setdefault("title", (ep.row or {}).get("title") or "")
     cap = ep.capture()
     e.setdefault("source", f"Captured to docs/{cap[0].name}." if cap else "")
-    e.setdefault("spoken_words_file", "docs/spoken-words-BB.txt")
-    e.setdefault("spoken_words_file_bm", "docs/spoken-words-BM.txt")
-    e.setdefault("speakers", SPEAKERS)
+    if not e.get("speakers"):
+        e["speakers"] = tp.speakers_block(split_and_pair(ep)[1])
+    h, g = tp.codes(e["speakers"])
+    e.setdefault("spoken_words_file", f"docs/spoken-words-{h}.txt")
+    e.setdefault("spoken_words_file_bm", f"docs/spoken-words-{g}.txt")   # key name kept (EP49-)
     _write_json(ep.p("docs/episode.json"), e)
+
+
+def pair_of(ep: Ep) -> dict | None:
+    """The settings entry for the episode's own two writers (from episode.json), or None."""
+    return tp.find({c: s["name"] for c, s in ep.speakers().items()})
+
+
+def pair_todo(ep: Ep) -> list[str]:
+    """What a person still has to decide before this episode can be composed. [] = nothing."""
+    pair = pair_of(ep)
+    if pair is None:
+        return ["its two writers are no longer a pair in engine/twoway_pairs.json"]
+    todo = tp.undecided(pair)
+    for c, s in ep.speakers().items():
+        if not s.get("role") and pair["writers"][c].get("role"):
+            todo.append(f"{s['name']}'s chip line is decided but not yet in episode.json")
+    return todo
+
+
+def do_pair_decided(ep: Ep) -> None:
+    """Copy into episode.json any chip line decided SINCE it was written (blanks only — a value
+    already there is never overwritten), then stop if anything is still undecided. The values
+    are people's (the chip lines; Hugh's close): this step waits for them, never makes them."""
+    pair = pair_of(ep)
+    if pair is None:
+        raise Stop("fault", "pair_decided", f"{ep.tag}'s two writers "
+                   f"({' and '.join(s['name'] for s in ep.speakers().values())}) are not a pair in "
+                   "engine/twoway_pairs.json any more. Nothing was composed.")
+    f = ep.p("docs/episode.json")
+    e = json.loads(f.read_text(encoding="utf-8"))
+    filled = [c for c, s in e["speakers"].items() if not s.get("role") and pair["writers"][c].get("role")]
+    for c in filled:
+        e["speakers"][c]["role"] = pair["writers"][c]["role"]
+    if filled:
+        _write_json(f, e)
+        print(f"  · chip line(s) for {', '.join(filled)} copied in from twoway_pairs.json")
+    todo = tp.undecided(pair)
+    if todo:
+        raise Stop("wait", "pair_decided",
+                   f"{ep.tag} is waiting on what only people can decide:\n    "
+                   + "\n    ".join(todo) + "\nNothing is wrong. When they are decided they go into "
+                   f"engine/twoway_pairs.json (pair '{pair['id']}'), and I carry on from there.")
 
 
 def words_file(ep: Ep) -> pathlib.Path:
@@ -389,17 +475,17 @@ def do_render_sheet(ep: Ep) -> None:
              "> `docs\\HEYGEN-HUMAN-STEP.md`. This sheet names the templates.", "",
              f"Type `python engine\\twoway_run.py {ep.n} --clip` (or ask Claude) to put each script "
              "on your clipboard — ONE script, nothing else.", ""]
-    man = ep.p("docs/script-manifest-BB.json")
+    man = ep.p(f"docs/script-manifest-{ep.host()}.json")
     if man.is_file():
         import twoway_furniture as tf
         lid = json.loads(man.read_text(encoding="utf-8")).get("midroll_line_id")
         if lid:
             lines += [f"**The midroll in Gordon's script is pool line {lid}** (drawn from the "
                       f"approved pool):", f"> {tf.pool_lines().get(lid, '')}", ""]
-    for code in ("BB", "BM"):
-        sp = SPEAKERS[code]
+    for code in ep.codes():
+        sp = ep.speakers()[code]
         lines += [f"## {sp['reader']} — reading {sp['name']}", "",
-                  f"| | |\n|---|---|\n| **Template** | **`{TEMPLATE_NAMES[code]}`** |",
+                  f"| | |\n|---|---|\n| **Template** | **`{ep.template_name(code)}`** |",
                   f"| **Script** | `docs\\spoken-words-{code}.txt` (on the clipboard) |",
                   f"| **Title** | **`{render_title(ep, code)}`** |", "| **Captions** | **OFF** |", ""]
     lines += ["## THE STEPS, EACH TIME", "",
@@ -450,7 +536,7 @@ def fetch_renders(ep: Ep) -> list[str]:
         "note": "Jodie's paste and click in the web app; twoway_run fetched only, by exact title.",
         "renders": {}}
     waiting = []
-    for code in ("BB", "BM"):
+    for code in ep.codes():
         title = render_title(ep, code)
         dest = ep.p(f"renders/{title}.mp4")
         if dest.is_file():
@@ -479,7 +565,9 @@ def fetch_renders(ep: Ep) -> list[str]:
         _write_json(rec_f, rec)
         if ep.row and not ep.offline:
             import rail
-            col = "heygen_video_id" if code == "BB" else "heygen_video_id_2"
+            # By READER, not by writer: Gordon's render id is heygen_video_id whoever he reads
+            # (supabase/SCHEMA.md), so the rail means the same thing for every pair.
+            col = tp.reader(ep.speakers()[code]["reader"])["rail_column"]
             rail.set_fields(ep.row["id"], {col: vid})
     return waiting
 
@@ -489,7 +577,7 @@ def clip_next(eps: list[Ep]) -> str:
     for ep in eps:
         g = ep.gates()
         done = set(g.get("render_paste", {}).get("clipped", []))
-        for code in ("BB", "BM"):
+        for code in ep.codes():
             if code in done or ep.p(f"renders/{render_title(ep, code)}.mp4").is_file():
                 continue
             f = ep.p(f"docs/spoken-words-{code}.txt")
@@ -507,13 +595,13 @@ def clip_next(eps: list[Ep]) -> str:
                            "nothing to paste yet. Try again.")
             g.setdefault("render_paste", {}).setdefault("clipped", []).append(code)
             ep.save_gates(g)
-            sp = SPEAKERS[code]
-            left = sum(1 for e in eps for c in ("BB", "BM")
+            sp = ep.speakers()[code]
+            left = sum(1 for e in eps for c in e.codes()
                        if c not in set(e.gates().get("render_paste", {}).get("clipped", []))
                        and not e.p(f"renders/{render_title(e, c)}.mp4").is_file())
             return (f"{sp['reader']}'s script for {ep.tag} is on your clipboard "
                     f"({len(text.split()):,} words, nothing else in it).\n"
-                    f"  Template: {TEMPLATE_NAMES[code].strip()!s}   Title: {render_title(ep, code)}\n"
+                    f"  Template: {ep.template_name(code).strip()!s}   Title: {render_title(ep, code)}\n"
                     f"  Clear the box first, paste, Enter then Backspace (the preview must play), "
                     f"captions OFF, Generate.\n  {left} script(s) still to paste after this one.")
     return "Every script has been put on the clipboard already. Tell me when the renders are done."
@@ -524,6 +612,11 @@ def clip_next(eps: list[Ep]) -> str:
 
 def _exists(*rels):
     return lambda ep: all(ep.p(r).exists() for r in rels)
+
+
+def _each(*rels):
+    """Done when every path exists for BOTH of the episode's writer codes ({c} in the path)."""
+    return lambda ep: all(ep.p(r.format(c=c)).exists() for r in rels for c in ep.codes())
 
 
 def _cut_file(ep: Ep, k: int | None = None, ext: str = "mp4") -> pathlib.Path:
@@ -558,7 +651,11 @@ def _gate(gate: str, question: str, cut: bool = False):
 
     def act(ep: Ep):
         v = ep.gates().get(gate if not cut else f"{gate}#{ep.latest_cut()}")
-        q = question.format(n=ep.n, tag=ep.tag, k=ep.latest_cut() or 1, dir=ep.dir)
+        try:
+            hg = dict(zip(("h", "g"), ep.codes()))     # {h}: Gordon's writer code, {g}: Steve's
+        except Stop:
+            hg = {"h": "?", "g": "?"}
+        q = question.format(n=ep.n, tag=ep.tag, k=ep.latest_cut() or 1, dir=ep.dir, **hg)
         if v and any(c.get("status") == "OPEN" for c in v.get("changes", [])):
             opn = [f"{i}. {c['text']}" for i, c in enumerate(v["changes"], 1) if c["status"] == "OPEN"]
             raise Stop("session", gate, f"Jodie's changes on {GATES[gate]} are still OPEN:\n  "
@@ -622,7 +719,7 @@ def do_fetch(ep: Ep):
 
 
 def do_words_check(ep: Ep):
-    for code in ("BB", "BM"):
+    for code in ep.codes():
         out = ep.p(f"renders/words-{code}-full.json")
         if out.is_file():
             continue
@@ -634,10 +731,10 @@ def do_words_check(ep: Ep):
 
 def words_need_jodie(ep: Ep) -> list[str]:
     out = []
-    for code in ("BB", "BM"):
+    for code in ep.codes():
         f = ep.p(f"renders/words-{code}-full.json")
         if f.is_file():
-            out += [f"{SPEAKERS[code]['reader']}: {x}"
+            out += [f"{ep.speakers()[code]['reader']}: {x}"
                     for x in json.loads(f.read_text(encoding="utf-8")).get("needs_jodie", [])]
     return out
 
@@ -649,7 +746,7 @@ def do_masters(ep: Ep):
                    "The renders have something only you can rule on (I have not cut anything):\n  "
                    + "\n  ".join(need) + "\nRetake that part, or shall I cut it anyway?",
                    gate="render_listen")
-    for code in ("BB", "BM"):
+    for code in ep.codes():
         if not ep.p(f"renders/{code}-master.mp4").is_file():
             _run(ep, f"master-{code}", PY + [HERE / "twoway_masters.py", ep.n, code, "--words",
                                              ep.p(f"renders/words-{code}-full.json"), "--why",
@@ -658,7 +755,7 @@ def do_masters(ep: Ep):
 
 
 def masters_checked(ep: Ep) -> bool:
-    for code in ("BB", "BM"):
+    for code in ep.codes():
         for f in (f"renders/words-{code}-master.json", f"renders/repeats-{code}-master.json"):
             p = ep.p(f)
             if not p.is_file():
@@ -668,7 +765,7 @@ def masters_checked(ep: Ep) -> bool:
 
 def do_masters_check(ep: Ep):
     bad = []
-    for code in ("BB", "BM"):
+    for code in ep.codes():
         m, s = ep.p(f"renders/{code}-master.mp4"), ep.p(f"docs/spoken-words-{code}.txt")
         rc1 = _run(ep, f"words-{code}-master", PY + [HERE / "twoway_render_words.py", m, s, "--json",
                                                      ep.p(f"renders/words-{code}-master.json")],
@@ -688,7 +785,7 @@ def do_align(ep: Ep):
     import render_lock
     import align_to_script as ats
     with render_lock.hold("PP", f"{ep.tag} align_to_script"):
-        for code in ("BB", "BM"):
+        for code in ep.codes():
             ats.build(ep.dir, master=ep.p(f"renders/{code}-master.mp4"),
                       spoken=ep.p(f"docs/spoken-words-{code}.txt"), out=ep.p(f"renders/{code}.srt"))
 
@@ -878,9 +975,9 @@ def do_graphics(ep: Ep):
 
 
 def do_chips(ep: Ep):
-    _run(ep, "chips-BB", PY + [HERE / "twoway_chips.py", ep.n, "BB", "--pp", ep.pp])
-    _run(ep, "chips-BM", PY + [HERE / "twoway_chips.py", ep.n, "BM", "--pp", ep.pp])
-    _run(ep, "host-plate", PY + [HERE / "twoway_chips.py", ep.n, "BB", "--host", "--pp", ep.pp])
+    for code in ep.codes():
+        _run(ep, f"chips-{code}", PY + [HERE / "twoway_chips.py", ep.n, code, "--pp", ep.pp])
+    _run(ep, "host-plate", PY + [HERE / "twoway_chips.py", ep.n, ep.host(), "--host", "--pp", ep.pp])
 
 
 def cut_needed(ep: Ep) -> bool:
@@ -972,8 +1069,8 @@ G_BROLL = _gate("broll_cover",
                 "size: open output\\review\\broll-review.html, tick the ones you like, press "
                 "\"Copy my picks\" and paste them to me. Which do you want?")
 G_RENDER_LISTEN = _gate("render_listen",
-                        "Both voices for {tag} are ready: renders\\BB-master.mp4 (Gordon) and "
-                        "renders\\BM-master.mp4 (Steve), plus the joins in output\\qc\\joins\\. "
+                        "Both voices for {tag} are ready: renders\\{h}-master.mp4 (Gordon) and "
+                        "renders\\{g}-master.mp4 (Steve), plus the joins in output\\qc\\joins\\. "
                         "What do you think when you listen?")
 G_CUT = _gate("cut_watch", "Cut {k} of {tag} is ready to watch: open output\\review\\cut{k}.html. "
                            "What do you think?", cut=True)
@@ -992,7 +1089,12 @@ STEPS = [
     (1, "episode_json", "code", lambda ep: bool(ep.epj().get("speakers")), do_episode_json),
     (1, "substitutions", "code", subs_done, do_substitutions),
     (1, "words", "gate", lambda ep: words_file(ep).is_file(), do_words),
-    (1, "compose", "code", _exists("docs/script-manifest-BB.json", "docs/spoken-words-BM.txt"),
+    # The chip lines and the close are PEOPLE'S (Hugh's, for the close). A pair whose values are
+    # still null waits here, before anything is composed from them (twoway_pairs.json).
+    (1, "pair_decided", "code", lambda ep: not pair_todo(ep), do_pair_decided),
+    (1, "compose", "code",
+     lambda ep: (ep.p(f"docs/script-manifest-{ep.host()}.json").exists()
+                 and ep.p(f"docs/spoken-words-{ep.guest()}.txt").exists()),
      lambda ep: _run(ep, "compose", PY + [HERE / "twoway_furniture.py", ep.n, "--write", "--pp", ep.pp])),
     # ── THE RENDER GATE OPENS AT THE WORDS (Jodie, 13 Nov 2026 — the LOCKED ORDER, the same as
     # single episodes): the renders are the long pole and need only the approved scripts, so
@@ -1003,7 +1105,7 @@ STEPS = [
      do_render_sheet),
     (3, "render_paste", "gate",
      lambda ep: ep.passed("render_paste") or all(
-         ep.p(f"renders/{render_title(ep, c)}.mp4").is_file() for c in ("BB", "BM")),
+         ep.p(f"renders/{render_title(ep, c)}.mp4").is_file() for c in ep.codes()),
      G_RENDER_PASTE[1]),
     # ── STAGE 2 — PLAN, BEHIND THE RENDERS ─────────────────────────────────────
     (2, "commission", "session",
@@ -1034,15 +1136,14 @@ STEPS = [
               "docs/EP{n}-broll-review.md (one line per clip, her verdict) and "
               "output/review/broll-downloaded.json ({{files: [...]}}). Then run me again.")),
     (3, "fetch_renders", "code",
-     lambda ep: all(ep.p(f"renders/{render_title(ep, c)}.mp4").is_file() for c in ("BB", "BM")),
+     lambda ep: all(ep.p(f"renders/{render_title(ep, c)}.mp4").is_file() for c in ep.codes()),
      do_fetch),
-    (3, "render_words", "code", _exists("renders/words-BB-full.json", "renders/words-BM-full.json"),
-     do_words_check),
-    (3, "masters", "code", _exists("renders/BB-master.mp4", "renders/BM-master.mp4"), do_masters),
+    (3, "render_words", "code", _each("renders/words-{c}-full.json"), do_words_check),
+    (3, "masters", "code", _each("renders/{c}-master.mp4"), do_masters),
     (3, "masters_check", "code", masters_checked, do_masters_check),
     (3, "render_listen", "gate", G_RENDER_LISTEN[0], G_RENDER_LISTEN[1]),
     # ── STAGE 4 — THE BUILD ────────────────────────────────────────────────────
-    (4, "align", "code", _exists("renders/BB.srt", "renders/BM.srt"), do_align),
+    (4, "align", "code", _each("renders/{c}.srt"), do_align),
     (4, "interleave", "code", _exists("renders/master-timeline.json", "renders/merged.srt"),
      lambda ep: _run(ep, "interleave", PY + [HERE / "twoway_interleave.py", ep.n, "--write", "--pp", ep.pp])),
     (4, "replan", "code", replan_done, do_replan),
@@ -1053,8 +1154,7 @@ STEPS = [
               "PP-EP56 has them. Load the pp-motion-graphics skill first. Then run me again.")),
     (4, "card_timing", "code", timing_done, do_card_timing),
     (4, "graphics", "code", graphics_done, do_graphics),
-    (4, "chips", "code", _exists("overlay/export/twoway-chips-BB.png", "overlay/export/twoway-chips-BM.png"),
-     do_chips),
+    (4, "chips", "code", _each("overlay/export/twoway-chips-{c}.png"), do_chips),
     (4, "cut", "code", lambda ep: not cut_needed(ep), do_cut),
     (4, "srt", "code", lambda ep: _cut_file(ep, ext="srt").is_file(), do_srt),
     (4, "film_qc", "code", qc_done, do_qc),
