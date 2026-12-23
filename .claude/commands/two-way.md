@@ -39,7 +39,10 @@ and talk to Jodie only at her gates.
 - A real defect you already know about you say straight away (it is a fact, not a verdict).
 
 ## Standing rulings — never ask these
-Gordon reads Brian Blackwell, Steve reads Barry Meadow · web addresses in the article are named, not
+who reads which writer, each writer's chip line and the pair's close are in
+`engine/twoway_pairs.json` (Gordon reads Brian Blackwell and Denton Jardine, Steve reads Barry
+Meadow and The Optimist; a new pair is a settings change, and the runner asks once for a pair it
+does not know) · web addresses in the article are named, not
 read (the runner drafts the substitutions by the standing rule and shows them with the words) · a
 NARR author bio is split off · soft hyphens stripped · no cadence anywhere · Hugh only for words that
 break the approved EP55/EP56 pattern · a list too long for a card shows what fits, the e-book carries

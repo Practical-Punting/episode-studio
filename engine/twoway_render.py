@@ -1410,11 +1410,22 @@ def main() -> int:
                            + "\n  - ".join(v))
     tlj = json.loads((d / "renders/master-timeline.json").read_text(encoding="utf-8"))
     epj = json.loads((d / "docs/episode.json").read_text(encoding="utf-8"))
-    layout = tc.load_layout()
+    # Gordon's and Steve's OWN measurements (grade, eye line) and reaction clips are filed
+    # under the reader's key (BB/BM); the episode speaks in its writers' codes (BB/BM for
+    # Fundamentals, DJ/TO for EP66). Translated once, here (twoway_pairs.asset_keys).
+    import twoway_pairs as tp
+    layout = tc.load_layout(speakers=epj["speakers"])
+    ungraded = [c for c in epj["speakers"] if c not in (layout["grade"]["gamma"] or {})]
+    if ungraded:
+        raise Unrenderable(f"no colour grade for {ungraded} in layout.json after translating to "
+                           "this episode's readers — the render would go out ungraded. Nothing "
+                           "is rendered.")
     side_of = {c: s["side"] for c, s in epj["speakers"].items()}
+    clip_code = {a: c for c, a in tp.asset_keys(epj["speakers"]).items()}
     beds: dict[str, list] = {}
     for p in sorted((pp / "assets/reactions").glob("*-R*.mp4")):
-        beds.setdefault(p.stem.split("-")[0], []).append((p.stem, p))
+        key = p.stem.split("-")[0]
+        beds.setdefault(clip_code.get(key, key), []).append((p.stem, p))
     offsets = {}
     for c, s in epj["speakers"].items():
         m = d / f"renders/{c}-master.mp4"

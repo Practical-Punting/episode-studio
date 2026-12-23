@@ -52,9 +52,13 @@ def validate(cfg: dict) -> None:
     if len(hosts) != 1:
         raise PairsError(f"exactly one reader must be the host; the file has {hosts or 'none'}.")
     for r, v in readers.items():
-        for k in ("template", "template_name", "side", "rail_column"):
+        for k in ("template", "template_name", "side", "rail_column", "asset_key"):
             if not isinstance(v.get(k), str) or not v.get(k):
                 raise PairsError(f"reader {r} has no {k}.")
+    for k in ("side", "rail_column", "asset_key"):
+        vals = [v[k] for v in readers.values()]
+        if len(set(vals)) != len(vals):
+            raise PairsError(f"two readers share one {k} ({vals}); each is his own.")
     seen_ids, seen_sets = set(), {}
     for p in cfg.get("pairs") or []:
         pid = p.get("id")
@@ -119,6 +123,33 @@ def speakers_block(pair: dict, cfg: dict | None = None) -> dict:
                                            "reader": w["reader"], "template": r["template"],
                                            "side": r["side"], "host": r["host"]}))
     return {code: s for _h, code, s in sorted(rows, key=lambda t: t[0])}
+
+
+def asset_keys(speakers: dict, cfg: dict | None = None) -> dict[str, str]:
+    """{episode writer code: the READER's asset key} — e.g. {"DJ": "BB", "TO": "BM"}.
+
+    Gordon's and Steve's measured eye lines and grades (layout.json), their reaction clips
+    and their e-book colour are filed under these keys. For the Fundamentals pair the map
+    is {"BB": "BB", "BM": "BM"} — nothing moves. The ONE translation; every reader of a
+    reader-keyed asset goes through it."""
+    cfg = cfg or load()
+    return {c: cfg["readers"][s["reader"]]["asset_key"] for c, s in speakers.items()}
+
+
+def rekey(obj, keymap: dict[str, str]):
+    """A copy of `obj` with every dict whose keys are EXACTLY the asset keys renamed to the
+    episode's codes, and every string value that IS an asset key under a "speaker" key
+    renamed too. DERIVED from the data, not a list of sections: a new per-reader section in
+    layout.json is covered the day it is added. Identity for the Fundamentals pair."""
+    inv = {a: c for c, a in keymap.items()}
+    if isinstance(obj, dict):
+        if obj and set(obj) == set(inv):
+            return {inv[k]: rekey(v, keymap) for k, v in obj.items()}
+        return {k: (inv.get(v, v) if k == "speaker" and isinstance(v, str) else rekey(v, keymap))
+                for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [rekey(v, keymap) for v in obj]
+    return obj
 
 
 def codes(speakers: dict) -> list[str]:

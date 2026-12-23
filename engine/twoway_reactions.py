@@ -40,6 +40,9 @@ exist (23 Aug 2026, ~30 credits, measured) and the only one that is never wrong 
 neutral listen under any line is dull; a laugh under the wrong line is a fault."""
 
 SPEAKERS = ("BB", "BM")
+"""The READERS' asset keys (Gordon's clips are BB-R*.mp4, Steve's BM-R*.mp4 — engine/
+twoway_pairs.json `asset_key`), NOT an episode's writer codes. The render translates an
+episode's codes to these once (twoway_render, via twoway_pairs.asset_keys)."""
 CODES = tuple(tb.BEDS) + tuple(tb.PUNCT)
 
 ENDS_NEUTRAL = {c: True for c in CODES}

@@ -102,12 +102,29 @@ class NotComposable(Exception):
 RG_LINE = "And remember — never bet more than you can afford to lose."
 """WORD-FOR-WORD LOCKED by the outro standard. Never varied, never re-voiced."""
 
-CLOSE = (
-    "That was Barry Meadow and Brian Blackwell, from the pages of Practical Punting — "
-    "read by Steve and me.")
-"""THE STANDING CLOSE — Hugh's one-time OK, 20 Sep 2026 (build spec A8), reused word for
-word on EP55 and EP56. A different close is a NEW KIND OF LINE and goes to Hugh, so the
-step refuses one rather than composing it."""
+def close_for(docs: pathlib.Path) -> tuple[str, str]:
+    """(THE STANDING CLOSE for this episode's pair of writers, who approved it).
+
+    The close NAMES THE WRITERS, so it belongs to the PAIR: engine/twoway_pairs.json. Brian
+    and Barry's is Hugh's one-time OK of 20 Sep 2026 (build spec A8), reused word for word
+    since EP55. A pair with no approved close yet is refused here — a different close is a
+    NEW KIND OF LINE and goes to Hugh; this step never composes one. (Until 23 Dec 2026 the
+    close was a constant here, so every pair but Brian/Barry was refused outright.)"""
+    import twoway_pairs as tp
+    f = docs / "episode.json"
+    spk = (json.loads(f.read_text(encoding="utf-8")).get("speakers") or {}) if f.is_file() else {}
+    if len(spk) != 2:
+        raise NotComposable(f"{f} does not name the episode's two writers, so its close "
+                            "cannot be known.")
+    pair = tp.find({c: s["name"] for c, s in spk.items()})
+    names = " and ".join(s["name"] for s in spk.values())
+    if pair is None:
+        raise NotComposable(f"{names} are not a pair in engine/twoway_pairs.json, so there is "
+                            "no approved close for them.")
+    if not pair.get("close"):
+        raise NotComposable(f"there is no approved close yet for {names}. The close is Hugh's "
+                            "(A8): once he approves one it goes into engine/twoway_pairs.json.")
+    return pair["close"], pair["close_approved"]
 
 WORDS_FILE = "EP{n}-new-words-APPROVED.md"
 """The approved new words, in the episode's own docs/. Cowork writes it; Jodie approves
@@ -168,10 +185,13 @@ def approved_words(docs: pathlib.Path, ep_number: int) -> dict:
     if out["rg"] != RG_LINE:
         raise NotComposable(f"{f.name} section 7: the responsible-gambling line is not the "
                             f"locked line word for word. Locked: {RG_LINE!r}")
-    if out["close"] != CLOSE:
+    close, approved = close_for(docs)
+    if out["close"] != close:
         raise NotComposable(
-            f"{f.name} section 5: the close is not the standing close. A different close "
-            "is a new kind of line and goes to Hugh (A8) — not composed here.")
+            f"{f.name} section 5: the close is not the standing close for this pair of "
+            "writers. A different close is a new kind of line and goes to Hugh (A8) — not "
+            "composed here.")
+    out["close_approved"] = approved
     return out
 
 
@@ -281,8 +301,8 @@ def pieces(ep_number: int, words: dict, pp: pathlib.Path = None) -> list[dict]:
         {"id": "midroll", "name": f"midroll invitation {lid}", "text": midroll,
          "where": "midpoint-handover-into-host",
          "provenance": f"VERBATIM from the pool of ten ({lid}): {how}"},
-        {"id": "close", "name": "the close", "text": CLOSE, "where": "after-dialogue",
-         "provenance": "the standing close, approved by Hugh 20 Sep 2026 (A8), reused"},
+        {"id": "close", "name": "the close", "text": words["close"], "where": "after-dialogue",
+         "provenance": f"the standing close, approved by {words['close_approved']}, reused"},
         {"id": "outro", "name": "outro: wind-down and the e-book pointer",
          "text": words["outro"], "where": "after-dialogue",
          "provenance": f"{appr} — per-episode wording inside the approved shape"},

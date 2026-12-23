@@ -3,12 +3,13 @@
  "_readers": "The READERS are the same for every pair: Gordon and Steve, their HeyGen templates, where they sit, which rail column holds their render id. Keyed by the reader, never by a writer's initials. `template` is the old key name carried in every episode.json speakers block since EP49 — kept so EP49-EP59 stay byte-for-byte as they are.",
  "readers": {
   "Gordon": {"template": "brian", "template_name": "Gordon two-way small", "side": "left", "host": true,
-             "rail_column": "heygen_video_id"},
+             "rail_column": "heygen_video_id", "asset_key": "BB"},
   "Steve": {"template": "barry", "template_name": "Barry test 2 small ", "side": "right", "host": false,
-            "rail_column": "heygen_video_id_2"}
+            "rail_column": "heygen_video_id_2", "asset_key": "BM"}
  },
+ "_asset_key": "Where each reader's OWN measured things are filed: the eye line and the colour grade in assets/twoway/layout.json, the reaction clips (assets/reactions/BB-R1.mp4 …) and the e-book's speaker colour (p.spk-BB). They were filed under the Fundamentals initials because Fundamentals came first; they are Gordon's and Steve's, whoever they read. The code translates an episode's writer initials to these keys in ONE place each (twoway_pairs.asset_keys); the measured files are never renamed.",
  "_template_name": "HeyGen TEMPLATE NAMES exactly as HeyGen shows them — Steve's has a REAL trailing space. Names, never ids: the ids live only in docs/HEYGEN-HUMAN-STEP.md.",
- "_pairs": "One entry per pair of writers. `writers` is keyed by the initials the ARTICLE labels them with. `role` is the line under the reader's name on the chip; `close` is the spoken close and is Hugh's to approve. A value nobody has decided yet is null — the runner stops on it in plain words, it never invents one.",
+ "_pairs": "One entry per pair of writers. `writers` is keyed by the initials the ARTICLE labels them with. `role` is the line under the reader's name on the chip; `close` is the spoken close and is Hugh's to approve — `close_approved` says who and when, and is printed into the episode's script manifest as 'the standing close, approved by <close_approved>, reused'. A value nobody has decided yet is null — the runner stops on it in plain words, it never invents one.",
  "pairs": [
   {"id": "fundamentals",
    "writers": {
@@ -16,7 +17,7 @@
     "BM": {"name": "Barry Meadow", "role": "US handicapper", "reader": "Steve"}
    },
    "close": "That was Barry Meadow and Brian Blackwell, from the pages of Practical Punting — read by Steve and me.",
-   "close_approved": "Hugh, 20 Sep 2026 (one-time OK)"},
+   "close_approved": "Hugh 20 Sep 2026 (A8)"},
   {"id": "magic-multiples",
    "writers": {
     "DJ": {"name": "Denton Jardine", "role": null, "reader": "Gordon"},

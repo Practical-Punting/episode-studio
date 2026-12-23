@@ -831,7 +831,14 @@ def main() -> int:
     d = ep_paths.episode_dir(a.ep_number, pathlib.Path(a.pp))
     turns = json.loads((d / "docs/turns.json").read_text(encoding="utf-8"))["turns"]
     masters, srts = {}, {}
-    for code in ("BB", "BM"):
+    _ej = d / "docs/episode.json"
+    _spk = (json.loads(_ej.read_text(encoding="utf-8")).get("speakers") or {}) if _ej.is_file() else {}
+    if len(_spk) != 2:
+        print(f"\n🚫 {_ej} names {len(_spk)} speakers; interleave needs the episode's two "
+              "(its own writer codes — never assumed to be BB and BM).")
+        return 1
+    # The episode's OWN two writer codes, Gordon's first (BB/BM for Fundamentals, DJ/TO …).
+    for code in sorted(_spk, key=lambda c: not _spk[c].get("host")):
         m = d / f"renders/{code}-master.mp4"
         s = d / f"renders/{code}.srt"
         if not m.is_file() or not s.is_file():

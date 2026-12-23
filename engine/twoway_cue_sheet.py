@@ -48,6 +48,7 @@ def build(ep_number: int, pp: pathlib.Path = PP) -> str:
     rows.append(("0:00.0", mmss(ta.TITLE_HEAD_S), "TITLE CARD",
                  f"{epj['packaging']['hook']} / {epj['packaging']['byline']}"))
     prev_speaker = None
+    reader = {c: sp["reader"] for c, sp in epj["speakers"].items()}   # Gordon/Steve, per pair
     for s in segs:
         a, b = mmss(s["from_s"]), mmss(s["to_s"])
         if s.get("kind") == "furniture":
@@ -70,9 +71,9 @@ def build(ep_number: int, pp: pathlib.Path = PP) -> str:
         if s["speaker"] != prev_speaker and prev_speaker is not None:
             rows.append((a, "", "HANDOVER",
                          f"{prev_speaker} \u2192 {s['speaker']}"
-                         f"  ({'Gordon' if s['speaker'] == 'BB' else 'Steve'} takes "
+                         f"  ({reader[s['speaker']]} takes "
                          f"turn {s['turn']})"))
-        who = "Gordon" if s["speaker"] == "BB" else "Steve"
+        who = reader[s["speaker"]]
         what = "TWO-BOX" if s["layout"] == "two-box" else f"SINGLE  {who}"
         rows.append((a, b, what, f"turn {s['turn']}, {s['dur_s']:.1f}s"))
         prev_speaker = s["speaker"]

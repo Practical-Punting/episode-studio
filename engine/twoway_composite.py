@@ -52,8 +52,14 @@ class Unbuildable(Exception):
     """The composite cannot be built as specified. Nothing is rendered."""
 
 
-def load_layout(path: pathlib.Path = LAYOUT) -> dict:
+def load_layout(path: pathlib.Path = LAYOUT, speakers: dict | None = None) -> dict:
+    """The design contract. Given an episode's `speakers`, the per-READER sections (eye line,
+    grade) come back keyed by THAT episode's writer codes — Gordon's numbers under whoever
+    Gordon reads (twoway_pairs.asset_keys; identity for Brian/Barry). Without it, as filed."""
     d = json.loads(path.read_text(encoding="utf-8"))
+    if speakers:
+        import twoway_pairs as tp
+        d = tp.rekey(d, tp.asset_keys(speakers))
     for k in ("canvas", "panels", "source", "listener", "speaker", "eyes",
               "grade", "chips", "logo", "push", "single", "audio"):
         if k not in d:
@@ -173,9 +179,10 @@ def listener_plan(plan: list[dict], cat: dict, idle: list[dict], ep: str = "",
     is caught in a text file rather than discovered in a finished video.
     """
     log = log if log is not None else []
-    pool = {s: [c for c in idle if c["speaker"] == s] for s in rx.SPEAKERS}
+    who_all = sorted({c["speaker"] for c in idle} | {s["listener"] for s in plan if s.get("listener")})
+    pool = {s: [c for c in idle if c["speaker"] == s] for s in who_all}
     used_at: dict[tuple, float] = {}
-    turn_idx = {s: 0 for s in rx.SPEAKERS}
+    turn_idx = {s: 0 for s in who_all}
     out = []
     for seg in plan:
         if seg.get("layout") != "two-box" or not seg.get("reaction"):

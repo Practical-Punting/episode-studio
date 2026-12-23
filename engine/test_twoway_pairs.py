@@ -15,6 +15,11 @@ E. A MADE-UP PAIR that exists only in this test runs the runner's stage 1 with N
    episode.json is never overwritten.
 F. An UNKNOWN pair stops with one plain question naming both writers; nothing is written.
 G. EP66's real article (copied to a sandbox) stops in plain words, never a traceback.
+H. Attacks on reading the writers from the article's own labels.
+I. Gordon's and Steve's measured grade and eye line follow them to any pair (identity for
+   Brian/Barry; the untranslated trap — no grade at all — shown as a control).
+J. The close belongs to the pair: Brian/Barry's reads exactly as before; a pair with no
+   approved close is refused and told it is Hugh's.
 
 Everything runs in temp folders; the real Drive is only READ (A's speakers check).
 """
@@ -341,6 +346,60 @@ check("an unknown pair found in the labels stops at the split with the plain que
       s is not None and s.kind == "fault" and "Ann Archer" in s.message and "Bob Bell" in s.message
       and "Gordon and Steve" in s.message and not ep.p("docs/turns.json").exists(),
       s.message[:120] if s else "")
+
+# ── I ───────────────────────────────────────────────────────────────────────────
+print("\n-- I. Gordon's and Steve's OWN measurements follow them to any pair --")
+import twoway_composite as tc   # noqa: E402
+fund_spk = tp.speakers_block(fund, cfg)
+mm_pair = next(p for p in cfg["pairs"] if p["id"] == "magic-multiples")
+mm_spk = tp.speakers_block(mm_pair, cfg)
+raw = tc.load_layout()
+check("Brian/Barry: the translated layout IS the layout as filed (nothing moves)",
+      tc.load_layout(speakers=fund_spk) == raw)
+lay66 = tc.load_layout(speakers=mm_spk)
+check("EP66: Gordon's grade and eye line are under DJ, Steve's under TO",
+      lay66["grade"]["gamma"] == {"TO": raw["grade"]["gamma"]["BM"], "DJ": raw["grade"]["gamma"]["BB"]}
+      and lay66["eyes"]["measured_1080"] == {"TO": raw["eyes"]["measured_1080"]["BM"],
+                                             "DJ": raw["eyes"]["measured_1080"]["BB"]},
+      f"{lay66['grade']['gamma']} / {lay66['eyes']['measured_1080']}")
+check("  and the panels say who sits where in EP66's codes",
+      lay66["panels"]["left"]["speaker"] == "DJ" and lay66["panels"]["right"]["speaker"] == "TO")
+check("CONTROL: untranslated, Gordon reading DJ would get NO grade (1.0) — the silent trap",
+      tc.grade_of(raw, "DJ") == 1.0 and tc.grade_of(lay66, "DJ") == raw["grade"]["gamma"]["BB"])
+check("the reader keys: Brian/Barry map to themselves, EP66 to Gordon's and Steve's",
+      tp.asset_keys(fund_spk, cfg) == {"BB": "BB", "BM": "BM"}
+      and tp.asset_keys(mm_spk, cfg) == {"DJ": "BB", "TO": "BM"})
+
+# ── J ───────────────────────────────────────────────────────────────────────────
+print("\n-- J. the close belongs to the pair --")
+import twoway_furniture as tf   # noqa: E402
+jd = pathlib.Path(tempfile.mkdtemp(prefix="twoway_close_"))
+
+
+def close_with(spk):
+    (jd / "episode.json").write_text(json.dumps({"speakers": spk}), encoding="utf-8")
+    try:
+        return tf.close_for(jd), None
+    except tf.NotComposable as e:
+        return None, str(e)
+
+
+got, why = close_with(fund_spk)
+check("Brian/Barry: the standing close, Hugh's 20 Sep OK",
+      got == ("That was Barry Meadow and Brian Blackwell, from the pages of Practical Punting — "
+              "read by Steve and me.", "Hugh 20 Sep 2026 (A8)"), why or got)
+check("  and the manifest's record of it reads exactly as EP55-EP59's do",
+      f"the standing close, approved by {got[1]}, reused"
+      == "the standing close, approved by Hugh 20 Sep 2026 (A8), reused" if got else False)
+got, why = close_with(mm_spk)
+check("EP66: REFUSED — no close yet, and it says it is Hugh's",
+      got is None and "Hugh" in why and "Denton Jardine" in why, why)
+got, why = close_with({"XX": {"name": "Nobody Known", "host": True}, "YY": {"name": "Also Nobody"}})
+check("CONTROL: an unknown pair has no close", got is None and "not a pair" in why, why)
+shutil.rmtree(jd, ignore_errors=True)
+
+# (The e-book's speaker colours: engine/test_twoway_pairs_ebook.py — it lands with
+# author_ebook, separately, only when nothing is building.)
 
 shutil.rmtree(SAND, ignore_errors=True)
 print("\n" + ("two-way pairs: ALL PASS" if not FAILS else f"two-way pairs: {len(FAILS)} FAIL"))

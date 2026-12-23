@@ -949,8 +949,10 @@ $("start-form").addEventListener("submit", async (e) => {
                   created_by: SESSION?.user?.email || "studio" };
     if (twoWay) {
       row.format = "two-way";
-      row.twoway = { stage: 1, step: "pasted", gate: null,
-                     readers: { BB: "Gordon", BM: "Steve" } };
+      /* No `readers` here: at paste time nobody knows who WROTE it. The runner writes the
+       * episode's own readers once it has split the article (EP66, 23 Dec 2026, showed
+       * "BB: Gordon, BM: Steve" for an article by Denton Jardine and The Optimist). */
+      row.twoway = { stage: 1, step: "pasted", gate: null };
     }
 
     const { error } = await db.from("episodes").insert(row);
