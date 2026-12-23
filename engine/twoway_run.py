@@ -421,16 +421,20 @@ def _env(key: str) -> str:
 def find_finished(vids: list[dict], title: str) -> tuple[list[dict], list[dict]]:
     """(every render with EXACTLY this title, the completed ones among them). Exact, trimmed
     title only — never a substring: 'PP-EP5-BB-full' must not match 'PP-EP57-BB-full'."""
-    hits = [v for v in vids if (v.get("video_title") or "").strip() == title]
+    hits = [v for v in vids if (v.get("title") or "").strip() == title]
     return hits, [v for v in hits if v.get("status") == "completed"]
 
 
 def heygen_list() -> list[dict]:
+    """GET /v3/videos — entries carry `id` and `title`. 🔴 NOT v1: HeyGen retired
+    /v1/video.list and /v1/video_status.get, which now answer HTTP 410 GONE (found on EP65,
+    23 Dec 2026). The address lives in ONE place, `providers.HEYGEN_V3_VIDEOS`."""
     import urllib.request
-    req = urllib.request.Request("https://api.heygen.com/v1/video.list?limit=100",
+    from providers import HEYGEN_V3_VIDEOS
+    req = urllib.request.Request(HEYGEN_V3_VIDEOS + "?limit=100",
                                  headers={"x-api-key": _env("HEYGEN_API_KEY")})
     with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r).get("data", {}).get("videos", [])
+        return json.load(r).get("data") or []
 
 
 def fetch_renders(ep: Ep) -> list[str]:
@@ -438,7 +442,7 @@ def fetch_renders(ep: Ep) -> list[str]:
     completed renders with the same title → stop and ask (never guess which take). Returns
     the codes still not ready."""
     import urllib.request
-    from providers import RealProvider
+    from providers import HEYGEN_V3_VIDEOS, RealProvider
     key = _env("HEYGEN_API_KEY")
     vids = heygen_list()
     rec_f = ep.p("renders/heygen-renders.json")
@@ -456,16 +460,15 @@ def fetch_renders(ep: Ep) -> list[str]:
             raise Stop("gate", "fetch_renders",
                        f"There are {len(done)} finished HeyGen renders called {title}, and I will not "
                        f"guess which one is the take you want:\n" + "\n".join(
-                           f"    {v['video_id']}  created {v.get('created_at')}" for v in done)
+                           f"    {v['id']}  created {v.get('created_at')}" for v in done)
                        + "\nWhich one should I use?", gate="render_paste")
         if not done:
             waiting.append(f"{title} ({hits[0].get('status') if hits else 'not found yet'})")
             continue
-        vid = done[0]["video_id"]
-        req = urllib.request.Request(f"https://api.heygen.com/v1/video_status.get?video_id={vid}",
-                                     headers={"x-api-key": key})
+        vid = done[0]["id"]
+        req = urllib.request.Request(f"{HEYGEN_V3_VIDEOS}/{vid}", headers={"x-api-key": key})
         with urllib.request.urlopen(req, timeout=30) as r:
-            url = json.load(r).get("data", {}).get("video_url")
+            url = (json.load(r).get("data") or {}).get("video_url")
         if not url:
             waiting.append(f"{title} (finished, no download link yet)")
             continue

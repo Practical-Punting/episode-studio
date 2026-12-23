@@ -225,22 +225,98 @@ check("once her b-roll picks are in, the per-episode review page is not remade (
 
 # ── 4. render matching ───────────────────────────────────────────────────────────
 print("\n-- 4. finding a finished render by EXACT title --")
-vids = [{"video_title": "PP-EP5-BB-full", "status": "completed", "video_id": "a"},
-        {"video_title": "PP-EP57-BB-full ", "status": "completed", "video_id": "b"},
-        {"video_title": "PP-EP57-BM-full", "status": "processing", "video_id": "c"}]
+# GET /v3/videos entries: `id` and `title` (v1's `video_id`/`video_title` are gone — EP65,
+# 23 Dec 2026: HeyGen retired v1 and answers it 410 GONE).
+vids = [{"title": "PP-EP5-BB-full", "status": "completed", "id": "a"},
+        {"title": "PP-EP57-BB-full ", "status": "completed", "id": "b"},
+        {"title": "PP-EP57-BM-full", "status": "processing", "id": "c"}]
 check("exact title only: PP-EP5 is never taken for PP-EP57",
-      [x["video_id"] for x in tr.find_finished(vids, "PP-EP57-BB-full")[1]] == ["b"])
+      [x["id"] for x in tr.find_finished(vids, "PP-EP57-BB-full")[1]] == ["b"])
 check("a render still processing is found but not finished",
       [len(x) for x in tr.find_finished(vids, "PP-EP57-BM-full")] == [1, 0])
 check("CONTROL: two finished renders with one title are both returned (the runner then asks)",
-      len(tr.find_finished(vids + [dict(vids[1], video_id="d")], "PP-EP57-BB-full")[1]) == 2)
+      len(tr.find_finished(vids + [dict(vids[1], id="d")], "PP-EP57-BB-full")[1]) == 2)
+
+# ── 4b. the fetch itself, against a HeyGen that answers like the live one ─────────
+# 🔴 EP65, 23 Dec 2026: the live API answers /v1/video.list and /v1/video_status.get with
+# HTTP 410 GONE ("has been retired. Use GET /v3/videos instead"). This suite only ever
+# tested `find_finished` on hand-made dicts, so it stayed green on a fetch that could not
+# run. Here the fetch runs end to end on the sandbox EP57: the retired addresses 410 as they
+# do live, and v3 answers in the shapes a real read-only probe returned. No network, no
+# rail, and the "download" writes a stand-in file.
+print("\n-- 4b. fetching both finished renders (HeyGen faked as it answers today) --")
+import io                                 # noqa: E402
+import urllib.error                       # noqa: E402
+import urllib.request                     # noqa: E402
+import providers                          # noqa: E402
+_called, _got = [], []
+_v3 = [{"title": "PP-EP57-BB-full", "status": "completed", "id": "bb57"},
+       {"title": "PP-EP57-BM-full", "status": "completed", "id": "bm57"},
+       {"title": "PP-EP5-BB-full", "status": "completed", "id": "nope"}]
+
+
+class _Resp(io.BytesIO):
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+def _fake_open(req, timeout=None):
+    url = req.full_url if hasattr(req, "full_url") else str(req)
+    _called.append(url)
+    if "/v1/" in url or "/v2/videos" in url:
+        raise urllib.error.HTTPError(url, 410, "GONE", {}, io.BytesIO(b"retired"))
+    path = url.split("api.heygen.com", 1)[-1]
+    if path.startswith("/v3/videos?"):
+        return _Resp(json.dumps({"data": _v3, "has_more": False}).encode())
+    if path.startswith("/v3/videos/"):
+        vid = path[len("/v3/videos/"):]
+        return _Resp(json.dumps({"data": {"id": vid, "status": "completed",
+                                          "video_url": f"https://example.invalid/{vid}.mp4"}}).encode())
+    raise AssertionError(f"unexpected HeyGen call: {url}")
+
+
+def _fake_dl(url, dest, attempts=3):
+    _got.append(url)
+    pathlib.Path(dest).write_bytes(b"stand-in")
+
+
+_real = (urllib.request.urlopen, tr._env, providers.RealProvider._download_exact)
+urllib.request.urlopen = _fake_open
+tr._env = lambda k: "test-key"
+providers.RealProvider._download_exact = staticmethod(_fake_dl)
+try:
+    fep = tr.Ep(57, pp=SAND, rail_row=dict(row), offline=True)
+    fep.p("renders").mkdir(parents=True, exist_ok=True)
+    try:
+        still = tr.fetch_renders(fep)
+        err = None
+    except urllib.error.HTTPError as e:
+        still, err = None, f"HTTP {e.code} from {e.filename}"
+    check("the fetch runs on HeyGen as it answers today (no 410 from a retired endpoint)",
+          err is None, err or "")
+    check("  and only v3 addresses were called", _called and all("/v3/" in u for u in _called),
+          str([u for u in _called if "/v3/" not in u]))
+    check("  both takes downloaded, each by ITS OWN id",
+          sorted(_got) == ["https://example.invalid/bb57.mp4", "https://example.invalid/bm57.mp4"],
+          str(_got))
+    check("  nothing left waiting", still == [], str(still))
+    _rec = (json.loads(fep.p("renders/heygen-renders.json").read_text(encoding="utf-8"))
+            if fep.p("renders/heygen-renders.json").is_file() else {"renders": {}})["renders"]
+    check("  the record names both ids", {t: r["video_id"] for t, r in _rec.items()}
+          == {"PP-EP57-BB-full": "bb57", "PP-EP57-BM-full": "bm57"}, str(_rec))
+finally:
+    urllib.request.urlopen, tr._env, providers.RealProvider._download_exact = _real
+
 if "--live" in sys.argv:
     live = tr.heygen_list()
     rec = json.loads((EP56 / "renders/heygen-renders.json").read_text(encoding="utf-8"))["renders"]
     for title, r in rec.items():
         got = tr.find_finished(live, title)[1]
         check(f"LIVE (read only): {title} resolves to the id recorded on 11 Nov",
-              [x["video_id"] for x in got] == [r["video_id"]], str([x["video_id"] for x in got]))
+              [x["id"] for x in got] == [r["video_id"]], str([x["id"] for x in got]))
 
 # ── 5. the clipboard ─────────────────────────────────────────────────────────────
 if "--clip" in sys.argv:
