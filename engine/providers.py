@@ -69,6 +69,11 @@ SKILL_DIR = REPO_DIR / ".claude/skills/pp-episode-production"
 QC_SCRIPT = "qc_episode.py"
 QC_REL = ".claude/skills/pp-episode-production/scripts/qc_episode.py"
 
+# HeyGen's live video endpoints. `GET {this}?limit=` lists, `GET {this}/{id}` is one video.
+# v1 (`/v1/video.list`, `/v1/video_status.get`) and `/v2/videos` were RETIRED — they answer
+# HTTP 410 GONE. Found on EP65, 23 Dec 2026; see `_heygen_fetch`.
+HEYGEN_V3_VIDEOS = "https://api.heygen.com/v3/videos"
+
 
 _HF_TURN = threading.Lock()
 """ONE HIGGSFIELD CREATE AT A TIME, ACROSS EVERY EPISODE IN THIS ENGINE (23 Nov 2026).
@@ -3509,11 +3514,17 @@ class RealProvider:
             # is why there is no id to save. So: resolve by name ONCE, REFUSE TO GUESS
             # between two, and write the id down the moment it is known.
             name = ep.get("heygen_name") or ""
-            req = urllib.request.Request(
-                "https://api.heygen.com/v1/video.list?limit=100", headers={"x-api-key": key})
+            # 🔴 v3, NOT v1. (EP65, 23 Dec 2026.) HeyGen RETIRED `/v1/video.list` and
+            # `/v1/video_status.get` — both now answer HTTP 410 GONE, "has been retired.
+            # Use GET /v3/videos instead" — and EP65's finished master failed three
+            # fetches in a row. v3 also renamed the fields: `data` is the LIST itself,
+            # and each entry carries `id` and `title` (v1: `video_id`, `video_title`).
+            # Shapes taken from a real read-only probe, not from memory.
+            req = urllib.request.Request(HEYGEN_V3_VIDEOS + "?limit=100",
+                                         headers={"x-api-key": key})
             with urllib.request.urlopen(req, timeout=30) as r:
-                vids = json.load(r).get("data", {}).get("videos", [])
-            hits = [v for v in vids if name and name in (v.get("video_title") or "")
+                vids = json.load(r).get("data") or []
+            hits = [v for v in vids if name and name in (v.get("title") or "")
                     and v.get("status") == "completed"]
             if not hits:
                 raise RuntimeError(f"no completed HeyGen render named {name!r} yet")
@@ -3523,8 +3534,8 @@ class RealProvider:
                 # the cost of guessing wrong is the whole episode narrated by the wrong
                 # take. A human names it; the id then makes it permanent.
                 listed = "\n".join(
-                    f"    {v['video_id']}  created {v.get('created_at')}  "
-                    f"{(v.get('video_title') or '')[:60]!r}" for v in hits)
+                    f"    {v['id']}  created {v.get('created_at')}  "
+                    f"{(v.get('title') or '')[:60]!r}" for v in hits)
                 raise EngineFlag(
                     f"There are {len(hits)} completed HeyGen renders matching "
                     f"{name!r}, and I will not guess which one this episode should "
@@ -3532,7 +3543,7 @@ class RealProvider:
                     f"{listed}\n"
                     f"Put the right one in the episode's heygen_video_id on the rail, "
                     f"then clear this flag. Nothing has been downloaded.")
-            vid = hits[0]["video_id"]
+            vid = hits[0]["id"]
             # WRITE IT DOWN NOW. This is the whole point: the next reader of this
             # episode — a person, the board, a re-run after a crash — gets an id
             # instead of repeating the search, and the title stops being load-bearing.
@@ -3546,11 +3557,10 @@ class RealProvider:
             except Exception as e:                                    # noqa: BLE001
                 # Never lose a good render over bookkeeping.
                 print(f"    ⚠️ could not record heygen_video_id on the rail: {e}")
-        req = urllib.request.Request(
-            f"https://api.heygen.com/v1/video_status.get?video_id={vid}",
-            headers={"x-api-key": key})
+        req = urllib.request.Request(f"{HEYGEN_V3_VIDEOS}/{vid}",
+                                     headers={"x-api-key": key})
         with urllib.request.urlopen(req, timeout=30) as r:
-            url = json.load(r).get("data", {}).get("video_url")
+            url = (json.load(r).get("data") or {}).get("video_url")
         if not url:
             raise RuntimeError("HeyGen render found but no video_url yet")
         self._download_exact(url, master)

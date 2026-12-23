@@ -32,6 +32,7 @@ import io
 import tempfile
 import json
 import sys
+import urllib.error
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -58,15 +59,35 @@ def case(name, fn):
     except AssertionError as e:
         FAIL.append((name, str(e)))
         print(f"  !!  {name}\n      {e}")
+    except Exception as e:                                             # noqa: BLE001
+        # An unexpected error is a FAILED case, not a crashed suite — otherwise the
+        # first 410 hides every case after it (found running the EP65 control).
+        FAIL.append((name, repr(e)))
+        print(f"  !!  {name}\n      raised {e!r}")
 
 
 class Harness:
-    """HeyGen's list endpoint and the rail, both faked, both watched."""
+    """HeyGen's list endpoint and the rail, both faked, both watched.
+
+    🔴 THE FAKE MUST ANSWER THE WAY HEYGEN ANSWERS TODAY, OR IT PROVES NOTHING.
+    (EP65, 23 Dec 2026.) This harness used to serve the v1 shapes — `/v1/video.list`
+    with `data.videos[].video_id/video_title`, and `/v1/video_status.get` — and kept
+    passing for weeks after HeyGen RETIRED both endpoints. The real API now answers
+    them with HTTP 410 GONE ("has been retired. Use GET /v3/videos instead"), and EP65's
+    finished master could not be fetched while this suite stayed green. A stub that
+    copies the code's assumptions tests the code against itself.
+    So the retired addresses fail here exactly as they fail live (410), and the v3
+    shapes below are copied from a real read-only probe of the API on 23 Dec 2026:
+        GET /v3/videos?limit=100  -> {"data": [{id, title, status, created_at,
+                                       video_url, …}], "has_more", "next_token"}
+        GET /v3/videos/{id}       -> {"data": {id, title, status, video_url, …}}
+    """
 
     def __init__(self, videos, downloads=None):
         self.videos = videos
         self.written = {}
         self.downloaded = []
+        self.called = []
         self._real_open = providers.urllib.request.urlopen
         self._real_set = rail.set_fields
         self._real_dl = providers.RealProvider._download_exact
@@ -77,10 +98,20 @@ class Harness:
 
         def fake_open(req, timeout=None):
             url = req.full_url if hasattr(req, "full_url") else str(req)
-            if "video.list" in url:
-                body = {"data": {"videos": harness.videos}}
-            elif "video_status.get" in url:
-                body = {"data": {"status": "completed",
+            harness.called.append(url)
+            if "/v1/video.list" in url or "/v1/video_status.get" in url \
+                    or "/v2/videos" in url:
+                # EXACTLY WHAT THE LIVE API DOES NOW (probed 23 Dec 2026).
+                raise urllib.error.HTTPError(
+                    url, 410, "GONE", {}, io.BytesIO(
+                        b'{"code":404185,"message":"has been retired. '
+                        b'Use GET /v3/videos instead"}'))
+            path = url.split("api.heygen.com", 1)[-1]
+            if path.startswith("/v3/videos?"):
+                body = {"data": harness.videos, "has_more": False, "next_token": None}
+            elif path.startswith("/v3/videos/"):
+                vid_id = path[len("/v3/videos/"):].split("?")[0]
+                body = {"data": {"id": vid_id, "status": "completed",
                                  "video_url": "https://example.invalid/v.mp4"}}
             else:
                 raise AssertionError(f"unexpected HeyGen call: {url}")
@@ -113,8 +144,9 @@ class Harness:
 
 
 def vid(vid_id, title=NAME, status="completed", created=1786249163):
-    return {"video_id": vid_id, "video_title": title, "status": status,
-            "created_at": created}
+    """One entry of GET /v3/videos — v3 field names (`id`, `title`), not v1's."""
+    return {"id": vid_id, "title": title, "status": status,
+            "created_at": created, "video_url": "https://example.invalid/v.mp4"}
 
 
 def prov():
@@ -210,6 +242,36 @@ def _nothing_still_unrendered_is_treated_as_done():
 
 case("a render still processing is not recorded or fetched",
      _nothing_still_unrendered_is_treated_as_done)
+
+
+# ------------------------------------------------------------------- 5 -----
+def _only_the_live_v3_endpoints_are_called():
+    """EP65, 23 Dec 2026: HTTP 410 GONE three times on a finished, watched render.
+
+    CONTROL: on the old code the very first request is `/v1/video.list`, which the
+    harness (like HeyGen) answers 410 — so this case fails there, as EP65 did live.
+    On the fixed code the title search is `GET /v3/videos` and the link comes from
+    `GET /v3/videos/{id}` for THE id it resolved, and nothing retired is touched.
+    """
+    ep = {"id": "ep65-uuid", "heygen_name": NAME, "heygen_video_id": None}
+    with Harness([vid("ad1ace3b5bb34653b85ea40e7d6c8486"),
+                  vid("zzzz9999", title="PP-EP99 — Something Else")]) as h:
+        try:
+            prov()._heygen_fetch(ep, Path("/tmp/master.mp4"))
+        except urllib.error.HTTPError as e:
+            raise AssertionError(
+                f"HTTP {e.code} from {e.filename} — a retired HeyGen endpoint was "
+                f"called. That is EP65's 410 GONE exactly.") from None
+    retired = [u for u in h.called if "/v3/" not in u]
+    assert not retired, f"called endpoints that are not v3: {retired}"
+    assert any(u.endswith("/v3/videos/ad1ace3b5bb34653b85ea40e7d6c8486")
+               for u in h.called), (
+        f"the link was not fetched for the id it resolved: {h.called}")
+    assert h.downloaded == ["https://example.invalid/v.mp4"], h.downloaded
+
+
+case("only the live v3 endpoints are called (EP65's 410 GONE)",
+     _only_the_live_v3_endpoints_are_called)
 
 
 print(f"\nheygen id: {len(PASS)} passed, {len(FAIL)} failed")
