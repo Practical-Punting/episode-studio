@@ -264,12 +264,83 @@ if cap66:
     ep = tr.Ep(66, SAND, rail_row=dict(row, source_url="https://example.invalid/go-for-those-magic-"
                                        "multiples-part-2-20140409"), offline=True)
     s = tr.advance(ep)
-    # STAGE 1: its byline names ONE author, so the splitter (unchanged until stage 2) cannot
-    # derive the pair. What matters here: a plain stop, not the traceback EP66 met on 23 Dec.
-    check("a plain stop at the split, never a traceback",
-          s is not None and s.step == "split" and "Traceback" not in s.message, s.message[:140] if s else "")
+    # Its byline names ONE writer ("By Denton Jardine"); the article labels both, "The Optimist
+    # (TO):" and "Denton Jardine (DJ):" (stage 2). On 23 Dec it crashed here with a traceback.
+    check("EP66 runs stage 1 and stops at the words gate", s is not None and s.gate == "words",
+          f"{s.kind} {s.step}: {s.message[:100]}" if s else "")
+    turns = json.loads(ep.p("docs/turns.json").read_text(encoding="utf-8"))["turns"]
+    spoken = [t for t in turns if t["speaker"] != "NARR"]
+    check("  24 spoken turns, strictly alternating, The Optimist first (as the page runs)",
+          [t["speaker"] for t in spoken] == ["TO", "DJ"] * 12, " ".join(t["speaker"] for t in spoken))
+    body = cap66[0].read_text(encoding="utf-8").split("---- ARTICLE TEXT BEGINS ----", 1)[1]
+    body = body.replace("\u00ad", "")        # soft hyphens come off the turn text by ruling (11 Nov)
+    pos, inorder = 0, True
+    for t in turns:
+        for para in t["text"].split("\n\n"):
+            i = body.find(para, pos)
+            inorder = inorder and i >= 0
+            pos = i + len(para) if i >= 0 else pos
+    check("  every turn is the article's own words, in the article's order", inorder)
+    check("  nothing spoken is the intro, the headline or the part links (all NARR)",
+          [t["text"][:12] for t in turns if t["speaker"] == "NARR"]
+          == ["GO FOR THOSE", "In this seri", "Click here t", "Click here t"])
+    e = ep.epj()
+    check("  episode.json: Gordon reads Denton Jardine (first, host), Steve reads The Optimist",
+          list(e["speakers"]) == ["DJ", "TO"] and e["speakers"]["DJ"]["reader"] == "Gordon"
+          and e["speakers"]["TO"]["reader"] == "Steve" and e["speakers"]["DJ"]["host"] is True)
+    check("  the two chip lines are null (yours and Hugh's to decide), not invented",
+          e["speakers"]["DJ"]["role"] is None and e["speakers"]["TO"]["role"] is None)
 else:
     print("  (EP66's capture is not here — G skipped, not passed)")
+
+# ── H ───────────────────────────────────────────────────────────────────────────
+print("\n-- H. attacks on reading the writers from the article's labels --")
+import twoway_split as ts   # noqa: E402
+
+
+def cap_text(byline, paras):
+    return "\n\n".join(["# X", byline, "---- ARTICLE TEXT BEGINS ----", "X"] + paras
+                       + ["---- ARTICLE TEXT ENDS ----"]) + "\n"
+
+
+def splits(byline, paras):
+    try:
+        return ts.split_turns(cap_text(byline, paras))[1], None
+    except ts.Unsplittable as e:
+        return None, str(e)
+
+
+ok, why = splits("By Ann Archer — PP - MAY 2031", ["Ann Archer (AA): One.", "Bob Bell (BB): Two."])
+check("CONTROL: one byline name + two properly labelled writers splits",
+      ok == {"AA": "Ann Archer", "BB": "Bob Bell"}, why or ok)
+ATT = {
+    "two writers with the same initials": ("By Ann Archer — PP",
+                                           ["Ann Archer (AA): One.", "Alan Ashton (AA): Two."]),
+    "a label whose initials are not its own name's": ("By Ann Archer — PP",
+                                                      ["Ann Archer (AA): One.", "Bob Bell (BX): Two."]),
+    "the byline's writer is not one of the two labelled": ("By Carol Cole — PP",
+                                                           ["Ann Archer (AA): One.", "Bob Bell (BB): Two."]),
+    "three writers labelled by name": ("By Ann Archer — PP", ["Ann Archer (AA): One.",
+                                                              "Bob Bell (BB): Two.", "Cy Dunn (CD): Three."]),
+    "only ONE writer labelled by name (the other only by initials)": ("By Ann Archer — PP",
+                                                                       ["Ann Archer (AA): One.", "BB: Two."]),
+    "a byline naming two people the text never labels": ("By Ann Archer and Bob Bell — PP",
+                                                         ["One thing.", "Another thing."]),
+}
+for label, (byl, paras) in ATT.items():
+    ok, why = splits(byl, paras)
+    check(f"refused: {label}", ok is None, why or f"ACCEPTED {ok}")
+
+# An unknown pair named only in the labels stops at the runner, in plain words.
+capture(79, "By Ann Archer — PRACTICAL PUNTING - JULY 2031",
+        ["Ann Archer (AA): One idea.", "Bob Bell (BB): Another idea."], "labels-only-part-1")
+ep = tr.Ep(79, SAND, rail_row=dict(row, source_url="https://example.invalid/labels-only-part-1-20310701"),
+           offline=True)
+s = tr.advance(ep)
+check("an unknown pair found in the labels stops at the split with the plain question",
+      s is not None and s.kind == "fault" and "Ann Archer" in s.message and "Bob Bell" in s.message
+      and "Gordon and Steve" in s.message and not ep.p("docs/turns.json").exists(),
+      s.message[:120] if s else "")
 
 shutil.rmtree(SAND, ignore_errors=True)
 print("\n" + ("two-way pairs: ALL PASS" if not FAILS else f"two-way pairs: {len(FAILS)} FAIL"))

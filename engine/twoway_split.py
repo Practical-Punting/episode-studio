@@ -150,16 +150,69 @@ def speakers_from_byline(capture_text: str) -> dict[str, str]:
             "not, it is not the article this step is for.")
     names = re.split(r"\s+and\s+|\s*,\s*", re.split(r"\s+[—–-]\s+", line[3:])[0].strip())
     names = [n.strip() for n in names if n.strip()]
+    if len(names) == 1:
+        # EP66 (23 Dec 2026): "By Denton Jardine" — the byline names ONE writer, and the
+        # article itself names both in its labels: "The Optimist (TO):", "Denton Jardine (DJ):".
+        return speakers_from_labels(capture_text, names[0])
     if len(names) != 2:
         raise Unsplittable(
             f"the byline names {len(names)} author(s) ({names!r}), and a two-way needs "
             "exactly two. Nothing is written.")
-    codes = ["".join(w[0] for w in n.split() if w).upper()[:2] for n in names]
+    codes = [initials(n) for n in names]
     if codes[0] == codes[1]:
         raise Unsplittable(
             f"both authors give the same initials {codes[0]!r}, so a label in the "
             "article cannot be attributed. Nothing is written.")
     return dict(zip(codes, names))
+
+
+def initials(name: str) -> str:
+    """A writer's label initials, as the byline rule has always made them: the first letter of
+    each word, upper case, at most two ("Brian Blackwell" -> BB, "The Optimist" -> TO)."""
+    return "".join(w[0] for w in name.split() if w).upper()[:2]
+
+
+NAMED_LABEL = re.compile(r"^\s*([A-Z][^\s():]*(?:\s+[A-Z][^\s():]*){0,3})\s*\(([A-Z]{2,3})\)\s*:")
+"""A paragraph opening on a writer's FULL NAME and his own initials in brackets —
+"Denton Jardine (DJ):". The only label form that names a writer AND his initials at once, so
+the only one the speakers may be read from when the byline names one writer."""
+
+
+def speakers_from_labels(capture_text: str, byline_name: str) -> dict[str, str]:
+    """{code: name} from the article's own `Name (XX):` labels, in article order.
+
+    For an article whose byline names ONE writer though two talk (EP66, "By Denton Jardine";
+    the conversation is Denton Jardine and The Optimist). Accepted ONLY if it cannot be a
+    guess: exactly two writers labelled that way; each label's initials are its own name's
+    (by the byline rule); no name with two sets of initials or initials with two names; and
+    the byline's writer is one of the two. Anything else raises — nothing is written. Whether
+    the pair is one the studio KNOWS (who reads whom) is the runner's question, asked of
+    engine/twoway_pairs.json, not this file's.
+    """
+    found: dict[str, str] = {}
+    for p in article_paragraphs(capture_text):
+        m = NAMED_LABEL.match(p)
+        if not m:
+            continue
+        name, code = m.group(1).strip(), m.group(2)
+        if initials(name) != code:
+            raise Unsplittable(
+                f"the label {name} ({code}) does not carry its own initials ({initials(name)}), "
+                "so it cannot be trusted to say who is talking. Nothing is written.")
+        if found.get(code, name) != name:
+            raise Unsplittable(f"the initials {code} label two different writers "
+                               f"({found[code]} and {name}). Nothing is written.")
+        found.setdefault(code, name)
+    if len(found) != 2:
+        raise Unsplittable(
+            f"the byline names one writer ({byline_name}) and the article labels "
+            f"{len(found)} writer(s) by name and initials ({list(found.values())}); a two-way "
+            "needs exactly two. Nothing is written.")
+    if byline_name.casefold() not in {n.casefold() for n in found.values()}:
+        raise Unsplittable(
+            f"the byline's writer ({byline_name}) is not one of the two the article labels "
+            f"({' and '.join(found.values())}). Nothing is written.")
+    return found
 
 
 def label_re(speakers: dict[str, str]) -> re.Pattern:
