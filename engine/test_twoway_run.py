@@ -98,7 +98,17 @@ check("  the substitutions were drafted by the standing rule (EP56's four)",
       [x["find"] for x in drafted] == [x["find"] for x in real])
 
 appr = (EP56 / "docs/EP56-new-words-APPROVED.md").read_text(encoding="utf-8")
-draft_f = SAND / "docs/two-way-words-drafts/Fundamentals-Part-3-new-words-APPROVED.md"
+# Since 23 Dec 2026 the Status line must say EXACTLY "Status: APPROVED" (EP56's reads "Status:
+# APPROVED by Jodie, 13 Nov 2026 …" — written before the rule; its episode already has its file).
+_st = next(ln for ln in appr.splitlines() if ln.lower().startswith("status:"))
+appr = appr.replace(_st, "Status: APPROVED", 1)
+# Since 23 Dec 2026 (Jodie): the words are found by EPISODE NUMBER, never by "Part N".
+part_f = SAND / "docs/two-way-words-drafts/Fundamentals-Part-3-new-words-APPROVED.md"
+part_f.write_text(appr, encoding="utf-8")
+s = tr.advance(tr.Ep(57, pp=SAND, rail_row=dict(row), offline=True))
+check("CONTROL: an APPROVED file found only by 'Part 3' does not pass the gate",
+      s and s.gate == "words" and not (d / "docs/EP57-new-words-APPROVED.md").exists())
+draft_f = SAND / "docs/two-way-words-drafts/EP57-new-words-APPROVED.md"
 draft_f.write_text(appr.replace("Status: APPROVED", "Status: DRAFT"), encoding="utf-8")
 s = tr.advance(tr.Ep(57, pp=SAND, rail_row=dict(row), offline=True))
 check("CONTROL: a words file whose Status is DRAFT does not pass the gate",

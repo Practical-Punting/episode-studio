@@ -26,7 +26,11 @@ import pathlib
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
-PAIRS_FILE = HERE / "twoway_pairs.json"
+import os  # noqa: E402
+PAIRS_FILE = pathlib.Path(os.environ.get("PP_TWOWAY_PAIRS_FILE") or HERE / "twoway_pairs.json")
+"""The settings file. `PP_TWOWAY_PAIRS_FILE` points a TEST (and every tool the runner starts for
+it — they inherit the environment) at a scratch copy, so a test that approves words in a sandbox
+can never write a decision into the real file."""
 SPEAKER_KEYS = ("name", "role", "reader", "template", "side", "host")
 
 
@@ -82,8 +86,13 @@ def validate(cfg: dict) -> None:
             raise PairsError(f"pair {pid}: each reader must read exactly one writer "
                              f"(has {[v['reader'] for v in w.values()]}).")
         if p.get("close") is not None and not p.get("close_approved"):
-            raise PairsError(f"pair {pid} has a close with no approval recorded. The close is "
-                             "Hugh's: record who approved it and when, or leave it null.")
+            raise PairsError(f"pair {pid} has a close with no approval recorded. A close is a "
+                             "person's to approve: record who approved it and when, or leave "
+                             "it null.")
+        if "roles_approved" in p and (not isinstance(p["roles_approved"], str)
+                                      or not p["roles_approved"].strip()):
+            raise PairsError(f"pair {pid}: roles_approved is blank — say who approved the chip "
+                             "lines and when, or leave the key out.")
         key = frozenset((c, v["name"].casefold()) for c, v in w.items())
         if key in seen_sets:
             raise PairsError(f"pairs {seen_sets[key]} and {pid} are the same two writers.")
@@ -173,8 +182,55 @@ def undecided(pair: dict) -> list[str]:
             out.append(f"the line under {w['reader']}'s name on the chip, for {w['name']}")
     if not pair.get("close"):
         names = " and ".join(w["name"] for w in pair["writers"].values())
-        out.append(f"the closing line for {names} (Hugh's to approve)")
+        out.append(f"the closing line for {names} (a person's to approve)")
     return out
+
+
+def record_decisions(pair_id: str, close: str, roles: dict[str, str], approver: str,
+                     path: pathlib.Path | None = None) -> dict:
+    """Write what a person DECIDED — the close and the chip lines — into the settings file,
+    with who approved them and when. Called by the runner only after Jodie's click on the board
+    (twoway_words, her ruling of 23 Dec 2026), never before.
+
+    🔒 IT NEVER OVERWRITES A DIFFERENT DECISION. A value already decided for this pair (by an
+    earlier episode, or by Hugh) that differs from the one now approved is refused in plain
+    words: two approvals disagreeing is a question for a person, not something to settle by
+    whichever ran last. The same value again is a no-op. Written temp-then-rename and re-read."""
+    f = pathlib.Path(path) if path else PAIRS_FILE
+    cfg = load(f)
+    p = next((x for x in cfg["pairs"] if x["id"] == pair_id), None)
+    if p is None:
+        raise PairsError(f"no pair {pair_id!r} in {f.name}.")
+    clash = []
+    if p.get("close") and p["close"] != close:
+        clash.append(f"the close is already {p['close']!r} (approved by {p.get('close_approved')})")
+    for code, role in roles.items():
+        have = p["writers"][code].get("role")
+        if have and have != role:
+            clash.append(f"{p['writers'][code]['name']}'s chip line is already {have!r}")
+    if clash:
+        raise PairsError(f"pair {pair_id}: " + "; ".join(clash) + f" — and the episode now "
+                         "approved says otherwise. Nothing was written; which one stands is a "
+                         "person's call.")
+    changed = False
+    if not p.get("close"):
+        p["close"], p["close_approved"] = close, approver
+        changed = True
+    new_roles = [c for c, r in roles.items() if not p["writers"][c].get("role")]
+    for c in new_roles:
+        p["writers"][c]["role"] = roles[c]
+    if new_roles:
+        p["roles_approved"] = approver
+        changed = True
+    validate(cfg)
+    if changed:
+        body = json.dumps(cfg, indent=1, ensure_ascii=False) + "\n"
+        tmp = f.with_suffix(f.suffix + ".tmp")
+        tmp.write_text(body, encoding="utf-8", newline="\n")
+        os.replace(tmp, f)
+        if f.read_text(encoding="utf-8") != body:
+            raise PairsError(f"{f.name} did not read back as written.")
+    return p
 
 
 def main() -> int:

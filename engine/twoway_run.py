@@ -68,6 +68,7 @@ PY = [sys.executable, "-X", "utf8"]
 SUBFOLDERS = ("broll", "docs", "ebook", "output", "overlay", "renders", "thumbnail")
 
 import twoway_pairs as tp   # noqa: E402
+import twoway_words as tw   # noqa: E402
 # WHO WROTE IT AND WHO READS IT live in engine/twoway_pairs.json, never here (Jodie, 23 Dec
 # 2026: a new pair of writers is a settings change, not a rebuild). This file used to hold a
 # SPEAKERS table and TEMPLATE_NAMES for Brian Blackwell / Barry Meadow only, and EP66 (Denton
@@ -437,30 +438,119 @@ def words_file(ep: Ep) -> pathlib.Path:
     return ep.p(f"docs/EP{ep.n:02d}-new-words-APPROVED.md")
 
 
+def words_done(ep: Ep) -> bool:
+    """The words gate's done test. From EP60: her click on the board, on exactly the text the
+    approved file records (twoway_words.board_approved). EP49-EP59: the file, as it always was."""
+    if tw.on_board(ep.n):
+        return tw.board_approved(words_file(ep), ep.row)
+    return words_file(ep).is_file()
+
+
+def _rail_write(ep: Ep, fields: dict) -> None:
+    """Script fields on the rail (the board's words panel). Offline (tests): the row dict only."""
+    if ep.row is None:
+        raise Stop("fault", "words", f"{ep.tag} has no row on the rail, so its words cannot be "
+                   "put on the board.")
+    if not ep.offline:
+        import rail
+        rail.set_fields(ep.row["id"], fields)
+    ep.row.update(fields)
+
+
+ON_BOARD = ("{tag}'s script is on the board for you to read: everything Gordon and Steve say, in "
+            "film order, then the two name chips and each change to the article's own words. "
+            "Read it there, tick \"I've read the script\", then approve. I carry on when you have "
+            "— and not before.")
+
+
 def do_words(ep: Ep) -> None:
-    """THE HAND-OVER: Cowork writes docs/two-way-words-drafts/<Series>-Part-N-new-words-APPROVED.md;
-    once its Status line says APPROVED, it is copied into the episode as EPnn-new-words-APPROVED.md."""
-    part = part_number((ep.row or {}).get("source_url", ""))
-    cands = sorted((ep.pp / DRAFTS).glob(f"*Part-{part}-new-words-APPROVED.md")) if part else []
-    if len(cands) > 1:
-        raise Stop("fault", "words", f"{len(cands)} approved-words files for Part {part}: "
-                   f"{[c.name for c in cands]} — one only.")
-    if cands:
-        txt = cands[0].read_text(encoding="utf-8")
-        status = next((ln for ln in txt.splitlines() if ln.lower().startswith("status:")), "")
-        if "APPROVED" in status.upper():
+    """THE WORDS GATE. See twoway_words for the rulings (Jodie, 23 Dec 2026)."""
+    if not tw.on_board(ep.n):
+        return do_words_legacy(ep)
+    draft, ignored = tw.sources(ep.pp, ep.n)
+    for f in ignored:
+        print(f"  · ignored {f.name}: on the board only Jodie's click approves the words")
+    if draft is None:
+        raise Stop("gate", "words",
+                   f"{ep.tag} is waiting for Cowork's draft of its new words, "
+                   f"{tw.draft_path(ep.pp, ep.n).name} in {DRAFTS}. When it lands I put the whole "
+                   "script on the board for you to read and approve.", gate="words")
+    md = draft.read_text(encoding="utf-8")
+    import twoway_furniture as tf
+    import twoway_split as ts
+    try:
+        pv = tw.preview(ep.n, ep.pp, md, draft.name)
+    except (tw.WordsError, tf.NotComposable, ts.Unsplittable) as e:
+        raise Stop("fault", "words", f"I could not put {ep.tag}'s words on the board: {e}\n"
+                   "Nothing was posted and nothing is approved. Retrying will not change this "
+                   "until the draft does.")
+    row = ep.row or {}
+    posted = (row.get("script_snapshot") == pv["text"] and row.get("script_sha256") == pv["sha256"])
+    if posted and tw.approved_row(row):
+        try:
+            who = tw.write_approval(ep.n, ep.pp, md, pv, row, words_file(ep))
+        except (tw.WordsError, tp.PairsError, tf.NotComposable, ts.Unsplittable) as e:
+            raise Stop("fault", "words", f"Your approval of {ep.tag}'s words could not be written "
+                       f"down: {e}")
+        g = ep.gates()
+        prev = g.get("words") or {}
+        for c in prev.get("changes", []):
+            if c.get("status") == "OPEN":
+                c.update(status="DONE", at=_now(),
+                         note=f"superseded: she approved the later text (sha256 {pv['sha256'][:12]}…)")
+        g["words"] = {"verdict": "approved", "words": "approved on the board",
+                      "at": row["words_approved_at"], "by": "Jodie (on the board)",
+                      "sha256": pv["sha256"], "title": row.get("title"),
+                      "changes": prev.get("changes", [])}
+        ep.save_gates(g)
+        print(f"  · {words_file(ep).name} written from the text she approved ({who}); close and "
+              f"chip lines in twoway_pairs.json; {len(pv['subs'])} change(s) sanctioned")
+        return
+    notes = (row.get("script_notes") or "").strip()
+    if notes:
+        g = ep.gates()
+        entry = g.get("words") or {"verdict": "changes", "words": "", "changes": []}
+        if not any(c.get("text") == notes for c in entry.get("changes", [])):
+            entry.setdefault("changes", []).append(
+                {"n": len(entry.get("changes", [])) + 1, "text": notes, "status": "OPEN",
+                 "at": _now(), "by": "Jodie (on the board)"})
+            entry["verdict"] = "changes"
+            g["words"] = entry
+            ep.save_gates(g)
+    if not posted:
+        # First post, or the draft changed: post it, and CLEAR ANY APPROVAL — an approval is of
+        # a text, and this is not the text she approved. Her change note has been recorded
+        # above, so the new version starts clean.
+        _rail_write(ep, {"script_snapshot": pv["text"], "script_sha256": pv["sha256"],
+                         "script_read": False, "title_approved": False,
+                         "words_approved_at": None, "script_notes": None})
+        print(f"  · posted to the board: {len(pv['text'].split()):,} words, sha256 "
+              f"{pv['sha256'][:12]}…" + (" — her earlier approval was of a different text, so it "
+                                         "is cleared" if tw.approved_row(row) else ""))
+    elif notes:
+        raise Stop("gate", "words", f"You asked for a change to {ep.tag}'s script on the board: "
+                   f"\"{notes}\". It is recorded as an open item. When the draft is updated I put "
+                   "the new version on the board for you to read.", gate="words")
+    raise Stop("gate", "words", ON_BOARD.format(tag=ep.tag), gate="words")
+
+
+def do_words_legacy(ep: Ep) -> None:
+    """EP49-EP59 (approved in chat before the board standard): the approved words file for THIS
+    EPISODE NUMBER in the drafts folder, Status exactly APPROVED, copied in. Never by "Part N",
+    never a DRAFT (Jodie, 23 Dec 2026)."""
+    f = ep.pp / DRAFTS / f"EP{ep.n:02d}-new-words-APPROVED.md"
+    if f.is_file() and "DRAFT" not in f.name.upper():
+        txt = f.read_text(encoding="utf-8")
+        if tw.status_exact(txt):
             dest = words_file(ep)
             dest.write_text(txt, encoding="utf-8", newline="\n")
             if dest.read_text(encoding="utf-8") != txt:
                 raise Stop("fault", "words", f"{dest} did not read back as written.")
-            print(f"  · copied {cands[0].name} -> {dest.name}")
+            print(f"  · copied {f.name} -> {dest.name}")
             return
-    where = ep.pp / DRAFTS / f"…-Part-{part}-new-words-APPROVED.md"
     raise Stop("gate", "words",
-               f"{ep.tag} is waiting for its new words (the open, Steve's handover, the CTA, the "
-               f"midroll, the wind-down and the sign-off). Cowork writes them; when you approve "
-               f"them, the file lands as\n    {where}\nwith a 'Status: APPROVED' line, and I "
-               f"carry on from there.", gate="words")
+               f"{ep.tag} is waiting for its approved new words: {f.name} in {DRAFTS}, with a "
+               "Status line that says exactly 'Status: APPROVED'.", gate="words")
 
 
 # ─────────────────────────────────────────── stage 3: the renders, by hand ──
@@ -1088,9 +1178,9 @@ STEPS = [
     (1, "split", "code", _exists("docs/turns.json"), do_split),
     (1, "episode_json", "code", lambda ep: bool(ep.epj().get("speakers")), do_episode_json),
     (1, "substitutions", "code", subs_done, do_substitutions),
-    (1, "words", "gate", lambda ep: words_file(ep).is_file(), do_words),
-    # The chip lines and the close are PEOPLE'S (Hugh's, for the close). A pair whose values are
-    # still null waits here, before anything is composed from them (twoway_pairs.json).
+    (1, "words", "gate", words_done, do_words),
+    # The chip lines and the close are PEOPLE'S (Jodie's on the board from EP60; Hugh's close for
+    # Fundamentals). A pair whose values are still null waits here, before anything is composed.
     (1, "pair_decided", "code", lambda ep: not pair_todo(ep), do_pair_decided),
     (1, "compose", "code",
      lambda ep: (ep.p(f"docs/script-manifest-{ep.host()}.json").exists()

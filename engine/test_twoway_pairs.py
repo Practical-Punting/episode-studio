@@ -65,8 +65,25 @@ OLD_SPEAKERS = {
 }
 OLD_TEMPLATE_NAMES = {"BB": "Gordon two-way small", "BM": "Barry test 2 small "}
 
+# 🔒 A FIXTURE, NOT THE LIVE FILE. D, G and J are about an UNDECIDED pair, and EP66's pair was
+# undecided when they were written. Since 23 Dec 2026 Jodie decides its close and chip lines
+# ON THE BOARD and the runner writes them into the live file — so these checks run against a
+# copy in which magic-multiples is put back to undecided, and the live file is only validated.
+LIVE_PAIRS = pathlib.Path(tp.PAIRS_FILE)
+_fx = json.loads(LIVE_PAIRS.read_text(encoding="utf-8"))
+for _p in _fx["pairs"]:
+    if _p["id"] == "magic-multiples":
+        _p.update(close=None, close_approved=None)
+        _p.pop("roles_approved", None)
+        for _w in _p["writers"].values():
+            _w["role"] = None
+FIXTURE = pathlib.Path(tempfile.mkdtemp(prefix="twoway_pairs_fx_")) / "twoway_pairs.json"
+FIXTURE.write_text(json.dumps(_fx, indent=1, ensure_ascii=False), encoding="utf-8")
+tp.PAIRS_FILE = FIXTURE
 cfg = tp.load()
 fund = next(p for p in cfg["pairs"] if p["id"] == "fundamentals")
+check("the LIVE settings file is valid as it stands", refused(tp.load(LIVE_PAIRS)) is None
+      if LIVE_PAIRS.is_file() else False)
 
 # ── A ───────────────────────────────────────────────────────────────────────────
 print("-- A. the Fundamentals pair is exactly what EP49/EP55-EP59 carry --")
@@ -140,9 +157,11 @@ check("CONTROL: one writer from each pair is NOT a match",
 print("\n-- D. what is still undecided --")
 check("fundamentals: nothing", tp.undecided(fund) == [])
 mm = tp.undecided(next(p for p in cfg["pairs"] if p["id"] == "magic-multiples"))
-check("magic-multiples: both chip lines and Hugh's close", len(mm) == 3
+# (Jodie, 23 Dec 2026: EP66's close is HERS, on the board — not "Hugh's" — so the wording says
+# whose it is in general: a person's to approve.)
+check("magic-multiples: both chip lines and the close (a person's to approve)", len(mm) == 3
       and any("Denton Jardine" in x for x in mm) and any("The Optimist" in x for x in mm)
-      and any("Hugh" in x for x in mm), "; ".join(mm))
+      and any("a person's to approve" in x for x in mm), "; ".join(mm))
 
 # ── E ───────────────────────────────────────────────────────────────────────────
 print("\n-- E. a MADE-UP pair, settings only, through the runner's stage 1 --")
@@ -159,7 +178,7 @@ def capture(n, byline, turns, slug):
     return f
 
 
-capture(77, "By Quentin Ashby and Rosalind Vane — PRACTICAL PUNTING - MAY 2031",
+capture(47, "By Quentin Ashby and Rosalind Vane — PRACTICAL PUNTING - MAY 2031",
         ["Quentin Ashby (QA): I like the inside draw at Flemington over 1200 metres.",
          "Rosalind Vane (RV): The figures say otherwise when the rail is out.",
          "It moves the whole picture.",
@@ -181,7 +200,7 @@ def write_pairs(extra):
 write_pairs(made_up)
 tp.PAIRS_FILE = pairs_f          # the ONLY change: a settings entry. No code.
 row = {"source_url": "https://example.invalid/imaginary-series-part-9-20310501", "format": "two-way"}
-ep = tr.Ep(77, SAND, rail_row=row, offline=True)
+ep = tr.Ep(47, SAND, rail_row=row, offline=True)
 s = tr.advance(ep)
 check("stage 1 runs and stops at the words gate", s is not None and s.gate == "words",
       f"{s.kind} {s.step}: {s.message[:90]}" if s else "")
@@ -200,7 +219,7 @@ check("  an undecided chip line is written as null, never invented",
       e["speakers"]["RV"]["role"] is None and e["speakers"]["QA"]["role"] is None)
 sent = []
 sys.modules["rail"] = types.SimpleNamespace(set_fields=lambda rid, f: sent.append(f))
-ep_r = tr.Ep(77, SAND, rail_row=dict(row, id=0, twoway={"readers": {"BB": "Gordon", "BM": "Steve"}}))
+ep_r = tr.Ep(47, SAND, rail_row=dict(row, id=0, twoway={"readers": {"BB": "Gordon", "BM": "Steve"}}))
 tr._set_rail(ep_r, 1, "words", "words")
 check("  the board is told the episode's OWN readers (not a stale BB/BM)",
       sent and sent[0]["twoway"]["readers"] == {"RV": "Gordon", "QA": "Steve"},
@@ -208,7 +227,17 @@ check("  the board is told the episode's OWN readers (not a stale BB/BM)",
 
 drafts = SAND / "docs/two-way-words-drafts"
 drafts.mkdir(parents=True)
+# EP47: numbered under the board rule's EP60 line, so the words gate is the file one. Since 23
+# Dec 2026 that file is found by EPISODE NUMBER — a "Part 9" file is never taken for it.
 (drafts / "Imaginary-Part-9-new-words-APPROVED.md").write_text("Status: APPROVED\n\nwords\n", encoding="utf-8")
+try:
+    tr.do_words(ep)
+    part_file = "opened"
+except tr.Stop as x:
+    part_file = x.gate
+check("  a 'Part 9' approved file does NOT open the gate (by episode number only)",
+      part_file == "words", part_file)
+(drafts / "EP47-new-words-APPROVED.md").write_text("Status: APPROVED\n\nwords\n", encoding="utf-8")
 tr.do_words(ep)
 check("  past the words gate, the next step is the wait on what people decide",
       tr.where(ep) == (1, "pair_decided", "code"), str(tr.where(ep)))
@@ -262,7 +291,7 @@ check("  no traceback in what she reads", s is not None and "Traceback" not in s
 
 # ── G ───────────────────────────────────────────────────────────────────────────
 print("\n-- G. EP66's real article --")
-tp.PAIRS_FILE = HERE / "twoway_pairs.json"
+tp.PAIRS_FILE = FIXTURE          # EP66's pair as it was before her decisions (see the top)
 cap66 = sorted((REAL / "docs").glob("EP66-source-article-*.md"))
 if cap66:
     shutil.copy2(cap66[0], SAND / "docs" / cap66[0].name)

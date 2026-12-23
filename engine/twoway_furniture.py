@@ -108,8 +108,11 @@ def close_for(docs: pathlib.Path) -> tuple[str, str]:
     The close NAMES THE WRITERS, so it belongs to the PAIR: engine/twoway_pairs.json. Brian
     and Barry's is Hugh's one-time OK of 20 Sep 2026 (build spec A8), reused word for word
     since EP55. A pair with no approved close yet is refused here — a different close is a
-    NEW KIND OF LINE and goes to Hugh; this step never composes one. (Until 23 Dec 2026 the
-    close was a constant here, so every pair but Brian/Barry was refused outright.)"""
+    NEW KIND OF LINE and needs a person's approval; this step never composes one. (Until 23
+    Dec 2026 the close was a constant here, so every pair but Brian/Barry was refused.)
+    WHO APPROVES IT (Jodie, 23 Dec 2026): for two-ways from EP60 she approves the close on the
+    board with the words, and the runner writes it here with her name (twoway_words); Hugh is
+    not needed. Brian/Barry's close stays Hugh's."""
     import twoway_pairs as tp
     f = docs / "episode.json"
     spk = (json.loads(f.read_text(encoding="utf-8")).get("speakers") or {}) if f.is_file() else {}
@@ -122,8 +125,10 @@ def close_for(docs: pathlib.Path) -> tuple[str, str]:
         raise NotComposable(f"{names} are not a pair in engine/twoway_pairs.json, so there is "
                             "no approved close for them.")
     if not pair.get("close"):
-        raise NotComposable(f"there is no approved close yet for {names}. The close is Hugh's "
-                            "(A8): once he approves one it goes into engine/twoway_pairs.json.")
+        raise NotComposable(f"there is no approved close yet for {names}. A close needs a "
+                            "person's approval — Jodie on the board for two-ways from EP60, "
+                            "Hugh (A8) before that — and then it goes into "
+                            "engine/twoway_pairs.json.")
     return pair["close"], pair["close_approved"]
 
 WORDS_FILE = "EP{n}-new-words-APPROVED.md"
@@ -155,8 +160,27 @@ def approved_words(docs: pathlib.Path, ep_number: int) -> dict:
     if "APPROVED" not in status.upper():
         raise NotComposable(f"{f.name} has no 'Status: APPROVED …' line — a draft is not "
                             "an approval.")
+    out = parse_words(md, f.name)
+    out.update({"approval": status, "source": str(f)})
+    close, approved = close_for(docs)
+    if out["close"] != close:
+        raise NotComposable(
+            f"{f.name} section 5: the close is not the standing close for this pair of "
+            "writers. A different close is a new kind of line and needs a person's approval "
+            "(Hugh, A8; Jodie on the board for two-ways from EP60) — not composed here.")
+    out["close_approved"] = approved
+    return out
+
+
+def parse_words(md: str, name: str) -> dict:
+    """Sections 1-8 of a words file, LIFTED — the one parser, for the approved file AND for
+    the draft the board preview is composed from (twoway_words). Checks what is true of any
+    words file (one paragraph each, nothing missing, the locked RG line); the APPROVAL and the
+    pair's close are `approved_words`' business, because a draft has neither yet."""
+    f = pathlib.Path(name)
+    md = md.replace("\r\n", "\n")
     heads = list(re.finditer(r"^## (\d+)\. (.+)$", md, re.M))
-    out: dict = {"approval": status, "source": str(f), "midroll_id": None}
+    out: dict = {"midroll_id": None}
     for i, h in enumerate(heads):
         k = int(h.group(1))
         if k not in SECTIONS:
@@ -185,13 +209,6 @@ def approved_words(docs: pathlib.Path, ep_number: int) -> dict:
     if out["rg"] != RG_LINE:
         raise NotComposable(f"{f.name} section 7: the responsible-gambling line is not the "
                             f"locked line word for word. Locked: {RG_LINE!r}")
-    close, approved = close_for(docs)
-    if out["close"] != close:
-        raise NotComposable(
-            f"{f.name} section 5: the close is not the standing close for this pair of "
-            "writers. A different close is a new kind of line and goes to Hugh (A8) — not "
-            "composed here.")
-    out["close_approved"] = approved
     return out
 
 
@@ -492,20 +509,31 @@ def problems(manifest: list[dict], ep_dir: pathlib.Path, pp: pathlib.Path) -> li
 # ───────────────────────────────────────────────────────────────── the step ──
 
 def build(ep_number: int, pp: pathlib.Path = PP, write: bool = False,
-          force: bool = False) -> dict:
+          force: bool = False, words: dict | None = None,
+          extra_subs: list[dict] | None = None) -> dict:
+    """Compose the episode's scripts from its APPROVED words.
+
+    `words` / `extra_subs` exist for ONE caller: the board preview (twoway_words), which
+    composes from a DRAFT and its PROPOSED substitutions so that what Jodie reads is made
+    by exactly this code. Neither may be combined with `write` — nothing is ever written
+    from words that are not approved (Jodie, 23 Dec 2026)."""
+    if (words is not None or extra_subs) and write:
+        raise NotComposable("a preview is never written: words and substitutions passed in "
+                            "directly are not approved ones.")
     ep_dir = ep_paths.episode_dir(ep_number, pp)
     docs = ep_dir / "docs"
     tj = docs / "turns.json"
     if not tj.is_file():
         raise NotComposable(f"no {tj} — run twoway_split.py first; this step composes "
                             "the dialogue it wrote and never re-derives it.")
-    words = approved_words(docs, ep_number)
+    if words is None:
+        words = approved_words(docs, ep_number)
     turns = json.loads(tj.read_text(encoding="utf-8"))["turns"]
     # 🔒 The host reads the READING, not the raw turns: exactly the episode's sanctioned
     # substitutions applied and proved (EP56's dropped web addresses, 11 Nov 2026). One
     # definition, in twoway_split — without this line the composed script would put the
     # cuts straight back. turns.json itself stays the article.
-    turns = ts.reading_turns(turns, ts.load_substitutions(docs))
+    turns = ts.reading_turns(turns, ts.load_substitutions(docs) + list(extra_subs or []))
 
     epj_path = docs / "episode.json"
     epj = json.loads(epj_path.read_text(encoding="utf-8")) if epj_path.is_file() else {}
@@ -530,7 +558,7 @@ def build(ep_number: int, pp: pathlib.Path = PP, write: bool = False,
         raise NotComposable(f"episode.json names {len(guests)} guest speakers; a two-way "
                             "has exactly one.")
     guest = guests[0]
-    split = ts.build(ep_number, pp, write=False)
+    split = ts.build(ep_number, pp, write=False, extra_subs=extra_subs)
     if split["scripts"].get(host) != f"\n\n{BREAK}\n\n".join(
             s["text"] for s in manifest if s["kind"] == "turn") + "\n":
         bad.append("the host's reading segments are not twoway_split's script for "

@@ -1404,8 +1404,86 @@ function renderBoard(force) {
   tickTimers();
 }
 
-/* A two-way's card: its stage, and which of Jodie's gates is waiting — and nothing to
- * click. The runner records her answers; the board only shows where things stand. */
+/* ═══ A TWO-WAY'S WORDS ARE READ AND APPROVED HERE (Jodie, 23 Dec 2026) ═══════════
+ * "She reads and approves a two-way's script ON THE BOARD, the same as a single
+ * episode. Make this the standard for every new two-way." Until then a two-way's card
+ * had nothing to click and the words were approved in chat.
+ *
+ * WHAT SHE READS IS WHAT THE RUNNER POSTED: `script_snapshot` — the whole episode in
+ * film order, every piece labelled GORDON / STEVE, then the name chips and each change
+ * to the article's own words — composed by engine/twoway_words.py with the same code
+ * that writes the render scripts. Nothing is typed here.
+ *
+ * 🔒 HER APPROVAL IS OF THAT TEXT AND NO OTHER. The approve write is CONDITIONAL on
+ * `script_sha256` — the hash the runner posted beside the text — so if the runner has
+ * posted a new version since the card was drawn, the write lands on nothing and she is
+ * told to read again. And before writing, the board hashes the text ACTUALLY ON SCREEN
+ * and refuses if it is not the posted text. The runner checks the same hash again before
+ * it writes a word as approved.
+ *
+ * Same tick ("I've read the script", the same handler and column as a single episode),
+ * same approve, and a way to ask for a change (`script_notes`, which the runner records
+ * as an open item). A single episode's card is untouched: none of this is reached
+ * unless isTwoWay(ep). */
+function twoWayWordsPending(ep) {
+  const tw = ep.twoway || {};
+  return isTwoWay(ep) && ep.status !== "published" && tw.gate === "words" &&
+    !!(ep.script_snapshot || "").trim() && !!ep.script_sha256;
+}
+
+/* Display only: the reader labels and section heads in bold. Markup is added BETWEEN
+ * the escaped characters, never inside them, so the <pre>'s textContent is the posted
+ * text exactly — which is what the approve handler hashes. */
+function twoWayScriptHtml(text) {
+  return esc(text).split("\n").map((ln) =>
+    /^(?:[A-Z]+ — |THE SCRIPT, IN FILM ORDER|THE NAME CHIPS|CHANGES TO THE ARTICLE)/.test(ln)
+      ? "<b>" + ln + "</b>" : ln).join("\n");
+}
+
+function gateTwoWayWords(ep) {
+  const read = !!ep.script_read;
+  const text = ep.script_snapshot || "";
+  const words = text.split(/\s+/).filter(Boolean).length;
+  let h = '<div class="gate"><h4>Your turn — read and approve the script</h4>' +
+    '<p class="g-hint">Everything Gordon and Steve will say, in the order the film runs. ' +
+    "Below it, the line under each name on the chips, and every change to the article's " +
+    "own words, before and after. Nothing is rendered until you approve it here.</p>";
+  h += '<div class="scriptbox" id="tw-script-' + ep.id + '">' +
+    '<div class="sb-head">The script &middot; ' + words + " words &middot; Gordon and Steve, " +
+    "in film order</div>" +
+    '<pre data-sha="' + esc(ep.script_sha256 || "") + '">' + twoWayScriptHtml(text) +
+    "</pre></div>";
+  h += '<div class="wordsform"><label class="wf"><span>Title</span>' +
+    '<input type="text" id="tw-title-' + ep.id + '" value="' + esc(ep.title || "") +
+    '" placeholder="the episode title"></label></div>';
+  const notes = (ep.script_notes || "").trim();
+  if (notes) {
+    h += '<p class="g-hint">You asked for a change: “' + esc(notes) + "”. It has gone to " +
+      "Claude Code; the new version will appear here, and you read it again.</p>";
+  }
+  h += '<label class="tick"><input type="checkbox" data-act="script-read" data-ep="' + ep.id +
+    '"' + (read ? " checked" : "") + "><span>I've read the script</span></label>";
+  h += '<p style="margin-top:12px">' +
+    '<button class="btn" data-act="approve-twoway-words" data-ep="' + ep.id + '"' +
+    (read ? "" : " disabled") + ">Approve the script &rarr;</button>" +
+    ' <span class="muted" data-tickhint="' + ep.id + '"' + (read ? " hidden" : "") +
+    ">— tick “I’ve read the script” to enable</span></p>";
+  h += '<div class="wordsform"><label class="wf"><span>Or ask for a change</span>' +
+    '<textarea id="tw-change-' + ep.id + '" rows="3" placeholder="What should change?">' +
+    "</textarea></label></div>" +
+    '<p><button class="btn ghost" data-act="twoway-ask-change" data-ep="' + ep.id + '">' +
+    "Ask for this change</button></p>";
+  return h + "</div>";
+}
+
+/* The SHA-256 of a string, in hex — the same bytes Python hashes (UTF-8). */
+async function sha256Hex(s) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/* A two-way's card: its stage, and which of Jodie's gates is waiting. Its only buttons are
+ * the words gate's (above); the runner records every other answer. */
 function twoWayCard(ep) {
   const tw = ep.twoway || {};
   const num = ep.ep_number != null ? "PP-EP" + ep.ep_number : "PP-EP?";
@@ -1421,7 +1499,9 @@ function twoWayCard(ep) {
     : { label: "Claude Code working", cls: "work" };
   const stage = Number(tw.stage) || 1;
   const pct = lane === "Done" ? 100 : Math.round((stage - 1) / 5 * 100) + 5;
-  let h = '<article data-card="' + esc(ep.id) + '" class="card twoway">';
+  const wordsHere = twoWayWordsPending(ep);
+  let h = '<article data-card="' + esc(ep.id) + '" class="card twoway' +
+          (wordsHere ? " wide" : "") + '">';
   h += '<div class="toprow"><h3><span class="epnum">' + esc(num) + "</span> " +
        esc(ep.title || "Untitled") + '</h3><span class="pill ' + pill.cls + '">' +
        esc(pill.label) + "</span></div>";
@@ -1433,7 +1513,12 @@ function twoWayCard(ep) {
   h += '<div class="stage">' + (lane === "Done" ? "Published" :
        "Stage " + stage + " of 5 — " + esc(TWOWAY_STAGES[stage] || "") +
        (tw.step && tw.step !== "pasted" ? " · " + esc(tw.step) : "")) + "</div>";
-  if (gate) {
+  if (wordsHere) {
+    h += '<div class="elapsed">Waiting on you' + (tw.gate_since ? " since " +
+         esc(ago(tw.gate_since)) + " ago" : "") + ". Read the script below, then approve " +
+         "it or ask for a change.</div>";
+    h += gateTwoWayWords(ep);
+  } else if (gate) {
     h += '<div class="elapsed">Waiting on you' + (tw.gate_since ? " since " +
          esc(ago(tw.gate_since)) + " ago" : "") + ". Answer in Claude Code, then type " +
          "<b>/two-way EP" + esc(String(ep.ep_number)) + "</b> to carry on.</div>";
@@ -2350,8 +2435,11 @@ $("lanes").addEventListener("click", async (e) => {
        *     THE GATE IS NOT WEAKENED: the rail write above is still the only
        *     thing that sets script_read, and approve-words re-reads the row.
        * This only stops the SCREEN lying about what the rail already says. */
+      // A two-way's words card carries the same tick (23 Dec 2026); its button is
+      // "approve-twoway-words". A card has one or the other, never both.
       const ok = document.querySelector(
-        '[data-act="approve-words"][data-ep="' + CSS.escape(id) + '"]');
+        '[data-act="approve-words"][data-ep="' + CSS.escape(id) + '"], ' +
+        '[data-act="approve-twoway-words"][data-ep="' + CSS.escape(id) + '"]');
       if (ok) ok.disabled = !on;
       const hint = document.querySelector(
         '[data-tickhint="' + CSS.escape(id) + '"]');
@@ -2394,6 +2482,62 @@ $("lanes").addEventListener("click", async (e) => {
     if (await writeEpisode(id, patch, id + ":words", btn)) {
       clearWordDrafts(id);      // saved — the DB is now the truth, not the boxes
       toast("toast", "Script read and words approved — the build can start.", true);
+    }
+    return;
+  }
+
+  /* A TWO-WAY'S WORDS (Jodie, 23 Dec 2026) — see gateTwoWayWords. Two locks, both about
+   * WHICH TEXT she approved: the text on screen must hash to the sha the runner posted,
+   * and the write only lands while the rail still holds that sha. */
+  if (act === "approve-twoway-words") {
+    if (!isTwoWay(ep)) return;
+    const pre = document.querySelector("#tw-script-" + CSS.escape(id) + " pre");
+    const shown = pre ? pre.textContent : "";
+    const sha = pre ? (pre.getAttribute("data-sha") || "") : "";
+    const title = ($("tw-title-" + id)?.value || "").trim();
+    if (!title) { toast("toast", "The title can’t be empty.", false); return; }
+    if (!shown || !sha) { toast("toast", "There’s no script on this card to approve.", false); return; }
+    if ((await sha256Hex(shown)) !== sha) {
+      toast("toast", "What is on screen is not the script Claude Code posted, so it can’t be " +
+                     "approved. Reload the page and read it again.", false);
+      return;
+    }
+    btn.disabled = true;
+    // Lands only while the rail holds THIS text and HER tick — as approve-words re-reads
+    // script_read, so the tick is never just a picture of a tick.
+    const { data, error } = await db.from("episodes")
+      .update({ title, title_approved: true, words_approved_at: new Date().toISOString() })
+      .eq("id", id).eq("script_sha256", sha).eq("script_read", true).select("id");
+    btn.disabled = false;
+    if (error) { toast("toast", "Could not save: " + error.message, false); return; }
+    if (!data || !data.length) {
+      const { data: cur } = await db.from("episodes").select("script_sha256,script_read")
+        .eq("id", id).single();
+      toast("toast", cur && cur.script_sha256 !== sha
+        ? "The script changed while you were reading it, so nothing was approved. The new " +
+          "version is on the card now — please read it again."
+        : "Nothing was approved: your “I’ve read the script” tick hasn’t saved. Tick it " +
+          "again, then approve.", false);
+      await loadAll();
+      return;
+    }
+    clearWordDrafts(id);
+    toast("toast", "Script approved. Claude Code carries on from here and stops at the HeyGen " +
+                   "paste step.", true);
+    await loadAll();
+    return;
+  }
+
+  if (act === "twoway-ask-change") {
+    if (!isTwoWay(ep)) return;
+    const note = ($("tw-change-" + id)?.value || "").trim();
+    if (!note) { toast("toast", "Type what should change first.", false); return; }
+    // Asking for a change withdraws any approval: what she approved is not what she wants.
+    if (await writeEpisode(id, { script_notes: note, script_read: false, title_approved: false,
+                                 words_approved_at: null }, id + ":tw-change", btn)) {
+      clearWordDrafts(id);
+      toast("toast", "Sent to Claude Code. Nothing is approved; the new version will appear " +
+                     "on this card for you to read.", true);
     }
     return;
   }

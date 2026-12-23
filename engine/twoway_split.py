@@ -569,7 +569,14 @@ needs no approval that the episode itself will not already have had."""
 
 # ────────────────────────────────────────────────────────────────── the step ──
 
-def build(ep_number: int, pp: pathlib.Path = PP, write: bool = False) -> dict:
+def build(ep_number: int, pp: pathlib.Path = PP, write: bool = False,
+          extra_subs: list[dict] | None = None) -> dict:
+    """`extra_subs`: substitutions PROPOSED but not yet sanctioned, applied on top of the
+    episode's file — used ONLY to compose the words preview Jodie reads on the board
+    (twoway_words). Never with `write`: a proposal is never written as a script."""
+    if extra_subs and write:
+        raise Unsplittable("proposed substitutions are for the preview only; nothing is "
+                           "written from words that are not approved.")
     hits = sorted((pp / "docs").glob(f"EP{ep_number:02d}-source-article-*.md"))
     if not hits:
         raise Unsplittable(
@@ -587,7 +594,7 @@ def build(ep_number: int, pp: pathlib.Path = PP, write: bool = False) -> dict:
     docs = ep_dir / "docs"
     # turns.json stays the article; the SCRIPTS are built from the reading, which
     # differs from it only by the episode's sanctioned substitutions (usually none).
-    subs = load_substitutions(docs)
+    subs = load_substitutions(docs) + list(extra_subs or [])
     reading = reading_turns(turns, subs)
     scripts = {code: script_for(code, reading) for code in speakers}
     for code, s in scripts.items():
