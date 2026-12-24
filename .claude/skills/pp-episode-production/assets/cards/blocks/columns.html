@@ -1,0 +1,107 @@
+<!--@schema
+{
+  "precedent": [
+    "EP65 redo"
+  ],
+  "look": "picture",
+  "note": "Column chart. HEIGHT is the item's own traced per cent, 9.6px a point, never hand-set. `before` is a chart the viewer has already seen: it comes back whole, in one move, and the new column lands beside it. `edge` nudges a column just past or just short of its figure when the article says over/under.",
+  "required": [],
+  "optional": [
+    "src"
+  ],
+  "lists": {
+    "before": {
+      "min": 1,
+      "max": 5,
+      "fields": [
+        "label",
+        "sub",
+        "value",
+        "edge",
+        "qual",
+        "show",
+        "tone"
+      ],
+      "enum": {
+        "tone": [
+          "hi",
+          ""
+        ],
+        "edge": [
+          "over",
+          "under",
+          ""
+        ]
+      },
+      "numeric": [
+        "value"
+      ]
+    },
+    "bars": {
+      "min": 1,
+      "max": 5,
+      "fields": [
+        "label",
+        "sub",
+        "value",
+        "edge",
+        "qual",
+        "show",
+        "tone"
+      ],
+      "enum": {
+        "tone": [
+          "hi",
+          ""
+        ],
+        "edge": [
+          "over",
+          "under",
+          ""
+        ]
+      },
+      "numeric": [
+        "value"
+      ]
+    }
+  },
+  "anim": {
+    "bars": {
+      "base": 620,
+      "step": 300,
+      "base2": 900,
+      "step2": 300
+    }
+  }
+}
+-->
+<!--@css-->
+.cols{display:flex;gap:44px;align-items:flex-end;border-bottom:0;}
+#before{display:flex;gap:44px;align-items:flex-end;flex:0 0 1351px;height:100%;}
+#before:empty{display:none;}
+.col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;}
+.bar{flex:none;width:100%;height:calc(var(--n)*9.6px);background:var(--bar);border-radius:10px 10px 0 0;transform-origin:center bottom;}
+.bar.under{height:calc(var(--n)*9.6px - 8px);}
+.bar.over{height:calc(var(--n)*9.6px + 8px);}
+.col.hi .bar{background:var(--hot);}
+.top{flex:none;text-align:center;padding-bottom:12px;}
+.top .q{font-size:52px;font-weight:700;line-height:1;}
+.top .q:empty{display:none;}
+.v{font-size:92px;}
+.col.hi .v{font-size:138px;}
+.col.hi .top{color:var(--hot);}
+.lab{flex:none;height:92px;width:100%;border-top:5px solid var(--soft);padding-top:12px;box-sizing:border-box;display:flex;gap:14px;justify-content:center;align-items:baseline;white-space:nowrap;}
+.lab .num{font-size:62px;}
+.lab .sub{font-size:44px;font-weight:600;color:var(--soft);}
+<!--@print-->
+
+<!--@markup-->
+  <div class="pic cols"><div id="before"><!--@each before--><div class="col {{ITEM.tone}}"><div class="top" id="pt{{I}}"><div class="q">{{ITEM.qual}}</div><div class="num v">{{ITEM.show}}</div></div><div class="bar {{ITEM.edge}}" id="pb{{I}}" style="--n:{{ITEM.value}}"></div><div class="lab"><span class="num">{{ITEM.label}}</span><span class="sub">{{ITEM.sub}}</span></div></div><!--@endeach--></div><!--@each bars--><div class="col {{ITEM.tone}}"><div class="top" id="ct{{I}}"><div class="q">{{ITEM.qual}}</div><div class="num v">{{ITEM.show}}</div></div><div class="bar {{ITEM.edge}}" id="cb{{I}}" style="--n:{{ITEM.value}}"></div><div class="lab"><span class="num">{{ITEM.label}}</span><span class="sub">{{ITEM.sub}}</span></div></div><!--@endeach--></div>
+  <div class="src" id="src">{{src}}</div>
+<!--@anim-->
+ {"sel":"#before","kf":[{"opacity": 0}, {"opacity": 1}],"opts":{"duration":260,"delay":560,"easing":"cubic-bezier(0.2,0,0,1)"}},
+<!--@each bars-->
+ {"sel":"#cb{{I}}","kf":[{"clipPath": "inset(100% 0 0 0)"}, {"clipPath": "inset(0% 0 0 0)"}],"opts":{"duration":600,"delay":{{DELAY}},"easing":"cubic-bezier(0.05,0.7,0.1,1)"}},
+ {"sel":"#ct{{I}}","kf":[{"opacity": 0, "transform": "translateY(24px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":{{DELAY2}},"easing":"cubic-bezier(0.2,0,0,1)"}},
+<!--@endeach-->
+ {"sel":"#src","kf":[{"opacity": 0}, {"opacity": 1}],"opts":{"duration":260,"delay":2100,"easing":"cubic-bezier(0.2,0,0,1)"}}

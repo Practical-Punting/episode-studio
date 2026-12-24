@@ -42,6 +42,7 @@ import downloads_sweep                         # ~/Downloads by NAME, never by r
 import heavy_slot                              # every heavy job takes its turn (23 Nov 2026)
 import threading
 import render_lock                             # (only for its two exception types)
+import stills_review                           # every card looked at, sound off (EP66 on)
 
 
 def sha256_text(text: str) -> str:
@@ -1612,6 +1613,25 @@ def _ebook_vocabulary_note() -> str:
         return ""      # the brief is still usable; the gate still holds
 
 
+def _card_craft_note() -> str:
+    """What a card is FOR, said to the writer before it is told what a card may contain.
+
+    The full rules have one home, the pp-motion-graphics skill; these are the five that EP65's
+    first cards broke (Jodie, 24 Dec 2026), so they are said here as well as pointed at."""
+    return (
+        "WHAT A MOTION CARD IS FOR. READ FIRST, and follow over anything older that says "
+        "every number gets a card:\n"
+        f"  - {REPO_DIR / '.claude/skills/pp-motion-graphics/SKILL.md'} — the motion-graphics "
+        "rules\n"
+        f"  - {REPO_DIR / '.claude/skills/pp-episode-script/SKILL.md'} — section 4G\n"
+        "Then: (1) a card ONLY where a picture adds something the words cannot — could a "
+        "viewer get the point with the sound off? If not, no card; a beat may carry none. "
+        "(2) ONE RELATIONSHIP per card, drawn. (3) The headline is the TAKEAWAY in our own "
+        "words, not a topic and not a phrase from the article. (4) ONE large orange payoff. "
+        "(5) NEVER a chopped-up sentence: no card carries words the presenter is saying. "
+        "Reach for a block marked PICTURE first. Every figure and qualifier still traces.\n\n")
+
+
 def _card_vocabulary_note() -> str:
     """The card vocabulary, ASKED OF author_cards, WHICH ENFORCES IT.
 
@@ -1663,7 +1683,14 @@ def _card_vocabulary_note() -> str:
                     lst += f", {k} must be one of {vals}"
                 for k in spec.get("numeric", []):
                     lst += f", {k} must be a bare number"
-            lines.append(f"    {b}: required [{req}]  optional [{opt}]{lst}")
+                for k in spec.get("numeric_or_null", []):
+                    lst += f", {k} must be a bare number, or null for an open end"
+                for k in spec.get("ordinal", []):
+                    lst += f", {k} is a finishing position its traced sentence must SAY"
+                if spec.get("cells"):
+                    lst += f", and a list inside each item: {json.dumps(spec['cells'])}"
+            pic = f"  PICTURE — {s['note']}" if s.get("look") else ""
+            lines.append(f"    {b}: required [{req}]  optional [{opt}]{lst}{pic}")
         return "\n".join(lines) + "\n\n"
     except Exception:                                  # noqa: BLE001
         return ""      # the brief is still usable; the gates still hold
@@ -3444,6 +3471,9 @@ class RealProvider:
                 "would ship into the video and the matching e-book figure. Each "
                 "problem below names the elements and the overlap.\n"
                 f"{str(e)[-900:]}")
+        # 3b. …and somebody has LOOKED at each one, sound off (EP66 on). Before the clips,
+        #     so a card that fails is changed before it costs a render.
+        self.assert_stills_reviewed(ep, d, make=True)
         # 4. render every page to a clip — and every card is judged AS IT IS CAPTURED
         #    (card_guard.py, Jodie 23 Dec 2026 after EP64): its words really drawn in
         #    their own fonts, nothing spilling out of its panel. A card that fails is
@@ -3469,6 +3499,24 @@ class RealProvider:
         #    inside this method returns nothing, so the engine never got the chance
         #    to record where the picture lives.
         return clips
+
+    def assert_stills_reviewed(self, ep, d: Path, make: bool = False) -> None:
+        """The final render waits for a sound-off verdict on every card (engine/stills_review)."""
+        def owed():
+            return stills_review.owed(d, self.epjson(ep), ep.get("ep_number"), ep.get("status"))
+        left = owed()
+        if not left:
+            return
+        if make:
+            with heavy_turn(ep, "card stills"):
+                self.run([sys.executable, REPO_DIR / "engine/stills_review.py", "make", d],
+                         cwd=d, timeout=600)
+        print("    stills review owed: " + "; ".join(left))
+        raise EngineFlag(
+            f"{len(left)} of this episode's cards still need a look with the sound off "
+            "before the film is made. Ask Claude Code to do the stills review for this "
+            "episode, then clear this flag.\n"
+            "Retrying will not change this until each card has its verdict.", blockers=left)
 
     def title_placement_review_for(self, ep, url=None):
         """Raise the placement review for this episode, if it has a title card."""
@@ -3997,6 +4045,9 @@ class RealProvider:
 
     def assemble_passA(self, ep) -> str:
         d = self.dir(ep)
+        # Asked again here, at the final render itself: a card re-made since the look is owed
+        # a new one.
+        self.assert_stills_reviewed(ep, d)
         graph = self._emit_graph(ep, "A")
         # input order: [0]=presenter, [1..N]=broll (broll[] order), [N+1]=logo chip
         cmd = ["ffmpeg", "-y", "-i", d / "renders/presenter-master.mp4"]
@@ -4556,6 +4607,7 @@ class RealProvider:
             "paragraphs, in order, and every card cue must be a literal substring "
             "of it.\n\n"
             f"WRITE the settings to docs/episode.json\n\n"
+            + _card_craft_note()
             + _card_vocabulary_note()
             + broll_prompt_rules.commission_brief() +
             "TRACE OR IT DOES NOT SHIP. Any value carrying a figure needs a "

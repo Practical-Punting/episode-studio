@@ -1,0 +1,67 @@
+<!--@schema
+{
+  "precedent": [
+    "EP65 redo"
+  ],
+  "look": "picture",
+  "note": "Eight finishing spots cut by one line. The cut is a finishing position, so it must be said in its traced sentence.",
+  "required": [
+    "good",
+    "bad"
+  ],
+  "optional": [
+    "src"
+  ],
+  "lists": {
+    "cut": {
+      "min": 1,
+      "max": 1,
+      "fields": [
+        "after"
+      ],
+      "enum": {
+        "after": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7"
+        ]
+      },
+      "ordinal": [
+        "after"
+      ]
+    }
+  }
+}
+-->
+<!--@css-->
+.spots{--fill:var(--bar);position:relative;display:flex;height:100%;background-color:var(--track);background-image:linear-gradient(var(--fill),var(--fill));background-repeat:no-repeat;background-size:calc(var(--lit)*12.5%) 100%;}
+.sp{position:relative;flex:1;display:flex;align-items:center;justify-content:center;border-right:10px solid var(--card);}
+.sp:last-child,.sp:nth-child(8){border-right:0;}
+
+.dv{display:flex;flex-direction:column;}
+.dv .spots{--fill:var(--hot);height:290px;margin-top:40px;}
+.dv .sp{font-size:150px;}
+.cutl{position:absolute;top:-40px;left:calc(var(--lit)*12.5% - 12px);width:14px;height:640px;background:var(--hot);border-radius:7px;transform-origin:center top;}
+.two{display:flex;margin-top:44px;}
+.two .num{width:50%;box-sizing:border-box;font-size:104px;line-height:1.12;text-transform:uppercase;white-space:normal;}
+.two .num + .num{padding-left:44px;color:var(--soft);}
+<!--@print-->
+
+<!--@markup-->
+  <div class="pic dv">
+<!--@each cut-->
+    <div class="spots" id="band" style="--lit:{{ITEM.after}}"><div class="sp num">1</div><div class="sp num">2</div><div class="sp num">3</div><div class="sp num">4</div><div class="sp num">5</div><div class="sp num">6</div><div class="sp num">7</div><div class="sp num">8</div><div class="cutl" id="cutl" style="--lit:{{ITEM.after}}"></div></div>
+<!--@endeach-->
+    <div class="two"><div class="num" id="good">{{good}}</div><div class="num" id="bad">{{bad}}</div></div>
+  </div>
+  <div class="src" id="src">{{src}}</div>
+<!--@anim-->
+ {"sel":"#cutl","kf":[{"clipPath": "inset(0 0 100% 0)"}, {"clipPath": "inset(0 0 0% 0)"}],"opts":{"duration":500,"delay":760,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#band","kf":[{"backgroundSize": "0% 100%"}, {"backgroundSize": "calc(var(--lit)*12.5%) 100%"}],"opts":{"duration":600,"delay":1100,"easing":"cubic-bezier(0.05,0.7,0.1,1)"}},
+ {"sel":"#good","kf":[{"opacity": 0, "transform": "translateY(24px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":1500,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#bad","kf":[{"opacity": 0, "transform": "translateY(24px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":1900,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#src","kf":[{"opacity": 0}, {"opacity": 1}],"opts":{"duration":260,"delay":2150,"easing":"cubic-bezier(0.2,0,0,1)"}}

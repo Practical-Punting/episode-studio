@@ -1,0 +1,83 @@
+<!--@schema
+{
+  "precedent": [
+    "EP65 redo"
+  ],
+  "look": "picture",
+  "note": "Full-width 0-100% tracks with halfway marked. Fill width IS the traced per cent.",
+  "required": [],
+  "optional": [
+    "src"
+  ],
+  "lists": {
+    "rows": {
+      "min": 1,
+      "max": 2,
+      "fields": [
+        "label",
+        "value",
+        "edge",
+        "qual",
+        "show",
+        "tone"
+      ],
+      "enum": {
+        "tone": [
+          "hi",
+          ""
+        ],
+        "edge": [
+          "over",
+          "under",
+          ""
+        ]
+      },
+      "numeric": [
+        "value"
+      ]
+    }
+  },
+  "anim": {
+    "rows": {
+      "base": 640,
+      "step": 700,
+      "base2": 1200,
+      "step2": 700
+    }
+  }
+}
+-->
+<!--@css-->
+.trow{position:relative;height:300px;}
+.trow .head{display:flex;justify-content:space-between;align-items:flex-end;height:150px;padding-bottom:14px;box-sizing:border-box;}
+.trow .lb{font-size:74px;text-transform:uppercase;}
+.trow .pay{display:flex;align-items:baseline;gap:22px;}
+.trow .q{font-size:58px;font-weight:700;}
+.trow .v{font-size:92px;}
+.trow.hi .v{font-size:150px;}
+.trow.hi .pay{color:var(--hot);}
+.tk{position:relative;height:112px;background:var(--track);border-radius:12px;overflow:hidden;}
+.fl{height:100%;width:calc(var(--n)*1%);background:var(--bar);transform-origin:left center;}
+.trow.hi .fl{background:var(--hot);}
+.fl.over{width:calc(var(--n)*1% + 26px);}
+.fl.under{width:calc(var(--n)*1% - 26px);}
+.half{position:absolute;left:848px;top:140px;width:0;height:132px;border-left:5px dashed var(--ink);}
+.ends{display:grid;grid-template-columns:1fr 1fr 1fr;font-size:42px;font-weight:700;color:var(--soft);margin-top:-22px;}
+.ends span:nth-child(2){text-align:center;}
+.ends span:nth-child(3){text-align:right;}
+<!--@print-->
+
+<!--@markup-->
+  <div class="pic">
+<!--@each rows-->
+    <div class="trow {{ITEM.tone}}" id="r{{I}}"><div class="head"><div class="num lb">{{ITEM.label}}</div><div class="pay" id="p{{I}}"><span class="q">{{ITEM.qual}}</span><span class="num v">{{ITEM.show}}</span></div></div><div class="tk"><div class="fl {{ITEM.edge}}" id="f{{I}}" style="--n:{{ITEM.value}}"></div></div><div class="half"></div></div>
+<!--@endeach-->
+    <div class="ends"><span>0%</span><span>halfway</span><span>100%</span></div>
+  </div>
+  <div class="src" id="src">{{src}}</div>
+<!--@anim-->
+<!--@each rows-->
+ {"sel":"#f{{I}}","kf":[{"clipPath": "inset(0 100% 0 0)"}, {"clipPath": "inset(0 0% 0 0)"}],"opts":{"duration":700,"delay":{{DELAY}},"easing":"cubic-bezier(0.05,0.7,0.1,1)"}},
+ {"sel":"#p{{I}}","kf":[{"opacity": 0, "transform": "scale(1.18)"}, {"opacity": 1, "transform": "scale(1)"}],"opts":{"duration":340,"delay":{{DELAY2}},"easing":"cubic-bezier(0.2,0,0,1)"}},
+<!--@endeach-->
+ {"sel":"#src","kf":[{"opacity": 0}, {"opacity": 1}],"opts":{"duration":260,"delay":2100,"easing":"cubic-bezier(0.2,0,0,1)"}}

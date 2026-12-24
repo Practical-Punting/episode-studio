@@ -1,0 +1,69 @@
+<!--@schema
+{
+  "precedent": [
+    "EP65 redo"
+  ],
+  "look": "picture",
+  "note": "Money as $10 tiles. The number of tiles is the traced amount divided by ten, by the program; an amount that is not whole tens halts rather than being rounded.",
+  "required": [],
+  "optional": [
+    "src"
+  ],
+  "lists": {
+    "rows": {
+      "min": 1,
+      "max": 2,
+      "fields": [
+        "label",
+        "amount",
+        "show",
+        "tone"
+      ],
+      "enum": {
+        "tone": [
+          "hi",
+          ""
+        ]
+      },
+      "numeric": [
+        "amount"
+      ],
+      "times": {
+        "field": "amount",
+        "per": 10
+      }
+    }
+  },
+  "anim": {
+    "rows": {
+      "base": 640,
+      "step": 760,
+      "base2": 1240,
+      "step2": 760
+    }
+  }
+}
+-->
+<!--@css-->
+.cr{display:grid;grid-template-columns:1190px 1fr;grid-template-rows:auto 1fr;column-gap:50px;margin-bottom:40px;}
+.cr .lb{font-size:78px;text-transform:uppercase;grid-column:1;margin-bottom:18px;}
+.cr .ch{grid-column:1;display:flex;flex-wrap:wrap;gap:12px;align-content:flex-start;}
+.cr .ch i{width:97px;height:97px;border-radius:12px;background:var(--bar);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:48px;}
+.cr .v{grid-column:2;grid-row:1 / 3;align-self:center;font-size:200px;}
+.cr.hi .ch i{background:var(--hot);}
+.cr.hi .v{color:var(--hot);font-size:270px;}
+<!--@print-->
+
+<!--@markup-->
+  <div class="pic">
+<!--@each rows-->
+    <div class="cr {{ITEM.tone}}"><div class="num lb">{{ITEM.label}}</div><div class="ch" id="h{{I}}"><!--@times--><i class="num">$10</i><!--@endtimes--></div><div class="num v" id="v{{I}}">{{ITEM.show}}</div></div>
+<!--@endeach-->
+  </div>
+  <div class="src" id="src">{{src}}</div>
+<!--@anim-->
+<!--@each rows-->
+ {"sel":"#h{{I}}","kf":[{"clipPath": "inset(0 100% 0 0)"}, {"clipPath": "inset(0 0% 0 0)"}],"opts":{"duration":700,"delay":{{DELAY}},"easing":"cubic-bezier(0.05,0.7,0.1,1)"}},
+ {"sel":"#v{{I}}","kf":[{"opacity": 0, "transform": "scale(1.18)"}, {"opacity": 1, "transform": "scale(1)"}],"opts":{"duration":340,"delay":{{DELAY2}},"easing":"cubic-bezier(0.2,0,0,1)"}},
+<!--@endeach-->
+ {"sel":"#src","kf":[{"opacity": 0}, {"opacity": 1}],"opts":{"duration":260,"delay":2150,"easing":"cubic-bezier(0.2,0,0,1)"}}

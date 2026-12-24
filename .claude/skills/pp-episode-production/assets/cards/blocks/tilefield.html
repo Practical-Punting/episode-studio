@@ -1,0 +1,70 @@
+<!--@schema
+{
+  "precedent": [
+    "EP65 redo"
+  ],
+  "look": "picture",
+  "note": "One tile per combination, counted out by the program from the traced number, every tile the same size, exactly ONE orange in each group.",
+  "required": [],
+  "optional": [
+    "src"
+  ],
+  "lists": {
+    "groups": {
+      "min": 2,
+      "max": 4,
+      "fields": [
+        "name",
+        "count",
+        "show",
+        "tone"
+      ],
+      "enum": {
+        "tone": [
+          "hi",
+          ""
+        ]
+      },
+      "numeric": [
+        "count"
+      ],
+      "times": {
+        "field": "count",
+        "per": 1
+      }
+    }
+  },
+  "anim": {
+    "groups": {
+      "base": 640,
+      "step": 320,
+      "base2": 900,
+      "step2": 320
+    }
+  }
+}
+-->
+<!--@css-->
+.tf{display:flex;gap:44px;align-items:flex-end;}
+.gp{width:392px;}
+.gp .tl{display:flex;flex-wrap:wrap-reverse;gap:5px;}
+.gp .tl i{width:23px;height:23px;background:var(--bar);border-radius:3px;}
+.gp .tl i:nth-child(18){background:var(--hot);transform:scale(1.7);border-radius:2px;box-shadow:0 0 0 3px var(--card);}
+.gp .v{font-size:88px;margin-top:22px;height:120px;line-height:120px;}
+.gp.hi .v{font-size:116px;color:var(--hot);}
+.gp .n{font-size:50px;font-weight:700;color:var(--soft);margin-top:8px;white-space:nowrap;}
+<!--@print-->
+
+<!--@markup-->
+  <div class="pic tf">
+<!--@each groups-->
+    <div class="gp {{ITEM.tone}}"><div class="tl" id="g{{I}}"><!--@times--><i></i><!--@endtimes--></div><div class="num v" id="v{{I}}">{{ITEM.show}}</div><div class="n">{{ITEM.name}}</div></div>
+<!--@endeach-->
+  </div>
+  <div class="src" id="src">{{src}}</div>
+<!--@anim-->
+<!--@each groups-->
+ {"sel":"#g{{I}}","kf":[{"clipPath": "inset(100% -10px -10px -10px)"}, {"clipPath": "inset(-10px -10px -10px -10px)"}],"opts":{"duration":600,"delay":{{DELAY}},"easing":"cubic-bezier(0.05,0.7,0.1,1)"}},
+ {"sel":"#v{{I}}","kf":[{"opacity": 0, "transform": "scale(1.18)"}, {"opacity": 1, "transform": "scale(1)"}],"opts":{"duration":340,"delay":{{DELAY2}},"easing":"cubic-bezier(0.2,0,0,1)"}},
+<!--@endeach-->
+ {"sel":"#src","kf":[{"opacity": 0}, {"opacity": 1}],"opts":{"duration":260,"delay":2150,"easing":"cubic-bezier(0.2,0,0,1)"}}

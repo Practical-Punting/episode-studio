@@ -1,0 +1,81 @@
+<!--@schema
+{
+  "precedent": [
+    "EP65 redo"
+  ],
+  "look": "picture",
+  "note": "Finishing positions drawn as a line, 1st at the top, one point per traced form figure.",
+  "required": [
+    "payoff",
+    "say"
+  ],
+  "optional": [
+    "src"
+  ],
+  "lists": {
+    "lines": {
+      "min": 2,
+      "max": 2,
+      "fields": [
+        "figs",
+        "name",
+        "tone"
+      ],
+      "enum": {
+        "tone": [
+          "hi",
+          ""
+        ]
+      },
+      "cells": {
+        "field": "figs"
+      },
+      "plot": {
+        "field": "figs",
+        "x0": 50,
+        "dx": 150,
+        "y0": 50,
+        "dy": 100
+      }
+    }
+  },
+  "anim": {
+    "lines": {
+      "base": 1100,
+      "step": -540
+    }
+  }
+}
+-->
+<!--@css-->
+.fc{position:absolute;top:0;width:560px;height:630px;}
+.fc:nth-of-type(1){left:70px;}
+.fc:nth-of-type(2){left:690px;}
+.fc svg{position:absolute;left:0;top:0;width:560px;height:510px;overflow:visible;}
+.fc polyline{fill:none;stroke:var(--bar);stroke-width:16;stroke-linejoin:round;stroke-dasharray:1;}
+.fc.hi polyline{stroke:var(--hot);}
+.pt{position:absolute;left:calc((var(--j) - 1)*150px);top:calc((var(--v) - 1)*100px);width:100px;height:100px;background:radial-gradient(circle closest-side,var(--pc,var(--bar)) calc(100% - 1px),transparent);display:flex;align-items:center;justify-content:center;font-size:62px;}
+.fc.hi .pt{--pc:var(--hot);}
+.fc .nm{position:absolute;left:0;top:530px;font-size:78px;text-transform:uppercase;}
+.ax{position:absolute;left:-14px;font-size:42px;font-weight:700;color:var(--soft);}
+.big{position:absolute;left:1290px;top:60px;width:410px;text-align:center;}
+.big .v{font-size:330px;}
+.big .s{font-size:78px;line-height:1.12;white-space:normal;text-transform:uppercase;}
+<!--@print-->
+
+<!--@markup-->
+  <div class="pic">
+<!--@each lines-->
+    <div class="fc {{ITEM.tone}}" id="ln{{I}}"><svg viewBox="0 0 560 510"><polyline id="pl{{I}}" pathLength="1" points="{{POINTS}}"></polyline></svg><!--@each ITEM.figs--><div class="pt num" style="--j:{{J}};--v:{{CELL}}">{{CELL}}</div><!--@endeach--><div class="num nm">{{ITEM.name}}</div></div>
+<!--@endeach-->
+    <div class="big"><div class="num v hot" id="pay">{{payoff}}</div><div class="num s" id="say">{{say}}</div></div>
+  </div>
+  <div class="src" id="src">{{src}}</div>
+<!--@anim-->
+<!--@each lines-->
+ {"sel":"#ln{{I}}","kf":[{"opacity": 0}, {"opacity": 1}],"opts":{"duration":260,"delay":{{DELAY}},"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#pl{{I}}","kf":[{"strokeDashoffset": 1}, {"strokeDashoffset": 0}],"opts":{"duration":600,"delay":{{DELAY}},"easing":"cubic-bezier(0.2,0,0,1)"}},
+<!--@endeach-->
+ {"sel":"#pay","kf":[{"opacity": 0, "transform": "scale(1.18)"}, {"opacity": 1, "transform": "scale(1)"}],"opts":{"duration":340,"delay":2140,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#say","kf":[{"opacity": 0}, {"opacity": 1}],"opts":{"duration":260,"delay":2200,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#src","kf":[{"opacity": 0}, {"opacity": 1}],"opts":{"duration":260,"delay":2220,"easing":"cubic-bezier(0.2,0,0,1)"}}

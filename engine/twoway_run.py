@@ -67,6 +67,7 @@ LOCAL_LOGS = pathlib.Path(os.environ.get("LOCALAPPDATA", str(pathlib.Path.home()
 PY = [sys.executable, "-X", "utf8"]
 SUBFOLDERS = ("broll", "docs", "ebook", "output", "overlay", "renders", "thumbnail")
 
+import stills_review        # noqa: E402
 import twoway_pairs as tp   # noqa: E402
 import twoway_words as tw   # noqa: E402
 # WHO WROTE IT AND WHO READS IT live in engine/twoway_pairs.json, never here (Jodie, 23 Dec
@@ -1081,7 +1082,23 @@ def cut_needed(ep: Ep) -> bool:
         c.get("status") == "OPEN" for c in v.get("changes", []))
 
 
+def stills_owed(ep: Ep) -> list[str]:
+    """Cards nobody has looked at, sound off, as they are now (EP66 on; never a published one)."""
+    return stills_review.owed(ep.p("."), ep.epj(), ep.n, (ep.row or {}).get("status"))
+
+
+def do_stills(ep: Ep):
+    _run(ep, "card-stills", PY + [HERE / "stills_review.py", "make", ep.p(".")])
+    raise Stop("session", "", f"Look at every still in {ep.p(stills_review.STILLS)}, full size. "
+               f"{stills_review.TEST} Fix any that fail, then record each: python "
+               f"engine/stills_review.py record {ep.n} C1 pass \"what it says without the "
+               "presenter\". Still owed:\n  " + "\n  ".join(stills_owed(ep))
+               + "\nThen run me again.")
+
+
 def do_cut(ep: Ep):
+    if stills_owed(ep):          # the final render itself, however it was reached
+        do_stills(ep)
     k = ep.latest_cut() + 1
     _run(ep, f"render-cut{k}", PY + ["-u", HERE / "twoway_render.py", ep.n, "--pp", ep.pp, "--out",
                                      ep.p(f"output/{ep.tag}-cut{k}.mp4")], lock=f"cut {k}")
@@ -1205,7 +1222,10 @@ STEPS = [
               "of horses RACING — Jodie 14 Nov 2026; plain saddlecloths, four at most — "
               "broll_prompt_rules.commission_brief()), turn_signals, packaging, cover, title_card, ebook — "
               "following PP-EP56's episode.json and its output/qc/ep56-stage2/commission_ep56.py. "
-              "A list too long for a card shows what fits; the e-book carries all. Then run me again.")),
+              "A list too long for a card shows what fits; the e-book carries all. A card ONLY where a "
+              "picture adds something: one relationship, a takeaway headline, one large orange payoff, "
+              "never a chopped-up sentence — pp-motion-graphics and pp-episode-script §4G, over PP-EP56 "
+              "where they differ. Then run me again.")),
     (2, "plan", "code", step_plan_ok, do_plan),
     # ── STAGE 3 — HIGGSFIELD (inside 110), while the renders cook ──────────────
     (3, "broll_generate", "session", _exists("output/review/broll-candidates.json"),
@@ -1244,6 +1264,7 @@ STEPS = [
               "PP-EP56 has them. Load the pp-motion-graphics skill first. Then run me again.")),
     (4, "card_timing", "code", timing_done, do_card_timing),
     (4, "graphics", "code", graphics_done, do_graphics),
+    (4, "stills_review", "session", lambda ep: not stills_owed(ep), do_stills),
     (4, "chips", "code", _each("overlay/export/twoway-chips-{c}.png"), do_chips),
     (4, "cut", "code", lambda ep: not cut_needed(ep), do_cut),
     (4, "srt", "code", lambda ep: _cut_file(ep, ext="srt").is_file(), do_srt),

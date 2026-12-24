@@ -1,0 +1,84 @@
+<!--@schema
+{
+  "precedent": [
+    "EP65 redo"
+  ],
+  "look": "picture",
+  "note": "A number line, 0 to 40, with zones at their TRUE positions. from/to are the article's own numbers; null is an open end. A stretch the article says nothing about stays bare.",
+  "required": [],
+  "optional": [
+    "src"
+  ],
+  "lists": {
+    "zones": {
+      "min": 1,
+      "max": 4,
+      "fields": [
+        "from",
+        "to",
+        "end",
+        "row",
+        "show",
+        "say",
+        "tone"
+      ],
+      "enum": {
+        "end": [
+          "open",
+          ""
+        ],
+        "row": [
+          "up",
+          "down"
+        ],
+        "tone": [
+          "hi",
+          ""
+        ]
+      },
+      "numeric_or_null": [
+        "from",
+        "to"
+      ]
+    }
+  },
+  "anim": {
+    "zones": {
+      "base": 640,
+      "step": 320,
+      "base2": 800,
+      "step2": 320
+    }
+  }
+}
+-->
+<!--@css-->
+.line{position:absolute;left:0;top:246px;width:1700px;height:130px;background:var(--track);border-radius:12px;}
+.z{position:absolute;left:calc(var(--a)*42.5px);width:calc((var(--b) - var(--a))*42.5px);transform-origin:left center;background:var(--bar);}
+.z.open{--b:40 !important;}
+.z.down{top:246px;height:130px;}
+.z.up{top:196px;height:38px;background:var(--ink);}
+.z.hi{background:var(--hot);}
+.zt{position:absolute;left:calc(var(--a)*42.5px);width:460px;}
+.zt.up{top:0;width:1200px;}
+.zt.down{top:394px;}
+.zt .num{font-size:88px;text-transform:uppercase;}
+.zt.hi .num{font-size:136px;color:var(--hot);}
+.zt.hi{width:640px;}
+.zt .say{font-size:52px;font-weight:700;line-height:1.12;margin-top:10px;}
+<!--@print-->
+
+<!--@markup-->
+  <div class="pic"><div class="line"></div>
+<!--@each zones-->
+    <div class="z {{ITEM.row}} {{ITEM.end}} {{ITEM.tone}}" id="z{{I}}" style="--a:0{{ITEM.from}};--b:0{{ITEM.to}}"></div>
+    <div class="zt {{ITEM.row}} {{ITEM.tone}}" id="zt{{I}}" style="--a:0{{ITEM.from}}"><div class="num">{{ITEM.show}}</div><div class="say">{{ITEM.say}}</div></div>
+<!--@endeach-->
+  </div>
+  <div class="src" id="src">{{src}}</div>
+<!--@anim-->
+<!--@each zones-->
+ {"sel":"#z{{I}}","kf":[{"clipPath": "inset(0 100% 0 0)"}, {"clipPath": "inset(0 0% 0 0)"}],"opts":{"duration":600,"delay":{{DELAY}},"easing":"cubic-bezier(0.05,0.7,0.1,1)"}},
+ {"sel":"#zt{{I}}","kf":[{"opacity": 0, "transform": "translateY(24px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":{{DELAY2}},"easing":"cubic-bezier(0.2,0,0,1)"}},
+<!--@endeach-->
+ {"sel":"#src","kf":[{"opacity": 0}, {"opacity": 1}],"opts":{"duration":260,"delay":2150,"easing":"cubic-bezier(0.2,0,0,1)"}}

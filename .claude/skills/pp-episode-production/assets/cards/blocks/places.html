@@ -1,0 +1,89 @@
+<!--@schema
+{
+  "precedent": [
+    "EP65 redo"
+  ],
+  "look": "picture",
+  "note": "Eight finishing spots; the lit stretch is where the runner finished last start. One row is drawn large, up to three are stacked so the stretch can be SEEN to widen. `lit` is a finishing position, so it must be SAID in the traced sentence (author_cards `ordinal`).",
+  "required": [],
+  "optional": [
+    "src"
+  ],
+  "lists": {
+    "rows": {
+      "min": 1,
+      "max": 3,
+      "fields": [
+        "who",
+        "lit",
+        "qual",
+        "show",
+        "tone"
+      ],
+      "enum": {
+        "tone": [
+          "hi",
+          ""
+        ],
+        "lit": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8"
+        ]
+      },
+      "ordinal": [
+        "lit"
+      ]
+    }
+  },
+  "anim": {
+    "rows": {
+      "base": 640,
+      "step": 320,
+      "base2": 940,
+      "step2": 320
+    }
+  }
+}
+-->
+<!--@css-->
+.spots{--fill:var(--bar);position:relative;display:flex;height:100%;background-color:var(--track);background-image:linear-gradient(var(--fill),var(--fill));background-repeat:no-repeat;background-size:calc(var(--lit)*12.5%) 100%;}
+.sp{position:relative;flex:1;display:flex;align-items:center;justify-content:center;border-right:10px solid var(--card);}
+.sp:last-child,.sp:nth-child(8){border-right:0;}
+
+.prow{display:grid;grid-template-columns:240px 1000px 1fr;column-gap:30px;align-items:center;height:180px;margin-bottom:36px;}
+.prow .who{font-size:70px;text-transform:uppercase;}
+.prow .sp{font-size:76px;}
+.prow .pay{display:flex;align-items:baseline;gap:16px;}
+.prow .q{font-size:52px;font-weight:700;}
+.prow .q:empty{display:none;}
+.prow .v{font-size:104px;}
+.prow.hi .spots{--fill:var(--hot);}
+.prow.hi .pay{color:var(--hot);}
+.prow.hi .v{font-size:122px;}
+.prow:only-child{grid-template-columns:auto 1fr;grid-template-rows:250px 1fr;height:630px;margin:0;column-gap:60px;row-gap:30px;}
+.prow:only-child .spots{grid-column:1 / 3;grid-row:1;}
+.prow:only-child .sp{font-size:130px;}
+.prow:only-child .pay{grid-column:1;grid-row:2;}
+.prow:only-child .v{font-size:320px;}
+.prow:only-child .who{grid-column:2;grid-row:2;font-size:120px;}
+<!--@print-->
+
+<!--@markup-->
+  <div class="pic">
+<!--@each rows-->
+    <div class="prow {{ITEM.tone}}" id="r{{I}}"><div class="num who">{{ITEM.who}}</div><div class="spots" id="b{{I}}" style="--lit:{{ITEM.lit}}"><div class="sp num">1</div><div class="sp num">2</div><div class="sp num">3</div><div class="sp num">4</div><div class="sp num">5</div><div class="sp num">6</div><div class="sp num">7</div><div class="sp num">8</div></div><div class="pay" id="p{{I}}"><span class="q">{{ITEM.qual}}</span><span class="num v">{{ITEM.show}}</span></div></div>
+<!--@endeach-->
+  </div>
+  <div class="src" id="src">{{src}}</div>
+<!--@anim-->
+<!--@each rows-->
+ {"sel":"#b{{I}}","kf":[{"backgroundSize": "0% 100%"}, {"backgroundSize": "calc(var(--lit)*12.5%) 100%"}],"opts":{"duration":600,"delay":{{DELAY}},"easing":"cubic-bezier(0.05,0.7,0.1,1)"}},
+ {"sel":"#p{{I}}","kf":[{"opacity": 0, "transform": "scale(1.18)"}, {"opacity": 1, "transform": "scale(1)"}],"opts":{"duration":340,"delay":{{DELAY2}},"easing":"cubic-bezier(0.2,0,0,1)"}},
+<!--@endeach-->
+ {"sel":"#src","kf":[{"opacity": 0}, {"opacity": 1}],"opts":{"duration":260,"delay":2100,"easing":"cubic-bezier(0.2,0,0,1)"}}

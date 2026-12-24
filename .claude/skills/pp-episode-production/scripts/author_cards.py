@@ -108,6 +108,11 @@ def load_block(block):
         if need not in s:
             raise Halt(f"block {block!r} template is missing its @{need} section")
     s["schema"] = json.loads(s["schema"])
+    look = s["schema"].get("look")
+    if look:      # a look shared by several blocks has ONE home, assets/cards/look-<name>.css
+        base = os.path.join(CARDS_DIR, "look-" + look)
+        s["css"] = open(base + ".css", encoding="utf-8").read() + s.get("css", "")
+        s["print"] = open(base + "-print.css", encoding="utf-8").read() + s.get("print", "")
     return s
 
 
@@ -157,6 +162,33 @@ NUMBER_WORD_RE = re.compile(r"\b(" + "|".join(NUMBER_WORDS) + r")\b", re.I)
 def shows_a_figure(s):
     """Does this string put a quantity in front of a viewer — in digits OR in words?"""
     return bool(re.search(r"\d", s) or NUMBER_WORD_RE.search(s))
+
+
+CARDINALS = ("zero one two three four five six seven eight nine ten eleven twelve thirteen "
+             "fourteen fifteen sixteen seventeen eighteen nineteen twenty").split()
+ORDINALS = ("zeroth first second third fourth fifth sixth seventh eighth ninth tenth eleventh "
+            "twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth "
+            "nineteenth twentieth").split()
+FIGURE = re.compile(r"(\d+(?:\.\d+)?)(st|nd|rd|th|x)?(?![a-z])", re.I)
+
+
+def unsaid_figures(val, sentence):
+    """The figures in `val` that `sentence` does not say, in digits or in the SAME KIND of word.
+
+    The article prints "eight points for a blank" and "double the chance"; a card draws 8 and
+    2x. A cardinal answers only a cardinal, an ordinal only an ordinal, and "2x" only
+    "double"/"twice" — so a placing still cannot be read out of a count (EP11 C7)."""
+    words = set(re.findall(r"[a-z]+", sentence.lower()))
+    out = [d for d in digit_runs(val) if d not in sentence]
+    for num, suf in FIGURE.findall(val):
+        if num not in out or not num.isdigit() or int(num) > 20:
+            continue
+        n, suf = int(num), suf.lower()
+        ok = ({"double", "twice"} & words if suf == "x" and n == 2 else
+              suf != "x" and (ORDINALS if suf else CARDINALS)[n] in words)
+        if ok:
+            out.remove(num)
+    return out
 
 
 # ---------------------------------------------------------------- validation
@@ -232,6 +264,10 @@ def validate(card, blk):
                     if not re.match(r"^\d+(\.\d+)?$", str(it.get(k, ""))):
                         raise Halt(f"card {cid}: {name}[{i}].{k} = {it.get(k)!r} must be a bare "
                                    f"number — it sets a bar length, not a caption.")
+                for k in spec.get("numeric_or_null", []):
+                    if it.get(k) is not None and not re.match(r"^\d+(\.\d+)?$", str(it[k])):
+                        raise Halt(f"card {cid}: {name}[{i}].{k} = {it.get(k)!r} must be a bare "
+                                   f"number, or null for an open end — it sets a position.")
                 # A field that is ITSELF A LIST — the cells of a row.
                 cs = spec.get("cells")
                 if cs:
@@ -323,7 +359,11 @@ JOB_BLOCKS = {
     # the question as well as the answer. `trackpair` relates two plan views to ONE
     # shared value, which is the whole of what it says.
     "relate": {"compare", "steps", "bars", "ratio", "slate", "checklist", "matrix",
-               "ladder", "ruler", "gap", "trackpair"},
+               "ladder", "ruler", "gap", "trackpair",
+               # the PICTURE blocks (EP65 redo, 24 Dec 2026): length, position, count or
+               # slope IS the relationship on every one of them.
+               "columns", "tracks", "places", "divide", "scale", "pour", "formlines",
+               "gauge", "stakes", "swapslots", "tilefield", "coins"},
     "orient": {"steps", "slate"},
     # `locate` is the rail modifier — it rides on any block, so it constrains none.
     "locate": None,
@@ -451,10 +491,23 @@ def check_trace(card, article_norm):
     # cover for a token that actually reaches the screen.
     enum_fields = {f for spec in (blk_schema_of(card) or {}).get("lists", {}).values()
                    for f in (spec.get("enum") or {})}
+    # A finishing spot picks a style (how far the lit stretch runs) AND states a fact, so the
+    # enum exemption must not cover it: its own traced sentence has to say that number.
+    said_enums = {(n, f) for n, spec in (blk_schema_of(card) or {}).get("lists", {}).items()
+                  for f in (spec.get("ordinal") or [])}
     for key, val in list(walk_values(card["content"])) + extra:
         if not isinstance(val, str) or not re.search(r"\d", val):
             continue
         base = key.split("[")[0]
+        if (base, key.split(".")[-1]) in said_enums:
+            sn = norm(trace.get(key, trace.get(base)) or "")
+            words = set(re.findall(r"[a-z]+", sn.lower()))
+            if sn not in article_norm or not (
+                    {CARDINALS[int(val)], ORDINALS[int(val)]} & words
+                    or val in digit_runs(sn)):
+                problems.append(f"{cid}.{key} = {val!r} draws a position and its traced sentence "
+                                f"({sn!r}) does not say it. Quote the sentence that does.")
+            continue
         if base in lifted_lists or key in lifted_keys:
             continue
         if key.split(".")[-1] in enum_fields:
@@ -469,7 +522,7 @@ def check_trace(card, article_norm):
             problems.append(f"{cid}.trace[{base!r}] is not a literal substring of the source "
                             f"article: {sentence!r}")
             continue
-        missing = [d for d in digit_runs(norm(val)) if d not in sn]
+        missing = unsaid_figures(norm(val), sn)
         if missing:
             problems.append(
                 f"{cid}.{key} = {val!r} shows figure(s) {missing} that do NOT appear in its own "
@@ -759,6 +812,20 @@ def expand_each(tpl, content, blk, anim=False, anim_over=None):
                     piece = piece.replace("{{WIDTH}}", str(w))
             else:
                 piece = piece.replace("{{ITEM}}", esc(it))
+            times = spec.get("times")
+            if times and "<!--@times-->" in piece:
+                n, over = divmod(float(it[times["field"]]), times["per"])
+                if over:
+                    raise Halt(f"{name}[{i}].{times['field']} = {it[times['field']]!r} is not a "
+                               f"whole number of {times['per']}s, so it cannot be drawn as tiles.")
+                piece = re.sub(r"<!--@times-->(.*?)<!--@endtimes-->",
+                               lambda m: m.group(1) * int(n), piece, flags=re.S)
+            plot = spec.get("plot")
+            if plot:
+                pts = " ".join(f"{plot['x0'] + j * plot['dx']},"
+                               f"{plot['y0'] + (int(v) - 1) * plot['dy']}"
+                               for j, v in enumerate(it[plot["field"]]))
+                piece = piece.replace("{{POINTS}}", pts)
             piece = piece.replace("{{I}}", str(i))
             if step:
                 piece = piece.replace("{{DELAY}}", str(step["base"] + (i - 1) * step["step"]))

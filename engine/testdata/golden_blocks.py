@@ -130,3 +130,10 @@ GOLDEN = {
                 {"label": "Down in class", "points": "3"}],
                 "note": "Anything over 30 is worth a second look."}},
 }
+
+# The PICTURE blocks (EP65, 24 Dec 2026): that episode's own redone cards, traces and all, one per
+# block. Data, because engine/test_picture_blocks.py reads the same file.
+import json as _json                                                 # noqa: E402
+from pathlib import Path as _Path                                    # noqa: E402
+
+GOLDEN.update(_json.loads((_Path(__file__).parent / "picture_blocks.json").read_text(encoding="utf-8")))

@@ -216,9 +216,9 @@ The seams are the only original prose. Make them excellent:
 - **The outro** (§4F) — the standing structure, verbatim except the one wind-down line.
 
 ### Step 7 — Spec the visuals
-- **Cards** (§4G) — MORE motion graphics than we used to run. **Every historical fact, date and
-  number Gordon says gets an on-screen motion graphic.** One idea per card; payoff figure is the
-  hero; each card must also work as a clean still (= the e-book figure).
+- **Cards** (§4G) — a card only where a PICTURE adds something the words cannot. One relationship
+  per card, takeaway headline, one large orange payoff; each card must also work as a clean still
+  (= the e-book figure).
 - **B-roll** (§4H) — MORE cuts than we used to run, to cover talking-head stretches. Every clip
   matches the exact line; **mounted horses, everyone dressed**, lush turf, ~50% hats, Aus mix.
 - **Tables** (§4I) — never read aloud; distilled to one idea on a card; full set in the e-book.
@@ -488,12 +488,23 @@ After the last article line, before the end card, in order:
 Same avatar/voice/background; numbers as words. Line 1 (wind-down) and line 4 (sign-off) change
 per episode; lines 2 and 3 hold.
 
-### 4G — Motion cards (MORE of them; every fact/number gets one)
-- **Standing rule (from EP09):** every **data fact, date and number** Gordon says — anything Dave
-  might act on or want to verify — gets an on-screen motion graphic. A number inside a *story* beat
-  (EP09's "Embarrassed" tale) may ride on b-roll instead, at the writer's judgement.
-- **One idea per card; the payoff figure is the hero** (big orange numeral that slams/scales in). No
-  single takeaway → it's two cards.
+### 4G — Motion cards (only where a picture adds something)
+🔴 **REPLACED 24 Dec 2026 (Jodie, after EP65).** This section used to say every fact and number gets
+a card. That is a quota, and it produced cards that were Gordon's sentence in a box. **Read
+`.claude/skills/pp-motion-graphics/SKILL.md` before speccing a card; it is the authority.**
+- **The one test: could Dave get the point with the sound off?** If not, there is no card there.
+  A number that is only a number stays in Gordon's mouth, on b-roll, or in the e-book.
+- **One RELATIONSHIP per card, drawn** — bigger than, wider than, past the line, one in how many.
+  Two relationships → two cards, or drop one.
+- **The headline is the TAKEAWAY, in our own words** ("Low numbers turn up more"), not a topic and
+  not a phrase lifted from the article. Every figure and qualifier on the card still traces.
+- **One large orange payoff.** Everything else is white or grey.
+- **Never a chopped-up sentence.** No card carries words Gordon is saying.
+- **Reach for a picture block first** — the blocks marked `look: picture` (columns, tracks, places,
+  divide, scale, pour, formlines, gauge, stakes, swapslots, tilefield, coins). They fill the frame,
+  and their lengths, counts and positions are worked out from the traced figure.
+- **Every finished card is LOOKED AT before the final render (EP66 on).** The build stops until each
+  has a recorded sound-off verdict (`engine/stills_review.py`).
 - **Dual-code:** show the figure, speak its *meaning*; **animate** the reveal (count up, grow a bar,
   fill a track) rather than a static slide; reveal complex data step-by-step in sync with narration.
 - **Form:** a **MIX** of full-screen and Panel-Push (Gordon glides aside, graphic in the freed third;
@@ -731,7 +742,8 @@ word, e.g. *"the body says 'first-up?' where the article says 'firstup?'"*.
       "see you soon" sign-off.
 
 **Visuals**
-- [ ] Every *data* fact/date/number has a card (story numbers may ride on b-roll, by choice); cards
+- [ ] Every card passes the sound-off test (§4G): one relationship, a takeaway headline, one orange
+      payoff, no sentence of Gordon's. No card exists only because there was a number; cards
       enter on-cue and hold long enough; mix of full-screen + Panel-Push; each card works as a
       still; e-book figure picks are deliberate.
 - [ ] No talking-head stretch runs uncovered (no card, no b-roll) beyond ~40s; every clip matched

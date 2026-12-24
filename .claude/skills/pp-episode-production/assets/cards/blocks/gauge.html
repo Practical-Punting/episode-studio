@@ -1,0 +1,89 @@
+<!--@schema
+{
+  "precedent": [
+    "EP65 redo"
+  ],
+  "look": "picture",
+  "note": "A sum feeds a number line, 0 to 40; from the traced threshold up is the no-go zone.",
+  "required": [
+    "over",
+    "under"
+  ],
+  "optional": [
+    "src"
+  ],
+  "lists": {
+    "line": {
+      "min": 1,
+      "max": 1,
+      "fields": [
+        "from",
+        "show",
+        "say"
+      ],
+      "numeric": [
+        "from"
+      ]
+    },
+    "key": {
+      "min": 0,
+      "max": 4,
+      "fields": [
+        "k",
+        "v"
+      ]
+    }
+  },
+  "anim": {
+    "key": {
+      "base": 840,
+      "step": 280
+    },
+    "line": {
+      "base": 1860,
+      "step": 300
+    }
+  }
+}
+-->
+<!--@css-->
+.sum{display:flex;align-items:center;gap:34px;font-size:84px;text-transform:uppercase;height:120px;}
+.sum .b{background:var(--track);border-radius:12px;padding:16px 32px;}
+.gl{position:absolute;left:0;top:200px;width:1700px;height:130px;background:var(--bar);border-radius:12px;box-sizing:border-box;padding:28px 36px;font-size:74px;text-transform:uppercase;}
+.gz{position:absolute;left:calc(var(--a)*42.5px);right:0;top:0;height:100%;background:linear-gradient(var(--hot),var(--hot)) no-repeat;border-radius:0 12px 12px 0;transform-origin:left center;}
+.gt{position:absolute;left:978px;top:346px;}
+.gt .v{font-size:250px;}
+.gt .s{font-size:72px;text-transform:uppercase;margin-top:-6px;}
+.ky{position:absolute;left:0;top:400px;width:900px;}
+.ky .t{font-size:50px;font-weight:700;color:var(--soft);}
+.ky .r{display:flex;gap:22px;margin-top:22px;}
+.ky .c{background:var(--track);border-radius:12px;padding:18px 26px;font-size:66px;text-transform:none;}
+<!--@print-->
+
+<!--@markup-->
+  <div class="pic">
+    <div class="sum num"><span class="b" id="ov">{{over}}</span><span id="dv">÷</span><span class="b" id="un">{{under}}</span></div>
+<!--@each line-->
+    <div class="gl num" id="gl">Race score<div class="gz" id="gz{{I}}" style="--a:{{ITEM.from}}"></div></div>
+    <div class="gt" id="gt"><div class="num v hot">{{ITEM.show}}</div><div class="num s">{{ITEM.say}}</div></div>
+<!--@endeach-->
+    <div class="ky" id="ky"><div class="t" id="kt">Count these as</div><div class="r">
+<!--@each key-->
+<div class="c num" id="kc{{I}}">{{ITEM.k}} = {{ITEM.v}}</div>
+<!--@endeach-->
+    </div></div>
+  </div>
+  <div class="src" id="src">{{src}}</div>
+<!--@anim-->
+ {"sel":"#ov","kf":[{"opacity": 0, "transform": "translateY(24px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":560,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#kt","kf":[{"opacity": 0}, {"opacity": 1}],"opts":{"duration":260,"delay":700,"easing":"cubic-bezier(0.2,0,0,1)"}},
+<!--@each key-->
+ {"sel":"#kc{{I}}","kf":[{"opacity": 0, "transform": "translateY(24px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":{{DELAY}},"easing":"cubic-bezier(0.2,0,0,1)"}},
+<!--@endeach-->
+ {"sel":"#dv","kf":[{"opacity": 0}, {"opacity": 1}],"opts":{"duration":260,"delay":1640,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#un","kf":[{"opacity": 0, "transform": "translateY(24px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":1640,"easing":"cubic-bezier(0.2,0,0,1)"}},
+<!--@each line-->
+ {"sel":"#gz{{I}}","kf":[{"backgroundSize": "0% 100%"}, {"backgroundSize": "100% 100%"}],"opts":{"duration":600,"delay":{{DELAY}},"easing":"cubic-bezier(0.05,0.7,0.1,1)"}},
+<!--@endeach-->
+ {"sel":"#gt","kf":[{"opacity": 0, "transform": "scale(1.18)"}, {"opacity": 1, "transform": "scale(1)"}],"opts":{"duration":340,"delay":2140,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#src","kf":[{"opacity": 0}, {"opacity": 1}],"opts":{"duration":260,"delay":2200,"easing":"cubic-bezier(0.2,0,0,1)"}}

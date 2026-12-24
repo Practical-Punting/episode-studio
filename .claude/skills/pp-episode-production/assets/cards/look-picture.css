@@ -1,0 +1,13 @@
+/* == THE PICTURE LOOK (EP65 redo, 24 Dec 2026). Shared by every block whose schema says
+   "look":"picture". The eyebrow slot becomes a plain line UNDER the takeaway headline that
+   says what is being drawn; the drawing owns the frame from y=300 to y=930, which keeps it
+   clear of the logo; one orange payoff, everything else white or grey. == */
+:root{--card:#1F1F1F;--track:#363938;--bar:#7F8583;--ink:#FFFFFF;--soft:#C9C9C9;--hot:#DA532C;}
+.hl{order:0;margin-top:0;white-space:nowrap;}
+.eyebrow{order:1;margin-top:16px;}
+.eyebrow .rule{display:none;}
+.eyebrow .lbl{font-size:46px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--soft);}
+.pic{position:absolute;left:110px;top:300px;width:1700px;height:630px;}
+.src{position:absolute;left:110px;bottom:52px;font-size:34px;font-weight:600;color:#9A9A9A;}
+.num{font-family:'Anton','Barlow',sans-serif;line-height:1;white-space:nowrap;}
+.hot{color:var(--hot);}

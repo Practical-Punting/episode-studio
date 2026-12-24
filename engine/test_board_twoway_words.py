@@ -221,6 +221,31 @@ def main():
                  r66["script_read"] and r66["title_approved"] and r66["words_approved_at"]
                  and r66["script_snapshot"] == SCRIPT and r66["script_sha256"] == SHA)
 
+
+            # ── answered: the card stops asking (24 Dec 2026) — and starts again on a new text ──
+            t66 = lambda: pg.evaluate(f"() => document.querySelector(\"{c66}\").textContent")   # noqa: E731
+            btn = pg.locator(f"{c66} [data-act='approve-twoway-words']")
+            case("approved: the card says it is waiting for Claude Code, and the button is gone",
+                 "Approved — waiting for Claude Code to pick it up" in t66()
+                 and "Your turn" not in t66() and "Waiting on you" not in t66() and btn.count() == 0,
+                 t66()[:300])
+            case("  and it has left her queue", not pg.evaluate(
+                "() => yourTurns(window.__rows.episodes.find(r => r.id === 'id66')).length"))
+            for missing in ("script_read", "title_approved", "words_approved_at"):
+                case(f"  CONTROL: without {missing} it is still her turn", pg.evaluate(
+                    "(k) => yourTurns({...window.__rows.episodes.find(r => r.id === 'id66'),"
+                    " [k]: null}).length", missing) == 1)
+            rows3 = json.loads(json.dumps(ROWS))
+            new = SCRIPT + "One more line.\n"
+            next(r for r in rows3 if r["id"] == "id66").update(      # what twoway_run.do_words posts
+                script_snapshot=new, script_sha256=hashlib.sha256(new.encode("utf-8")).hexdigest(),
+                script_read=False, title_approved=False, words_approved_at=None, script_notes=None)
+            b.close()
+            b, pg = page(pw, base, rows3)
+            case("a CHANGED script brings the button back",
+                 pg.locator(f"{c66} [data-act='approve-twoway-words']").count() == 1
+                 and "Your turn" in t66() and "Approved — waiting" not in t66())
+
             # ── approve with the tick NOT saved on the rail ──
             b.close()
             rows2 = json.loads(json.dumps(ROWS))

@@ -1,0 +1,44 @@
+<!--@schema
+{
+  "precedent": [
+    "EP65 redo"
+  ],
+  "look": "picture",
+  "note": "Three finishing slots: two horses that may swap, and a third slot open to the whole field. The field is an unnumbered crowd on purpose: a count would be an invented field size.",
+  "required": [
+    "one",
+    "two",
+    "three"
+  ],
+  "optional": [
+    "src"
+  ],
+  "lists": {}
+}
+-->
+<!--@css-->
+.sl{position:absolute;top:0;width:530px;height:630px;}
+.sl .h{font-size:76px;text-align:center;color:var(--soft);}
+.sl .bx{height:370px;margin-top:16px;background:var(--track);border-radius:16px;box-sizing:border-box;}
+.sl .c{font-size:112px;text-align:center;margin-top:22px;text-transform:uppercase;}
+.l1{left:0}.l2{left:585px}.l3{left:1170px}
+.tok{position:absolute;z-index:2;left:130px;top:142px;width:270px;height:270px;border-radius:50%;background:var(--bar);display:flex;align-items:center;justify-content:center;font-size:180px;}
+.fd{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;padding:26px;background:transparent !important;border:8px solid var(--hot);}
+.fd i{background:var(--hot);border-radius:50%;width:58px;height:58px;justify-self:center;align-self:center;}
+<!--@print-->
+
+<!--@markup-->
+  <div class="pic">
+    <div class="sl l1"><div class="num h">1st</div><div class="bx"><div class="tok num" id="ta">A</div></div><div class="num c" id="c1">{{one}}</div></div>
+    <div class="sl l2"><div class="num h">2nd</div><div class="bx"><div class="tok num" id="tb">B</div></div><div class="num c" id="c2">{{two}}</div></div>
+    <div class="sl l3"><div class="num h">3rd</div><div class="bx fd" id="fd"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="num c hot" id="c3">{{three}}</div></div>
+  </div>
+  <div class="src" id="src">{{src}}</div>
+<!--@anim-->
+ {"sel":"#ta","kf":[{"transform": "translateX(0)"}, {"transform": "translateX(585px)", "offset": 0.4}, {"transform": "translateX(585px)", "offset": 0.6}, {"transform": "translateX(0)"}],"opts":{"duration":1100,"delay":560,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#tb","kf":[{"transform": "translateX(0)"}, {"transform": "translateX(-585px)", "offset": 0.4}, {"transform": "translateX(-585px)", "offset": 0.6}, {"transform": "translateX(0)"}],"opts":{"duration":1100,"delay":560,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#c1","kf":[{"opacity": 0, "transform": "translateY(24px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":700,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#c2","kf":[{"opacity": 0, "transform": "translateY(24px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":980,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#fd","kf":[{"clipPath": "inset(0 100% 0 0)"}, {"clipPath": "inset(0 0% 0 0)"}],"opts":{"duration":600,"delay":1640,"easing":"cubic-bezier(0.05,0.7,0.1,1)"}},
+ {"sel":"#c3","kf":[{"opacity": 0, "transform": "scale(1.18)"}, {"opacity": 1, "transform": "scale(1)"}],"opts":{"duration":340,"delay":2100,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#src","kf":[{"opacity": 0}, {"opacity": 1}],"opts":{"duration":260,"delay":2150,"easing":"cubic-bezier(0.2,0,0,1)"}}

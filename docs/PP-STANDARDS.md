@@ -722,6 +722,12 @@ surfaced, and the run is recorded in the episode's run log.**
   article's own clue phrases instead.) This sits alongside the existing numbers rule — figures
   are editorial and a HUMAN ticks them — and the never-narrate-an-unverified-number rule.
 - All graphics are MOTION graphics (animated HTML on the shared engine), never statics, never text-in-Higgsfield.
+- 🔴 **A CARD ONLY WHERE A PICTURE ADDS SOMETHING (Jodie, 24 Dec 2026, after EP65).** It replaces the old
+  "every fact and number gets a card". One relationship per card, a takeaway headline in our own words, one
+  large orange payoff, never a chopped-up sentence. How: `pp-episode-script` §4G and `pp-motion-graphics`.
+- 🔴 **EVERY FINISHED CARD IS LOOKED AT, SOUND OFF, BEFORE THE FINAL RENDER (Jodie, 24 Dec 2026; EP66 on, single
+  and two-way).** The build stops until each card has a recorded verdict (`engine/stills_review.py`). Published
+  episodes are left alone.
 - **A MIX of full-screen AND partial-screen "Panel-Push"** (centred Gordon glides right; left-third panel shows the graphic; push far enough that no panel ever touches him — overlap = QC fail). Do NOT make every card full-screen.
 - Style: 16:9 charcoal, rounded corners, orange rule + eyebrow, Anton headlines, orange payoff figures, PP logo BR. One idea per card, real animation, numerals on cards (spoken track says them as words).
 - Standing cards reused: TITLE, END CARD (real e-book cover + free-e-book link line; NO responsible-gambling elements here), WARRANTY (identical, sober near-black).

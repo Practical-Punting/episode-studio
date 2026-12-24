@@ -95,6 +95,7 @@ const TWOWAY_STAGES = ["", "the words", "planning", "renders and b-roll", "the b
 function twoWayLane(ep) {
   if (ep.status === "published") return "Done";
   const tw = ep.twoway || {};
+  if (twoWayWordsAnswered(ep)) return "Waiting";
   if (tw.gate) return "Your turn";
   if (!tw.step || tw.step === "pasted") return "Waiting";
   return "Engine working";
@@ -1295,7 +1296,7 @@ function yourTurns(ep) {
   if (!ep || ep.status === "published") return [];
   if (isTwoWay(ep)) {
     const tw = ep.twoway || {};
-    return tw.gate ? [{ ep, what: TWOWAY_GATES[tw.gate] || tw.gate,
+    return tw.gate && !twoWayWordsAnswered(ep) ? [{ ep, what: TWOWAY_GATES[tw.gate] || tw.gate,
                         since: tw.gate_since || null }] : [];
   }
   const bs = ep.build_state || {};
@@ -1431,6 +1432,15 @@ function twoWayWordsPending(ep) {
     !!(ep.script_snapshot || "").trim() && !!ep.script_sha256;
 }
 
+/* SHE HAS ANSWERED, AND THE RUNNER HAS NOT CAUGHT UP (Jodie, 24 Dec 2026). `twoway.gate`
+ * is the runner's and only moves when it next runs, so the card went on saying "your turn"
+ * after her click. The three fields are her click exactly as the runner reads it
+ * (twoway_words.approved_row). A new text is posted with all three cleared, and asking for
+ * a change clears them too, so the button comes back by itself in both cases. */
+function twoWayWordsAnswered(ep) {
+  return twoWayWordsPending(ep) && !!(ep.script_read && ep.title_approved && ep.words_approved_at);
+}
+
 /* Display only: the reader labels and section heads in bold. Markup is added BETWEEN
  * the escaped characters, never inside them, so the <pre>'s textContent is the posted
  * text exactly — which is what the approve handler hashes. */
@@ -1492,14 +1502,16 @@ function twoWayCard(ep) {
   // only while it runs, so EP57-59 went live still carrying "publish" and
   // "title_thumbnail" as their gate, and the card said Published AND "Waiting on you".
   // The STATUS is the rail's truth about the episode; a gate is only read before it.
-  const gate = (lane !== "Done" && tw.gate) ? (TWOWAY_GATES[tw.gate] || tw.gate) : "";
+  const answered = twoWayWordsAnswered(ep);
+  const gate = (lane !== "Done" && tw.gate && !answered) ? (TWOWAY_GATES[tw.gate] || tw.gate) : "";
   const pill = lane === "Done" ? { label: "Published", cls: "ok" }
+    : answered ? { label: "Approved — waiting for Claude Code to pick it up", cls: "wait" }
     : gate ? { label: "Your turn — " + gate, cls: "need" }
     : lane === "Waiting" ? { label: "Ready to start in Claude Code", cls: "wait" }
     : { label: "Claude Code working", cls: "work" };
   const stage = Number(tw.stage) || 1;
   const pct = lane === "Done" ? 100 : Math.round((stage - 1) / 5 * 100) + 5;
-  const wordsHere = twoWayWordsPending(ep);
+  const wordsHere = twoWayWordsPending(ep) && !answered;
   let h = '<article data-card="' + esc(ep.id) + '" class="card twoway' +
           (wordsHere ? " wide" : "") + '">';
   h += '<div class="toprow"><h3><span class="epnum">' + esc(num) + "</span> " +
@@ -1518,6 +1530,10 @@ function twoWayCard(ep) {
          esc(ago(tw.gate_since)) + " ago" : "") + ". Read the script below, then approve " +
          "it or ask for a change.</div>";
     h += gateTwoWayWords(ep);
+  } else if (answered) {
+    h += '<div class="elapsed">You approved the script ' + esc(ago(ep.words_approved_at)) +
+         " ago. In Claude Code, type <b>/two-way EP" + esc(String(ep.ep_number)) +
+         "</b> to carry on.</div>";
   } else if (gate) {
     h += '<div class="elapsed">Waiting on you' + (tw.gate_since ? " since " +
          esc(ago(tw.gate_since)) + " ago" : "") + ". Answer in Claude Code, then type " +

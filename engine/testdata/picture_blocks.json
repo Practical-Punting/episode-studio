@@ -1,0 +1,416 @@
+{
+ "columns": {
+  "job": "relate",
+  "eyebrow": "Share of all trifectas each TAB number appears in",
+  "headline_display": "Big numbers hardly show",
+  "content": {
+   "src": "In the original research",
+   "before": [
+    {
+     "label": "TAB 1",
+     "sub": null,
+     "value": "40",
+     "edge": "",
+     "qual": null,
+     "show": "40%",
+     "tone": ""
+    },
+    {
+     "label": "TAB 2",
+     "sub": null,
+     "value": "35",
+     "edge": "",
+     "qual": null,
+     "show": "35%",
+     "tone": ""
+    },
+    {
+     "label": "TAB 3",
+     "sub": null,
+     "value": "33",
+     "edge": "",
+     "qual": null,
+     "show": "33%",
+     "tone": ""
+    },
+    {
+     "label": "TAB 4",
+     "sub": null,
+     "value": "31",
+     "edge": "",
+     "qual": null,
+     "show": "31%",
+     "tone": ""
+    }
+   ],
+   "bars": [
+    {
+     "label": "14+",
+     "sub": "combined",
+     "value": "10",
+     "edge": "under",
+     "qual": "under",
+     "show": "10%",
+     "tone": "hi"
+    }
+   ]
+  },
+  "trace": {
+   "before[1].label": "TAB number 1 is the most dominant number in trifectas, appearing in 40 per cent of all trifectas.",
+   "before[1].value": "TAB number 1 is the most dominant number in trifectas, appearing in 40 per cent of all trifectas.",
+   "before[1].show": "TAB number 1 is the most dominant number in trifectas, appearing in 40 per cent of all trifectas.",
+   "before[2].label": "TAB number two is next with 35 per cent, number three with 33 per cent, number four with 31 per cent.",
+   "before[2].value": "TAB number two is next with 35 per cent, number three with 33 per cent, number four with 31 per cent.",
+   "before[2].show": "TAB number two is next with 35 per cent, number three with 33 per cent, number four with 31 per cent.",
+   "before[3].label": "TAB number two is next with 35 per cent, number three with 33 per cent, number four with 31 per cent.",
+   "before[3].value": "TAB number two is next with 35 per cent, number three with 33 per cent, number four with 31 per cent.",
+   "before[3].show": "TAB number two is next with 35 per cent, number three with 33 per cent, number four with 31 per cent.",
+   "before[4].label": "TAB number two is next with 35 per cent, number three with 33 per cent, number four with 31 per cent.",
+   "before[4].value": "TAB number two is next with 35 per cent, number three with 33 per cent, number four with 31 per cent.",
+   "before[4].show": "TAB number two is next with 35 per cent, number three with 33 per cent, number four with 31 per cent.",
+   "bars": "TAB No. 1 appears in 40% of trifectas; numbers 14 and above in under 10%."
+  }
+ },
+ "tracks": {
+  "job": "relate",
+  "eyebrow": "The three TAB numbers added together, as a share of winning trifectas",
+  "headline_display": "Small totals win more",
+  "content": {
+   "src": "In the original research",
+   "rows": [
+    {
+     "label": "Total 15 or less",
+     "value": "50",
+     "edge": "over",
+     "qual": "just over",
+     "show": "50%",
+     "tone": "hi"
+    },
+    {
+     "label": "Total over 33",
+     "value": "2",
+     "edge": "",
+     "qual": "only",
+     "show": "2%",
+     "tone": ""
+    }
+   ]
+  },
+  "trace": {
+   "rows[1].label": "Just over 50 per cent of all winning trifectas have a score of 15 or less when the three numbers are added together.",
+   "rows[1].value": "Just over 50 per cent of all winning trifectas have a score of 15 or less when the three numbers are added together.",
+   "rows[1].show": "Just over 50 per cent of all winning trifectas have a score of 15 or less when the three numbers are added together.",
+   "rows[2].label": "Only 2 per cent of winning trifectas have a total score greater than 33.",
+   "rows[2].value": "Only 2 per cent of winning trifectas have a total score greater than 33.",
+   "rows[2].show": "Only 2 per cent of winning trifectas have a total score greater than 33."
+  }
+ },
+ "places": {
+  "job": "relate",
+  "eyebrow": "Where they finished at their last start",
+  "headline_display": "Look wider for second and third",
+  "content": {
+   "src": "In the original research",
+   "rows": [
+    {
+     "who": "Winner",
+     "lit": "3",
+     "qual": null,
+     "show": "50%",
+     "tone": ""
+    },
+    {
+     "who": "Second",
+     "lit": "5",
+     "qual": "over",
+     "show": "65%",
+     "tone": ""
+    },
+    {
+     "who": "Third",
+     "lit": "8",
+     "qual": "over",
+     "show": "75%",
+     "tone": "hi"
+    }
+   ]
+  },
+  "trace": {
+   "rows[1].lit": "50 per cent of runners that finish first in a trifecta had run first, second or third at their last start.",
+   "rows[1].show": "50 per cent of runners that finish first in a trifecta had run first, second or third at their last start.",
+   "rows[2].lit": "Over 65 per cent of runners that finish second in trifec­tas ran first to fifth at their last start.",
+   "rows[2].show": "Over 65 per cent of runners that finish second in trifec­tas ran first to fifth at their last start.",
+   "rows[3].lit": "Over 75 per cent of runners that finish third in trifectas ran first to eighth at their last start.",
+   "rows[3].show": "Over 75 per cent of runners that finish third in trifectas ran first to eighth at their last start."
+  }
+ },
+ "divide": {
+  "job": "relate",
+  "eyebrow": "Where it finished last start, and what is likely next start",
+  "headline_display": "Fourth is the line",
+  "content": {
+   "src": "In the original research",
+   "good": "Likely to hold<br>or improve",
+   "bad": "Likely to<br>get worse",
+   "cut": [
+    {
+     "after": "4"
+    }
+   ]
+  },
+  "trace": {
+   "cut": "A runner that finishes fourth or better at its last start is likely to improve or sustain that perform­ance at its next start."
+  }
+ },
+ "scale": {
+  "job": "relate",
+  "eyebrow": "The last four finishes added together",
+  "headline_display": "Lower total, better runner",
+  "content": {
+   "src": "In the original research",
+   "zones": [
+    {
+     "from": null,
+     "to": "10",
+     "end": "",
+     "row": "up",
+     "show": "10 or less",
+     "say": "Standouts, hard to find",
+     "tone": ""
+    },
+    {
+     "from": null,
+     "to": "15",
+     "end": "",
+     "row": "down",
+     "show": "15 or less",
+     "say": "Good for trifectas",
+     "tone": "hi"
+    },
+    {
+     "from": "16",
+     "to": "25",
+     "end": "",
+     "row": "down",
+     "show": "16 to 25",
+     "say": "Value for second and third",
+     "tone": ""
+    },
+    {
+     "from": "30",
+     "to": null,
+     "end": "open",
+     "row": "down",
+     "show": "Over 30",
+     "say": "Very poor",
+     "tone": ""
+    }
+   ]
+  },
+  "trace": {
+   "zones[1].from": "Excellent standout runners have scores of 10 or less but are hard to find.",
+   "zones[1].to": "Excellent standout runners have scores of 10 or less but are hard to find.",
+   "zones[1].show": "Excellent standout runners have scores of 10 or less but are hard to find.",
+   "zones[2].from": "Good runners to include in trifectas are those whose form figures total 15 or less.",
+   "zones[2].to": "Good runners to include in trifectas are those whose form figures total 15 or less.",
+   "zones[2].show": "Good runners to include in trifectas are those whose form figures total 15 or less.",
+   "zones[3].from": "If looking for a bit of value look for runners for second and third whose form figures total between 16 and 25.",
+   "zones[3].to": "If looking for a bit of value look for runners for second and third whose form figures total between 16 and 25.",
+   "zones[3].show": "If looking for a bit of value look for runners for second and third whose form figures total between 16 and 25.",
+   "zones[4].from": "Very poor runners are those whose form figures total more than 30.",
+   "zones[4].to": "Very poor runners are those whose form figures total more than 30.",
+   "zones[4].show": "Very poor runners are those whose form figures total more than 30."
+  }
+ },
+ "pour": {
+  "job": "relate",
+  "eyebrow": "Runners ranked 1 to 6 on place strike rate",
+  "headline_display": "Six runners, most of the winners",
+  "content": {
+   "src": "In the original research",
+   "flow": [
+    {
+     "upto": "6",
+     "value": "75",
+     "edge": "under",
+     "qual": "nearly",
+     "show": "75%",
+     "of": "of all winners"
+    }
+   ]
+  },
+  "trace": {
+   "flow": "Runners with a place ranking of one to six account for nearly 75 per cent of all winners.",
+   "eyebrow": "Runners with a place ranking of one to six account for nearly 75 per cent of all winners."
+  }
+ },
+ "formlines": {
+  "job": "relate",
+  "eyebrow": "Last four finishing positions, first at the top",
+  "headline_display": "Improving form: double the chance",
+  "content": {
+   "src": "In the original research",
+   "payoff": "2x",
+   "say": "the chance of winning",
+   "lines": [
+    {
+     "figs": [
+      "1",
+      "2",
+      "4",
+      "5"
+     ],
+     "name": "Getting worse",
+     "tone": ""
+    },
+    {
+     "figs": [
+      "5",
+      "4",
+      "2",
+      "1"
+     ],
+     "name": "Improving",
+     "tone": "hi"
+    }
+   ]
+  },
+  "trace": {
+   "lines": "Runners whose form figures show improvement (for example 5421) are superior to runners whose form figures are worsening, like 1245.",
+   "payoff": "Runners whose form figures show continued improvement have double the chance of winning of runners whose form figures show a consistent decline."
+  }
+ },
+ "gauge": {
+  "job": "relate",
+  "eyebrow": "Is this a good trifecta race?",
+  "headline_display": "23 or more? Leave it alone",
+  "content": {
+   "src": null,
+   "over": "All form figures added up",
+   "under": "Starters",
+   "line": [
+    {
+     "from": "23",
+     "show": "23+",
+     "say": "Leave the race"
+    }
+   ],
+   "key": [
+    {
+     "k": "0",
+     "v": "10"
+    },
+    {
+     "k": "blank",
+     "v": "8"
+    },
+    {
+     "k": "x",
+     "v": "5"
+    }
+   ]
+  },
+  "trace": {
+   "line": "If the result is 23 points or more leave the race alone",
+   "headline": "If the result is 23 points or more leave the race alone",
+   "key": "Allocate 10 points for a “0”, eight points for a blank in the form figures and five points for a “x”."
+  }
+ },
+ "stakes": {
+  "job": "relate",
+  "eyebrow": "The price of each combination, drawn to scale",
+  "headline_display": "Same money, very different chances",
+  "content": {
+   "src": null,
+   "sides": [
+    {
+     "price": "20/1",
+     "value": "20",
+     "tone": ""
+    },
+    {
+     "price": "400/1",
+     "value": "400",
+     "tone": "hi"
+    }
+   ]
+  },
+  "trace": {
+   "sides": "Why put the same amount on a combination you have priced at 400/1 as you would a combination priced at 20/1?"
+  }
+ },
+ "swapslots": {
+  "job": "relate",
+  "eyebrow": "Two horses for first and second, anything for third",
+  "headline_display": "Leave room for the roughie",
+  "content": {
+   "src": null,
+   "one": "A or B",
+   "two": "B or A",
+   "three": "Field"
+  },
+  "trace": {}
+ },
+ "tilefield": {
+  "job": "relate",
+  "eyebrow": "Every tile is a combination in your box. Only one can win.",
+  "headline_display": "Every extra horse buries the winner",
+  "content": {
+   "src": null,
+   "groups": [
+    {
+     "name": "Four horses",
+     "count": "24",
+     "show": "1 in 24",
+     "tone": ""
+    },
+    {
+     "name": "Five horses",
+     "count": "60",
+     "show": "1 in 60",
+     "tone": ""
+    },
+    {
+     "name": "Six horses",
+     "count": "120",
+     "show": "1 in 120",
+     "tone": ""
+    },
+    {
+     "name": "Seven horses",
+     "count": "210",
+     "show": "1 in 210",
+     "tone": "hi"
+    }
+   ]
+  },
+  "trace": {
+   "groups": "One combination in 24 can win (not will, but merely can) and one in 60 can win when selecting five boxed horses; one in 120 for six and one in 210 for seven boxed selections."
+  }
+ },
+ "coins": {
+  "job": "relate",
+  "eyebrow": "Each tile is ten dollars",
+  "headline_display": "What are you paying for it?",
+  "content": {
+   "src": null,
+   "rows": [
+    {
+     "label": "Seven-horse box",
+     "amount": "210",
+     "show": "$210",
+     "tone": ""
+    },
+    {
+     "label": "Two standout winners",
+     "amount": "60",
+     "show": "$60",
+     "tone": "hi"
+    }
+   ]
+  },
+  "trace": {
+   "rows": "whereas you can outlay $210 on a seven horse box, you can have the trifecta with two standout winners for $60."
+  }
+ }
+}

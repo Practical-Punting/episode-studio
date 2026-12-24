@@ -1,0 +1,66 @@
+<!--@schema
+{
+  "precedent": [
+    "EP65 redo"
+  ],
+  "look": "picture",
+  "note": "Two prices drawn TO SCALE on two stakes that are the same drawing, so they cannot differ.",
+  "required": [],
+  "optional": [
+    "src"
+  ],
+  "lists": {
+    "sides": {
+      "min": 2,
+      "max": 2,
+      "fields": [
+        "price",
+        "value",
+        "tone"
+      ],
+      "enum": {
+        "tone": [
+          "hi",
+          ""
+        ]
+      },
+      "numeric": [
+        "value"
+      ]
+    }
+  },
+  "anim": {
+    "sides": {
+      "base": 900,
+      "step": 400,
+      "base2": 1290,
+      "step2": 400
+    }
+  }
+}
+-->
+<!--@css-->
+.sk{display:flex;gap:100px;}
+.sd{flex:1;height:630px;display:flex;flex-direction:column;justify-content:flex-end;}
+.sd .v{font-size:150px;text-align:center;padding-bottom:14px;}
+.sd.hi .v{color:var(--hot);font-size:176px;}
+.sd .br{height:calc(var(--n)*0.72px);background:var(--bar);border-radius:8px 8px 0 0;transform-origin:center bottom;}
+.sd.hi .br{background:var(--hot);}
+.sd .st{height:130px;margin-top:12px;background:#F2F2F2;color:#1F1F1F;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:84px;text-transform:uppercase;}
+<!--@print-->
+body.print .sd .st{background:#1F1F1F;color:#fff}
+<!--@markup-->
+  <div class="pic sk">
+<!--@each sides-->
+    <div class="sd {{ITEM.tone}}"><div class="num v" id="v{{I}}">{{ITEM.price}}</div><div class="br" id="b{{I}}" style="--n:{{ITEM.value}}"></div><div class="num st" id="s{{I}}">Same stake</div></div>
+<!--@endeach-->
+  </div>
+  <div class="src" id="src">{{src}}</div>
+<!--@anim-->
+ {"sel":"#s1","kf":[{"opacity": 0, "transform": "translateY(24px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":560,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#s2","kf":[{"opacity": 0, "transform": "translateY(24px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":560,"easing":"cubic-bezier(0.2,0,0,1)"}},
+<!--@each sides-->
+ {"sel":"#b{{I}}","kf":[{"clipPath": "inset(100% 0 0 0)"}, {"clipPath": "inset(0% 0 0 0)"}],"opts":{"duration":600,"delay":{{DELAY}},"easing":"cubic-bezier(0.05,0.7,0.1,1)"}},
+ {"sel":"#v{{I}}","kf":[{"opacity": 0, "transform": "scale(1.18)"}, {"opacity": 1, "transform": "scale(1)"}],"opts":{"duration":340,"delay":{{DELAY2}},"easing":"cubic-bezier(0.2,0,0,1)"}},
+<!--@endeach-->
+ {"sel":"#src","kf":[{"opacity": 0}, {"opacity": 1}],"opts":{"duration":260,"delay":2150,"easing":"cubic-bezier(0.2,0,0,1)"}}
