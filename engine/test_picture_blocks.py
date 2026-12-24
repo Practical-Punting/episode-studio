@@ -69,6 +69,9 @@ check("CONTROL: 2nd is NOT said by 'two horses' (a count is not a placing)", u("
 check("2x is said by 'double the chance', and only 2x is",
       u("2x", "double the chance") == [] and u("3x", "double the chance") == ["3"])
 check("CONTROL: 2x is NOT said by a bare 'two'", u("2x", "two horses") == ["2"])
+check("3140 is said by '$3,140', and only the whole figure is",
+      u("3140", "more than $3,140") == [] and u("314", "more than $3,140") == ["314"]
+      and u("3140", "more than $13,140") == ["3140"])
 c = card("stakes")
 c["content"]["sides"][1]["price"] = "500/1"
 check("CONTROL: a price the article does not give is refused", bool(trace(c)))
@@ -151,6 +154,12 @@ with tempfile.TemporaryDirectory() as tmp:
             if b == "tilefield":
                 n = pg.evaluate("[...document.querySelectorAll('.tl')].map(e => e.querySelectorAll('i').length)")
                 check("  tiles drawn = the article's own numbers", n == [24, 60, 120, 210], n)
+            if b == "combos":
+                n = pg.evaluate("[...document.querySelectorAll('.tl')].map(e => e.querySelectorAll('i').length)")
+                check("  one tile per combination", n == [12, 90], n)
+            if b == "areas":
+                n = pg.evaluate("[...document.querySelectorAll('.sq')].map(e => e.offsetWidth * e.offsetHeight)")
+                check("  the squares' areas keep the money's ratio", abs(n[1] / n[0] / (3140 / 44) - 1) < 0.03, n)
             if b == "coins":
                 n = pg.evaluate("[...document.querySelectorAll('.ch')].map(e => e.querySelectorAll('i').length)")
                 check("  ten-dollar tiles drawn = the money", n == [21, 6], n)

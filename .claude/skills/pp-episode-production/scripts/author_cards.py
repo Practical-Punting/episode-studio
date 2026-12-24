@@ -179,7 +179,9 @@ def unsaid_figures(val, sentence):
     2x. A cardinal answers only a cardinal, an ordinal only an ordinal, and "2x" only
     "double"/"twice" — so a placing still cannot be read out of a count (EP11 C7)."""
     words = set(re.findall(r"[a-z]+", sentence.lower()))
-    out = [d for d in digit_runs(val) if d not in sentence]
+    # "$3,140" says 3140, whole figure only: a drawn length is a bare number (EP66 C5).
+    grouped = {g.replace(",", "") for g in re.findall(r"(?<![\d,])\d{1,3}(?:,\d{3})+(?![\d,]*\d)", sentence)}
+    out = [d for d in digit_runs(val) if d not in sentence and d not in grouped]
     for num, suf in FIGURE.findall(val):
         if num not in out or not num.isdigit() or int(num) > 20:
             continue
@@ -363,7 +365,8 @@ JOB_BLOCKS = {
                # the PICTURE blocks (EP65 redo, 24 Dec 2026): length, position, count or
                # slope IS the relationship on every one of them.
                "columns", "tracks", "places", "divide", "scale", "pour", "formlines",
-               "gauge", "stakes", "swapslots", "tilefield", "coins"},
+               "gauge", "stakes", "swapslots", "tilefield", "coins",
+               "standout", "combos", "areas"},
     "orient": {"steps", "slate"},
     # `locate` is the rail modifier — it rides on any block, so it constrains none.
     "locate": None,

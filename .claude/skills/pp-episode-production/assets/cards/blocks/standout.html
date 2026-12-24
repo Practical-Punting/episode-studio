@@ -1,0 +1,73 @@
+<!--@schema
+{
+  "precedent": [
+    "EP66"
+  ],
+  "look": "picture",
+  "note": "A standout trifecta: one runner alone in first, the same few runners shared by second and third. The dots are counted out from the traced number.",
+  "required": [
+    "one",
+    "pay",
+    "say"
+  ],
+  "optional": [
+    "src"
+  ],
+  "lists": {
+    "others": {
+      "min": 1,
+      "max": 1,
+      "fields": [
+        "count",
+        "show"
+      ],
+      "numeric": [
+        "count"
+      ],
+      "times": {
+        "field": "count",
+        "per": 1
+      }
+    }
+  },
+  "anim": {
+    "others": {
+      "base": 1000,
+      "step": 300,
+      "base2": 1300,
+      "step2": 300
+    }
+  }
+}
+-->
+<!--@css-->
+.so{position:absolute;top:0;width:370px;height:630px;}
+.so .h{font-size:76px;text-align:center;color:var(--soft);}
+.so .bx{height:370px;margin-top:16px;background:var(--track);border-radius:16px;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;gap:30px;padding:30px;}
+.so .bx i{width:118px;height:118px;border-radius:50%;background:var(--bar);}
+.so .bx .big{width:260px;height:260px;background:#F2F2F2;}
+.so .c{font-size:76px;text-align:center;margin-top:26px;text-transform:uppercase;}
+.so.a{left:0}.so.b{left:400px}.so.d{left:800px}
+.sp{position:absolute;left:1210px;width:490px;top:92px;height:370px;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.sp .v{font-size:300px;color:var(--hot);}
+.sp .s{font-size:58px;font-weight:700;color:var(--soft);margin-top:20px;white-space:nowrap;}
+<!--@print-->
+body.print .so .bx .big{background:#1F1F1F}
+<!--@markup-->
+  <div class="pic">
+    <div class="so a"><div class="num h">1st</div><div class="bx"><i class="big" id="big"></i></div><div class="num c" id="c1">{{one}}</div></div>
+<!--@each others-->
+    <div id="o{{I}}"><div class="so b"><div class="num h">2nd</div><div class="bx"><!--@times--><i></i><!--@endtimes--></div><div class="num c">{{ITEM.show}}</div></div><div class="so d"><div class="num h">3rd</div><div class="bx"><!--@times--><i></i><!--@endtimes--></div><div class="num c">{{ITEM.show}}</div></div></div>
+<!--@endeach-->
+    <div class="sp"><div class="num v" id="pay">{{pay}}</div><div class="s" id="say">{{say}}</div></div>
+  </div>
+  <div class="src" id="src">{{src}}</div>
+<!--@anim-->
+ {"sel":"#big","kf":[{"opacity": 0}, {"opacity": 1}],"opts":{"duration":260,"delay":560,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#c1","kf":[{"opacity": 0, "transform": "translateY(24px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":700,"easing":"cubic-bezier(0.2,0,0,1)"}},
+<!--@each others-->
+ {"sel":"#o{{I}}","kf":[{"opacity": 0}, {"opacity": 1}],"opts":{"duration":340,"delay":{{DELAY}},"easing":"cubic-bezier(0.2,0,0,1)"}},
+<!--@endeach-->
+ {"sel":"#pay","kf":[{"opacity": 0, "transform": "scale(1.18)"}, {"opacity": 1, "transform": "scale(1)"}],"opts":{"duration":340,"delay":2000,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#say","kf":[{"opacity": 0}, {"opacity": 1}],"opts":{"duration":260,"delay":2100,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#src","kf":[{"opacity": 0}, {"opacity": 1}],"opts":{"duration":260,"delay":2150,"easing":"cubic-bezier(0.2,0,0,1)"}}

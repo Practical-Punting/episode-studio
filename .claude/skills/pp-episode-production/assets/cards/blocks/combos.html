@@ -1,0 +1,71 @@
+<!--@schema
+{
+  "precedent": [
+    "EP66"
+  ],
+  "look": "picture",
+  "note": "Ends at y=880, above the two-way film chip. Two bets side by side, one tile per combination, counted out from the traced number. The dearer bet is orange. (tilefield is for ONE winning tile in each group.)",
+  "required": [],
+  "optional": [
+    "src"
+  ],
+  "lists": {
+    "groups": {
+      "min": 2,
+      "max": 2,
+      "fields": [
+        "name",
+        "count",
+        "show",
+        "tone"
+      ],
+      "enum": {
+        "tone": [
+          "hi",
+          ""
+        ]
+      },
+      "numeric": [
+        "count"
+      ],
+      "times": {
+        "field": "count",
+        "per": 1
+      }
+    }
+  },
+  "anim": {
+    "groups": {
+      "base": 640,
+      "step": 760,
+      "base2": 1000,
+      "step2": 900
+    }
+  }
+}
+-->
+<!--@css-->
+.cb{display:flex;gap:100px;align-items:flex-end;height:580px;}
+.cg{width:800px;}
+.cg .tl{display:flex;flex-wrap:wrap-reverse;gap:9px;}
+.cg .tl i{width:71px;height:36px;background:var(--bar);border-radius:6px;}
+.cg .r{display:flex;align-items:baseline;gap:32px;margin-top:22px;height:150px;}
+.cg .v{font-size:140px;line-height:150px;}
+.cg .n{font-size:60px;font-weight:700;color:var(--soft);white-space:nowrap;}
+.cg.hi .tl i{background:var(--hot);}
+.cg.hi .v{color:var(--hot);}
+<!--@print-->
+
+<!--@markup-->
+  <div class="pic cb">
+<!--@each groups-->
+    <div class="cg {{ITEM.tone}}"><div class="tl" id="g{{I}}"><!--@times--><i></i><!--@endtimes--></div><div class="r" id="v{{I}}"><div class="num v">{{ITEM.show}}</div><div class="n">{{ITEM.name}}</div></div></div>
+<!--@endeach-->
+  </div>
+  <div class="src" id="src">{{src}}</div>
+<!--@anim-->
+<!--@each groups-->
+ {"sel":"#g{{I}}","kf":[{"clipPath": "inset(100% 0 0 0)"}, {"clipPath": "inset(0% 0 0 0)"}],"opts":{"duration":700,"delay":{{DELAY}},"easing":"cubic-bezier(0.05,0.7,0.1,1)"}},
+ {"sel":"#v{{I}}","kf":[{"opacity": 0, "transform": "scale(1.18)"}, {"opacity": 1, "transform": "scale(1)"}],"opts":{"duration":340,"delay":{{DELAY2}},"easing":"cubic-bezier(0.2,0,0,1)"}},
+<!--@endeach-->
+ {"sel":"#src","kf":[{"opacity": 0}, {"opacity": 1}],"opts":{"duration":260,"delay":2150,"easing":"cubic-bezier(0.2,0,0,1)"}}

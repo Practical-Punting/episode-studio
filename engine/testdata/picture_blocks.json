@@ -412,5 +412,83 @@
   "trace": {
    "rows": "whereas you can outlay $210 on a seven horse box, you can have the trifecta with two standout winners for $60."
   }
+ },
+ "standout": {
+  "job": "relate",
+  "eyebrow": "How a standout trifecta is built",
+  "headline_display": "One on top, four behind",
+  "content": {
+   "src": null,
+   "one": "Standout",
+   "pay": "$12",
+   "say": "for $1 units",
+   "others": [
+    {
+     "count": "4",
+     "show": "Any of four"
+    }
+   ]
+  },
+  "trace": {
+   "others": "If you stand out one selection to win and take four runners for second and third this will cost you only $12 for $1 units, or $6 (same price as a three-runner box) for half-units.",
+   "pay": "If you stand out one selection to win and take four runners for second and third this will cost you only $12 for $1 units, or $6 (same price as a three-runner box) for half-units.",
+   "say": "If you stand out one selection to win and take four runners for second and third this will cost you only $12 for $1 units, or $6 (same price as a three-runner box) for half-units."
+  }
+ },
+ "combos": {
+  "job": "relate",
+  "eyebrow": "One standout to win. Each tile is one $1 combination",
+  "headline_display": "More runners, much bigger bill",
+  "content": {
+   "src": null,
+   "groups": [
+    {
+     "name": "Four others",
+     "count": "12",
+     "show": "$12",
+     "tone": ""
+    },
+    {
+     "name": "Ten others",
+     "count": "90",
+     "show": "$90",
+     "tone": "hi"
+    }
+   ]
+  },
+  "trace": {
+   "groups[1].count": "If you stand out one selection to win and take four runners for second and third this will cost you only $12 for $1 units, or $6 (same price as a three-runner box) for half-units.",
+   "groups[1].show": "If you stand out one selection to win and take four runners for second and third this will cost you only $12 for $1 units, or $6 (same price as a three-runner box) for half-units.",
+   "groups[2].count": "The bet costs $90, or $45 for half-units, but when it comes off the divvies can be huge.",
+   "groups[2].show": "The bet costs $90, or $45 for half-units, but when it comes off the divvies can be huge.",
+   "eyebrow": "If you stand out one selection to win and take four runners for second and third this will cost you only $12 for $1 units, or $6 (same price as a three-runner box) for half-units."
+  }
+ },
+ "areas": {
+  "job": "relate",
+  "eyebrow": "The AB, AB, Field bet in the Melbourne Cup, drawn to scale",
+  "headline_display": "Small bet, huge collect",
+  "content": {
+   "src": null,
+   "sides": [
+    {
+     "qual": null,
+     "show": "$44",
+     "value": "44",
+     "say": "bet",
+     "tone": ""
+    },
+    {
+     "qual": "more than",
+     "show": "$3,140",
+     "value": "3140",
+     "say": "back",
+     "tone": "hi"
+    }
+   ]
+  },
+  "trace": {
+   "sides": "a field bet would have cost only $44 and the dividend returned more than $3,140"
+  }
  }
 }

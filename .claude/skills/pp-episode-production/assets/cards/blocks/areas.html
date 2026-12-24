@@ -1,0 +1,74 @@
+<!--@schema
+{
+  "precedent": [
+    "EP66"
+  ],
+  "look": "picture",
+  "note": "Ends at y=880, above the two-way film chip. Two amounts as two squares whose AREAS are the traced figures: what went in, small and grey, and what came back, orange. For amounts too far apart for bars.",
+  "required": [],
+  "optional": [
+    "src"
+  ],
+  "lists": {
+    "sides": {
+      "min": 2,
+      "max": 2,
+      "fields": [
+        "qual",
+        "show",
+        "value",
+        "say",
+        "tone"
+      ],
+      "enum": {
+        "tone": [
+          "hi",
+          ""
+        ]
+      },
+      "numeric": [
+        "value"
+      ],
+      "scale": {
+        "field": "value",
+        "span": 10000
+      }
+    }
+  },
+  "anim": {
+    "sides": {
+      "base": 640,
+      "step": 700,
+      "base2": 900,
+      "step2": 1000
+    }
+  }
+}
+-->
+<!--@css-->
+.ar{position:absolute;bottom:50px;display:flex;align-items:flex-end;}
+.ar .sq{width:calc(sqrt(var(--w) / 10000) * 580px);height:calc(sqrt(var(--w) / 10000) * 580px);background:var(--bar);flex:none;}
+.ar:first-child{left:0;gap:44px;}
+.ar .v{font-size:230px;}
+.ar .q,.ar .s{font-size:62px;font-weight:700;color:var(--soft);white-space:nowrap;}
+.ar .s{margin-top:18px;}
+.ar.hi{right:0;}
+.ar.hi .sq{background:var(--hot);}
+.ar.hi .t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.ar.hi .q,.ar.hi .s{color:#FFFFFF;}
+.ar.hi .v{font-size:206px;color:#FFFFFF;margin-top:14px;}
+<!--@print-->
+
+<!--@markup-->
+  <div class="pic">
+<!--@each sides-->
+    <div class="ar {{ITEM.tone}}"><div class="sq" id="q{{I}}" style="--w:{{WIDTH}}"></div><div class="t" id="v{{I}}"><div class="q">{{ITEM.qual}}</div><div class="num v">{{ITEM.show}}</div><div class="s">{{ITEM.say}}</div></div></div>
+<!--@endeach-->
+  </div>
+  <div class="src" id="src">{{src}}</div>
+<!--@anim-->
+<!--@each sides-->
+ {"sel":"#q{{I}}","kf":[{"clipPath": "inset(100% 0 0 0)"}, {"clipPath": "inset(0% 0 0 0)"}],"opts":{"duration":600,"delay":{{DELAY}},"easing":"cubic-bezier(0.05,0.7,0.1,1)"}},
+ {"sel":"#v{{I}}","kf":[{"opacity": 0, "transform": "scale(1.18)"}, {"opacity": 1, "transform": "scale(1)"}],"opts":{"duration":340,"delay":{{DELAY2}},"easing":"cubic-bezier(0.2,0,0,1)"}},
+<!--@endeach-->
+ {"sel":"#src","kf":[{"opacity": 0}, {"opacity": 1}],"opts":{"duration":260,"delay":2150,"easing":"cubic-bezier(0.2,0,0,1)"}}
