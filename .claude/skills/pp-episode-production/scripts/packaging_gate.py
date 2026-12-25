@@ -119,6 +119,23 @@ def readers_from_episode(epj: dict) -> list[str]:
             for code, s in spk.items()]
     return [r for _, _, r in sorted(rows) if r]
 
+
+def article_title_on_cover(epj: dict, capture: str) -> str:
+    """`cover.article_title`: the ARTICLE'S OWN printed title, for an episode published under a
+    different one. "" when the episode does not ask for it. (Jodie, EP66, 25 Dec 2026: the title is
+    Hugh's, and the small line keeps "Go for Those Magic Multiples" in front of the suffix.)
+
+    NOT A PLACE FOR A NEW LINE: it must be the capture's own `# ` heading, part aside, or it raises."""
+    want = (((epj or {}).get("cover") or {}).get("article_title") or "").strip()
+    if not want:
+        return ""
+    head = next((ln[2:].strip() for ln in (capture or "").splitlines() if ln.startswith("# ")), "")
+    if fold(want) != fold(strip_part(head)[0]):
+        raise ValueError(f"cover.article_title is {want!r} and the captured article is headed "
+                         f"{head!r}. That line may only carry the article's own title.")
+    return want
+
+
 # Where each zone lives in each page. The class and id names are part of the template
 # contract — the same contract author_thumbnail and author_title_card substitute into.
 ZONES = {
@@ -279,7 +296,7 @@ def _words(s: str) -> list[str]:
 
 
 def zone_faults(kind: str, zones: dict, title: str, byline: str,
-                part_source: str = "", readers=None) -> list[str]:
+                part_source: str = "", readers=None, article_title: str = "") -> list[str]:
     """The four rules. [] means the page carries the rail's words and nothing else.
 
     `part_source` is where a SERIES POSITION is approved — "Hidden Aces — Part 2".
@@ -322,11 +339,14 @@ def zone_faults(kind: str, zones: dict, title: str, byline: str,
         # What is dropped is a requirement to DUPLICATE, which was never the point.
         want = f"{byline} · {suffix}" if byline else suffix
         got = fold(zones.get("attribution"))
+        # `article_title` comes only from `article_title_on_cover`, which proved it is the article's.
+        if article_title:
+            want = f"{article_title} · {suffix}"
         if got not in (fold(want), fold(suffix)):
             bad.append(
                 f"{what}: the attribution line reads {zones.get('attribution')!r} and it "
                 f"must be either {suffix!r} — the standing suffix alone — or "
-                f"{want!r}, the approved byline in front of it. It is not a second "
+                f"{want!r}, the approved line in front of it. It is not a second "
                 f"place to describe the episode.")
 
     # 2 — the headline IS the title. Not the byline, not a hook written for it.
@@ -361,7 +381,7 @@ def zone_faults(kind: str, zones: dict, title: str, byline: str,
         if zone == "part":
             ok |= set(_words(part_source))
         if zone == "attribution":
-            ok |= set(_words(cover_attribution(readers)))
+            ok |= set(_words(cover_attribution(readers))) | set(_words(article_title))
         stray = [w for w in _words(text) if w not in ok]
         if stray:
             bad.append(
@@ -402,9 +422,9 @@ def zone_faults(kind: str, zones: dict, title: str, byline: str,
 
 
 def page_faults(kind: str, page: str, title: str, byline: str,
-                part_source: str = "", readers=None) -> list[str]:
+                part_source: str = "", readers=None, article_title: str = "") -> list[str]:
     return zone_faults(kind, zones_from_page(kind, page), title, byline,
-                       part_source, readers)
+                       part_source, readers, article_title)
 
 
 # ------------------------------------------------------------------ the files

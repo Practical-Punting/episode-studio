@@ -38,6 +38,7 @@ import os
 import re
 import shutil
 import sys
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -94,7 +95,11 @@ def build_title(cover) -> str:
     if part:
         out += (f"<br>&mdash; {esc(part)}" if cover.get("part_inline")
                 else f'<span class="part">{esc(part)}</span>')
-    return f'<div class="title">{out}</div>'
+    # `part_px`: a bigger part line where the parts of a series must read at a glance
+    # (EP65/EP66, 25 Dec 2026). Absent = the template's own size, so every other cover is unchanged.
+    px = cover.get("part_px")
+    size = f"<style>.title .part{{font-size:{int(px)}px}}</style>" if part and px else ""
+    return f'{size}<div class="title">{out}</div>'
 
 
 def check(ep, cover):
@@ -187,11 +192,19 @@ def main():
     # the field build spec A2 added for the lower-third supers; the cover's standing
     # suffix is computed from the same place, so a two-way cover says "read by Gordon
     # and Steve" and a single-presenter one is unchanged to the character.
+    article = ""
+    if cover.get("article_title"):
+        docs = Path(a.episode_json).resolve().parents[2] / "docs"
+        caps = sorted(docs.glob(f"{ep['episode']}-source-article-*.md"))
+        try:
+            article = pg.article_title_on_cover(ep, caps[0].read_text(encoding="utf-8") if caps else "")
+        except ValueError as err:
+            raise Halt(str(err))
     faults = pg.page_faults("ebook_cover", page,
                             ((ep.get("packaging") or {}).get("hook") or "").strip(),
                             ((ep.get("packaging") or {}).get("byline") or "").strip(),
                             (ep.get("packaging") or {}).get("ebook_title") or "",
-                            pg.readers_from_episode(ep))
+                            pg.readers_from_episode(ep), article)
     if faults:
         raise Halt("the authored e-book cover does not carry the approved packaging:\n  - "
                    + "\n  - ".join(faults))

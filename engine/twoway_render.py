@@ -615,7 +615,8 @@ def finish(plan: dict, d: pathlib.Path, work: pathlib.Path,
     # ⚠️ AND THE CACHE NAME CARRIES THE SOURCE. This was `_head-{hn}f.mp4` — keyed on the
     # frame count alone, so switching the title clip would have been served the old one.
     title_src = title_card_nologo(plan)
-    head = work / f"_head-{hn}f-{title_src.stem}.mp4"
+    # The CONTENT too (EP66, 25 Dec 2026): a re-worded title card keeps its file name.
+    head = work / f"_head-{hn}f-{title_src.stem}-{ta._content_key(title_src)}.mp4"
     if not head.is_file():
         run([ff, "-y", "-hide_banner", "-loglevel", "error",
              "-i", str(title_src),

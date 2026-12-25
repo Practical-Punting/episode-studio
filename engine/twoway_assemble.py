@@ -499,6 +499,11 @@ def _slide_graphics(segs: list[dict], ends: list[float] | None = None) -> list[d
                 # Snapping costs nothing and is the difference between a card that
                 # enters on a thought and one that enters on a syllable.
                 nxt = segs[idx[-1] + 1] if idx[-1] + 1 < len(segs) else None
+                # 🔴 ONLY A LATENCY BEAT MAY BE CLOSED UP (EP66, 25 Dec 2026). Furniture is not in
+                # this list yet, so a midroll between two turns looks like one long gap. Closing it
+                # slid a clip 18s late, over the midroll, and the film came out 18.5s too long.
+                if nxt and nxt["from_s"] - segs[idx[-1]]["to_s"] > LATENCY_MAX_S:
+                    nxt = None
                 edge_to = nxt["from_s"] if nxt else segs[idx[-1]]["to_s"]
                 new_from = round(edge_to - segs[g]["dur_s"], 3)
                 if g > idx[0]:                       # graphic AFTER the stub
@@ -526,6 +531,9 @@ def _slide_graphics(segs: list[dict], ends: list[float] | None = None) -> list[d
             break
     return segs
 
+
+LATENCY_MAX_S = 1.0
+"""The longest gap between two turns that is only a beat of silence. Anything longer holds furniture."""
 
 SNAP_REACH_S = 0.60
 """How far a slid graphic will reach for a sentence end. EP49's needed 0.019s."""
@@ -737,7 +745,7 @@ def mapped_segments(d: pathlib.Path, epj: dict, tl: list[dict], cues: list[dict]
     # breach. **It is not a shot; it is three seconds of a shot that lasts forty-five.**
     for a, b in zip(mapped, mapped[1:]):
         gap = b["from_s"] - a["to_s"]
-        if 0.0 < gap <= 1.0:
+        if 0.0 < gap <= LATENCY_MAX_S:
             a["to_s"] = b["from_s"]
             a["dur_s"] = round(a["to_s"] - a["from_s"], 3)
             a["absorbed_beat_s"] = round(gap, 3)
@@ -945,10 +953,18 @@ def holes(segs: list[dict]) -> list[str]:
     return out
 
 
+def overlaps(segs: list[dict]) -> list[str]:
+    """Two pictures at one time. The pieces then add up to more film than there is, and everything
+    after the overlap is late (EP66, 25 Dec 2026: found only after every piece had been rendered)."""
+    name = lambda s: s.get("name") or s.get("card") or s.get("broll") or s["layout"]       # noqa: E731
+    return [f"PICTURES OVERLAP at {b['from_s']:.1f}s: {name(b)} starts {a['to_s'] - b['from_s']:.2f}s "
+            f"before {name(a)} ends." for a, b in zip(segs, segs[1:]) if a["to_s"] - b["from_s"] > 0.04]
+
+
 def violations(plan: dict) -> list[str]:
     """The five faults that have actually bitten this build before. Reported, not fixed."""
-    out = []
     segs = plan["segments"]
+    out = overlaps(segs)
 
     # 1 — OVERLAY-INPUT EXHAUSTION, AND THE TWO KINDS ARE NOT THE SAME QUESTION.
     #

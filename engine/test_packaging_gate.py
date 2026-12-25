@@ -402,6 +402,22 @@ def main():
     check("  but two genuinely different names still differ",
           ytl._fold("Hidden Aces") != ytl._fold("Squeeze Those Odds"))
 
+    print("\n-- the article's own title in the cover's small line (EP66) --")
+    two, cap = ["Gordon", "Steve"], "# GO FOR THOSE MAGIC MULTIPLES (Part 2)\n"
+    asks = lambda t: {"cover": {"article_title": t}}                                 # noqa: E731
+    z = {"headline": "TRIFECTA PROFITS", "sub": "Standouts and Multiples", "part": "Part 2",
+         "attribution": "Go for Those Magic Multiples · " + pg.cover_attribution(two)}
+    grade = lambda art: pg.zone_faults("ebook_cover", z, "Trifecta Profits",         # noqa: E731
+                                       "Standouts and Multiples", "Trifecta Profits Part 2", two, art)
+    check("the article's own title may stand in front of the suffix",
+          grade(pg.article_title_on_cover(asks("Go for Those Magic Multiples"), cap)) == [])
+    check("  control: refused when the episode does not ask for it", len(grade("")) > 0)
+    try:
+        pg.article_title_on_cover(asks("The method shrewd punters use"), cap); refused = False
+    except ValueError:
+        refused = True
+    check("  control: any line that is not the article's title is refused", refused)
+
     print("\n-- the engine actually RUNS it, and seats the words first --")
     prov = (HERE / "providers.py").read_text(encoding="utf-8")
     live = [ln for ln in prov.splitlines() if not ln.strip().startswith("#")]
