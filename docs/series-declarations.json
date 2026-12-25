@@ -43,6 +43,50 @@
       ],
       "_the_set_is_closed": "Six parts, Parts 1-6, the Ratings Guide run. A seventh episode is NOT a member because it looks like one -- adding a member is a change to this file, with a reason, and nothing derives membership at run time.",
       "_correction_on_the_record": "Two documents (ENGINE-FIXES-QUEUE.md item 6b, EP41-MORNING-BRIEF.md) say the series name was taken from EP39's page. That is wrong, measured 2026-08-30 across all six captures: EP39's page reads 'The essentials of form study' and the exact phrase appears there ZERO times. It appears on EP38's page, and on EP38's alone."
+    },
+    {
+      "name": "Trifecta Profits",
+      "set_by": "Hugh, content owner",
+      "recorded_on": "2026-12-26",
+      "recorded_by": "Claude Code, at Jodie's direction",
+      "citations": [
+        {
+          "what": "Hugh's approved Batch 1 e-book titles: 'Trifecta Profits Part 1: The Stats That Matter', 'Trifecta Profits Part 2: Standouts and Multiples', 'Trifecta Profits Part 3: The Best $50 Multiple'.",
+          "where": "PP Videos/Publishing House/Claude outputs/Claude outputs/Batch-1-Approved.docx, articles 1 to 3",
+          "verified": "2026-12-26, read from the file on disk"
+        },
+        {
+          "what": "The live website pages carry the series name: '(Trifecta Profits 1)', '(Trifecta Profits 2)', '(Trifecta Profits 3)'.",
+          "where": "The same file, 'Page title (live)' for articles 1 to 3",
+          "verified": "2026-12-26, read from the file; the live pages were not opened"
+        },
+        {
+          "what": "Jodie: 'EP67 is \"Trifecta Profits Part 3: The Best $50 Multiple\"', the same layout as Parts 1 and 2.",
+          "where": "Her instructions of 25 and 26 December 2026",
+          "verified": "2026-12-26"
+        }
+      ],
+      "members": [
+        {
+          "part": 1,
+          "ep": 65,
+          "capture": "docs/EP65-source-article-10-ideas-for-trifecta-profits-part-1.md",
+          "page_headline": "10 IDEAS FOR TRIFECTA PROFITS (Part 1)"
+        },
+        {
+          "part": 2,
+          "ep": 66,
+          "capture": "docs/EP66-source-article-go-for-those-magic-multiples-part-2.md",
+          "page_headline": "GO FOR THOSE MAGIC MULTIPLES (Part 2)"
+        },
+        {
+          "part": 3,
+          "ep": 67,
+          "capture": "docs/EP67-source-article-50-multiple-part-3.md",
+          "page_headline": "50 MULTIPLE? (Part 3), printed under WHAT'S THE BEST $"
+        }
+      ],
+      "_the_set_is_closed": "Three parts."
     }
   ]
 }

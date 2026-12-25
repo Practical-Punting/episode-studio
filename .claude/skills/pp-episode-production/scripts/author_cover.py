@@ -192,14 +192,10 @@ def main():
     # the field build spec A2 added for the lower-third supers; the cover's standing
     # suffix is computed from the same place, so a two-way cover says "read by Gordon
     # and Steve" and a single-presenter one is unchanged to the character.
-    article = ""
-    if cover.get("article_title"):
-        docs = Path(a.episode_json).resolve().parents[2] / "docs"
-        caps = sorted(docs.glob(f"{ep['episode']}-source-article-*.md"))
-        try:
-            article = pg.article_title_on_cover(ep, caps[0].read_text(encoding="utf-8") if caps else "")
-        except ValueError as err:
-            raise Halt(str(err))
+    try:
+        article = pg.article_title_for(ep, Path(a.episode_json).resolve().parents[2] / "docs")
+    except ValueError as err:
+        raise Halt(str(err))
     faults = pg.page_faults("ebook_cover", page,
                             ((ep.get("packaging") or {}).get("hook") or "").strip(),
                             ((ep.get("packaging") or {}).get("byline") or "").strip(),

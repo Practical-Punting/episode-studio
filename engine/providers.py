@@ -1095,6 +1095,27 @@ def _split_part(title: str) -> tuple[str, str | None]:
     return name, (part or None)
 
 
+def _rail_packaging(ep) -> tuple[str, str | None, str]:
+    """(name, part, byline) from the two board fields, whichever way the title is written.
+
+    The board may say "Trifecta Profits (Part 3)" with its line underneath, or the whole of
+    "Trifecta Profits Part 3: The Best $50 Multiple" in the title box (Jodie, 26 Dec 2026). The
+    words after the part ARE the small line, so if the board also has a byline they must agree:
+    two different lines cannot both be printed, and choosing one is not the engine's to do.
+    """
+    title, byline = (ep.get("title") or "").strip(), (ep.get("byline") or "").strip()
+    name, part = _split_part(title)
+    import packaging_gate as _pg                    # on the path: _split_part put it there
+    line = _pg.split_title(title)[2]
+    if line and byline and _pg.fold(line) != _pg.fold(byline):
+        raise EngineFlag(
+            f"The title on the board ends with \u201c{line}\u201d and the byline says "
+            f"\u201c{byline}\u201d. Only one of them can go under the title. Nothing has been "
+            f"built. Make the two the same on the board, or take the ending off the title, "
+            f"then clear this flag.")
+    return name, part, byline or line
+
+
 def _split_headline(title: str) -> tuple[str, str]:
     """Break a title into the WHITE setup and the ORANGE payoff.
 
@@ -1143,7 +1164,6 @@ def seat_packaging_from_rail(ep, ep_dir: Path) -> str:
     is LEFT ALONE, so a human who moved the line break keeps their break.
     """
     title = (ep.get("title") or "").strip()
-    byline = (ep.get("byline") or "").strip()
     if not title:
         raise EngineFlag(
             "the rail has no title for this episode, and the title IS the headline on "
@@ -1158,7 +1178,17 @@ def seat_packaging_from_rail(ep, ep_dir: Path) -> str:
 
     # THE NAME WITHOUT ITS PART, because `cover.part` says the part on its own line.
     # Swallowing it here as well makes the title card read "... PART 1 - Part 1".
-    name, part = _split_part(title)
+    name, part, byline = _rail_packaging(ep)
+    import packaging_gate as _pg
+    # THE E-BOOK MAY CARRY THE FULL FORM, name + part + the approved line, which is how Hugh titles
+    # his ("Trifecta Profits Part 3: The Best $50 Multiple"). It is kept only when every word of it
+    # is the board's; anything else is replaced by the title, as always. When it is kept, the line
+    # is shown the way that title capitals it, so the cover and the e-book's name match.
+    ebook_title = title
+    en, ept, eline = _pg.split_title(pack.get("ebook_title") or "")
+    if (part and eline and byline and ept == part and _pg.fold(en) == _pg.fold(name)
+            and _pg.fold(eline) == _pg.fold(byline)):
+        ebook_title, byline = pack["ebook_title"].strip(), eline
     if (pack.get("hook") or "").strip() != name:
         changed.append(f"packaging.hook {pack.get('hook')!r} -> {name!r}")
         pack["hook"] = name
@@ -1197,10 +1227,10 @@ def seat_packaging_from_rail(ep, ep_dir: Path) -> str:
     if (epj.get("title") or "").strip() != title:
         changed.append(f"title {str(epj.get('title'))[:40]!r} -> {title!r}")
         epj["title"] = title
-    if (pack.get("ebook_title") or "").strip() != title:
+    if (pack.get("ebook_title") or "").strip() != ebook_title:
         changed.append(f"packaging.ebook_title {str(pack.get('ebook_title'))[:40]!r} "
-                       f"-> {title!r}")
-        pack["ebook_title"] = title
+                       f"-> {ebook_title!r}")
+        pack["ebook_title"] = ebook_title
     # The channel line lives in youtube_title.py and nowhere else — asked for rather
     # than repeated here, so the house form stays a one-line change in one file.
     want_yt = _yt.derive(title)
@@ -1209,8 +1239,15 @@ def seat_packaging_from_rail(ep, ep_dir: Path) -> str:
                        f"-> {want_yt!r}")
         pack["youtube_title"] = want_yt
 
-    import packaging_gate as _pg
-    want_attr = f"{byline} · {_pg.COVER_ATTRIBUTION}" if byline else _pg.COVER_ATTRIBUTION
+    # `cover.article_title` (EP65-67): the article's own title leads the small line instead. The
+    # cover's builder and assert_packaging_carries_the_rail both prove it is the article's.
+    # That longer line wraps, so "with Gordon" is held together, as on EP65's cover.
+    article = (cov.get("article_title") or "").strip()
+    suffix = _pg.COVER_ATTRIBUTION
+    if article:
+        suffix = suffix.replace("with Gordon", "with\u00a0Gordon")
+    lead = article or byline
+    want_attr = f"{lead} · {suffix}" if lead else suffix
     if (cov.get("byline") or "").strip() != want_attr:
         changed.append(f"cover.byline {str(cov.get('byline'))[:52]!r} -> {want_attr!r}")
         cov["byline"] = want_attr
@@ -1248,9 +1285,15 @@ def assert_packaging_carries_the_rail(ep, ep_dir: Path) -> str:
     # `packaging.hook`, which the seating deliberately strips the part off (EP16's
     # convention), so the gate was asking the picture to say something the design puts
     # on a separate line. EP21 was the first series episode to reach it.
-    name, _part = _split_part(ep.get("title") or "")
-    res = pg.check_episode(ep_dir, name, ep.get("byline") or "",
-                           ep.get("title") or "")
+    name, _part, byline = _rail_packaging(ep)
+    p = ep_dir / "docs/episode.json"
+    epj = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
+    try:
+        article = pg.article_title_for(epj, ep_dir.parent / "docs")
+    except ValueError as e:
+        raise EngineFlag(f"The small line on the e-book cover is not the article's own title, so "
+                         f"nothing has been published. {e}")
+    res = pg.check_episode(ep_dir, name, byline, ep.get("title") or "", None, article)
     if res["blockers"]:
         raise EngineFlag(
             "The thumbnail or the title card is not carrying the words on the rail. "

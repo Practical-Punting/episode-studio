@@ -238,7 +238,31 @@ FIT_GAP = 8            # clear air between the copy block and the logo chip
 FIT_MARK = "/* == PP-THUMB-FIT (measured, not hand-set) == */"
 
 
-def fit_copy(path: str) -> str:
+TYPE_PX = {"l1": 96.0, "l2": 150.0, "part": 75.0}      # the template's own sizes
+
+
+def type_sizes(th) -> dict:
+    """The sizes the fit STARTS from: the template's, or `thumbnail.type_px` for a short headline
+    that can go bigger (Trifecta Profits, EP65-67: l1 140, l2 158, part 69). Before this the pair
+    were edited into the page by hand, and the next build would have put them back. The fit still
+    steps them down if they touch the logo."""
+    want = th.get("type_px")
+    if want is None:
+        return dict(TYPE_PX)
+    if (not isinstance(want, dict) or set(want) != set(TYPE_PX)
+            or not all(type(v) in (int, float) and 40 <= v <= 220 for v in want.values())):
+        raise Halt(f"thumbnail.type_px {want!r} must give l1, l2 and part a size from 40 to 220.")
+    return {k: float(want[k]) for k in TYPE_PX}
+
+
+def _with_sizes(src: str, sizes: dict) -> str:
+    css = f"{FIT_MARK}\n" + " ".join(f".{sel}{{font-size:{px:.1f}px !important}}"
+                                     for sel, px in sizes.items())
+    src = re.sub(re.escape(FIT_MARK) + r".*?(?=</style>)", "", src, flags=re.S)
+    return src.replace("</style>", css + "\n</style>", 1)
+
+
+def fit_copy(path: str, base: dict | None = None) -> str:
     """Render the authored page and step the copy block down until it clears the logo.
 
     Returns a one-line report. Measured in a real browser at the real canvas size,
@@ -249,7 +273,10 @@ def fit_copy(path: str) -> str:
     except ImportError:                                       # noqa: BLE001
         return "type fit SKIPPED — no Playwright; the copy block was not measured"
 
-    base = {"l1": 96.0, "l2": 150.0, "part": 75.0}
+    base = base or dict(TYPE_PX)
+    if base != TYPE_PX:
+        src = open(path, encoding="utf-8").read()
+        open(path, "w", encoding="utf-8", newline="\n").write(_with_sizes(src, base))
     measure = """() => {
       const r = s => { const e = document.querySelector(s);
                        if (!e) return null; const b = e.getBoundingClientRect();
@@ -285,13 +312,9 @@ def fit_copy(path: str) -> str:
                         f"the layout, not something to shrink away.")
                 k = nxt
                 steps += 1
-                css = (f"{FIT_MARK}\n"
-                       + " ".join(f".{sel}{{font-size:{px * k:.1f}px !important}}"
-                                  for sel, px in base.items()))
                 src = open(path, encoding="utf-8").read()
-                src = re.sub(re.escape(FIT_MARK) + r".*?(?=</style>)", "", src, flags=re.S)
                 open(path, "w", encoding="utf-8", newline="\n").write(
-                    src.replace("</style>", css + "\n</style>", 1))
+                    _with_sizes(src, {sel: px * k for sel, px in base.items()}))
         finally:
             br.close()
     if k == 1.0:
@@ -393,7 +416,7 @@ def main():
     tmp = os.path.join(a.out_dir, ".pp-copyfit.html")
     open(tmp, "w", encoding="utf-8", newline="\n").write(page)
     try:
-        report = fit_copy(tmp)
+        report = fit_copy(tmp, type_sizes(th))
         page = open(tmp, encoding="utf-8").read()
     except BaseException:
         # A halt here means the words genuinely do not fit. Leave no half-fitted page

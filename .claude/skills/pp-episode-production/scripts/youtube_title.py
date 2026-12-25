@@ -144,7 +144,7 @@ def derive_from(epj: dict) -> str:
 # and all three passed while disagreeing with each other.
 
 def _the_one_part_reader(s: str):
-    """`packaging_gate.strip_part` — THE studio's single definition of a series part.
+    """`packaging_gate.split_title` — THE studio's single definition of a series part.
 
     Imported here rather than reimplemented, and named so that anyone tempted to add a
     fifth reader meets the point first. ⚠️ The path insert is fault #4: this module's own
@@ -154,7 +154,7 @@ def _the_one_part_reader(s: str):
     """
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import packaging_gate as _pg
-    return _pg.strip_part(s or "")
+    return _pg.split_title(s or "")
 
 
 def _fold(s: str) -> str:
@@ -186,7 +186,7 @@ def _fold(s: str) -> str:
     `providers._split_part` already delegates to it, and now so does this. Any notation
     it learns, all three readers learn at once.
     """
-    name, part = _the_one_part_reader(s)
+    name, part, line = _the_one_part_reader(s)
     name = re.sub(r"[‐-―−-]+", "-", name)
     name = re.sub(r"\s*-\s*", " ", name)      # a separating dash reads as a space
     # ⚠️ TRAILING PUNCTUATION GOES TOO, AND ONLY HERE. `strip_part` deliberately leaves a
@@ -197,7 +197,22 @@ def _fold(s: str) -> str:
     name = re.sub(r"\s+", " ", name).strip(" -,;:").upper()
     # `strip_part` normalises every notation to "Part N", so the part contributes the
     # SAME token whatever punctuation the title used. That is the whole repair.
-    return f"{name} {part.upper()}".strip()
+    # …and the episode's own line after it stays in, or "Part 3" and "Part 3: The Best $50
+    # Multiple" would fold to one name for every episode, wrong line included.
+    line = re.sub(r"\s+", " ", line).strip(" -,;:").upper()
+    return f"{name} {part.upper()} {line}".strip()
+
+
+def with_its_own_line(epj: dict) -> set:
+    """The two names a PART may carry, folded: the series with its part, and that followed by the
+    episode's own approved line ("Trifecta Profits Part 3: The Best $50 Multiple" — Hugh's e-book
+    titles; Jodie, 26 Dec 2026). The line is the approved BYLINE and nothing else. Empty set when
+    the title has no part or there is no byline, so every other episode is held to ONE name."""
+    name, part, line = _the_one_part_reader(epj.get("title") or "")
+    byline = ((epj.get("packaging") or {}).get("byline") or "").strip()
+    if not (part and byline) or (line and _fold(line) != _fold(byline)):
+        return set()
+    return {_fold(f"{name} {part}"), _fold(f"{name} {part}: {byline}")}
 
 
 def episode_names(epj: dict) -> dict:
@@ -265,7 +280,7 @@ def check_one_name(epj: dict) -> list[str]:
                 + "\n     The names it may carry come from packaging._series in episode.json."]
     folded = {k: _fold(v) for k, v in names.items()}
     distinct = set(folded.values())
-    if len(distinct) <= 1:
+    if len(distinct) <= 1 or distinct <= with_its_own_line(epj):
         return []
     return ["THE EPISODE IS CALLED DIFFERENT THINGS IN DIFFERENT PLACES. A viewer "
             "meets this name on the title card, on the e-book cover and in the "

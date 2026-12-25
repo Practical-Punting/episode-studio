@@ -129,11 +129,28 @@ def article_title_on_cover(epj: dict, capture: str) -> str:
     want = (((epj or {}).get("cover") or {}).get("article_title") or "").strip()
     if not want:
         return ""
-    head = next((ln[2:].strip() for ln in (capture or "").splitlines() if ln.startswith("# ")), "")
-    if fold(want) != fold(strip_part(head)[0]):
+    lines = [ln.strip() for ln in (capture or "").splitlines() if ln.strip()]
+    at = next((i for i, ln in enumerate(lines) if ln.startswith("# ")), None)
+    head = lines[at][2:].strip() if at is not None else ""
+    ok = {fold(strip_part(head)[0])}
+    # A HEADLINE THE PAGE SPLITS OVER TWO LINES (EP67): "WHAT'S THE BEST $" above "50 MULTIPLE?
+    # (Part 3)". The capture keeps the first line in bold under the heading. Joined, and compared
+    # with the spaces out, because the page breaks it in the middle of "$50".
+    above = re.fullmatch(r"\*\*(.+)\*\*", lines[at + 1]) if head and at + 1 < len(lines) else None
+    joined = re.sub(r"\s+", "", fold(above.group(1) + strip_part(head)[0])) if above else None
+    if fold(want) not in ok and re.sub(r"\s+", "", fold(want)) != joined:
         raise ValueError(f"cover.article_title is {want!r} and the captured article is headed "
                          f"{head!r}. That line may only carry the article's own title.")
     return want
+
+
+def article_title_for(epj: dict, docs: Path) -> str:
+    """`article_title_on_cover`, with the capture found the one way: <docs>/<EPnn>-source-article-*.md.
+    The cover's builder and the engine's own check both ask here, so they cannot read two files."""
+    if not ((epj or {}).get("cover") or {}).get("article_title"):
+        return ""
+    caps = sorted(Path(docs).glob(f"{epj.get('episode')}-source-article-*.md"))
+    return article_title_on_cover(epj, caps[0].read_text(encoding="utf-8") if caps else "")
 
 
 # Where each zone lives in each page. The class and id names are part of the template
@@ -278,7 +295,37 @@ SERIES_PART = re.compile(
     r"\s*[—–\-:·]?\s*[(\[]?\s*\bpart\s+(\d+|[ivxl]+)\b\s*[)\]]?\s*$", re.I)
 
 
+# THE PART IN THE MIDDLE, WITH THE EPISODE'S OWN LINE AFTER IT (EP65-67, Jodie 26 Dec 2026):
+# "Trifecta Profits Part 3: The Best $50 Multiple", Hugh's e-book title form. It needs a NUMBER and
+# then a colon or a spaced dash, so "The Best Part of Betting" and "Part of the Game" are untouched.
+SERIES_PART_THEN_LINE = re.compile(
+    r"\s*[,—–\-:·]?\s*[(\[]?\s*\bpart\s+(\d+|[ivxl]+)\b\s*[)\]]?(?:\s*:\s*|\s+[—–\-]\s+)(?=\S)", re.I)
+
+
+def split_title(title: str):
+    """(name, part, line): the ONE reader of a title. `strip_part` is its first two.
+
+        'Trifecta Profits (Part 3)'                       -> ('Trifecta Profits', 'Part 3', '')
+        'Trifecta Profits Part 3: The Best $50 Multiple'  -> (..., 'Part 3', 'The Best $50 Multiple')
+
+    THE LINE IS HANDED BACK, NEVER DROPPED: whoever compares names must see it, or two different
+    names would read as one."""
+    t = (title or "").strip()
+    if SERIES_PART.search(t):
+        name, part = _part_at_the_end(t)
+        return name, part, ""
+    m = SERIES_PART_THEN_LINE.search(t)
+    if m and t[:m.start()].strip():
+        return t[:m.start()].strip(), f"Part {m.group(1)}", t[m.end():].strip()
+    return t, "", ""
+
+
 def strip_part(title: str):
+    """(name, part) of a title, wherever its series part is printed. See `split_title`."""
+    return split_title(title)[:2]
+
+
+def _part_at_the_end(title: str):
     """('Track Secrets', 'Part 4') from 'Track Secrets (Part 4)'.
 
     Anchored at the END, because that is where a series position is printed and a title
@@ -445,12 +492,12 @@ def built_pages(ep_dir: Path) -> dict:
 
 
 def check_episode(ep_dir: Path, title: str, byline: str,
-                  part_source: str = "", readers=None) -> dict:
+                  part_source: str = "", readers=None, article_title: str = "") -> dict:
     out = {"blockers": [], "checked": []}
     for kind, path in built_pages(ep_dir).items():
         out["checked"].append(f"{kind}: {path.name}")
         out["blockers"] += page_faults(kind, path.read_text(encoding="utf-8"),
-                                       title, byline, part_source, readers)
+                                       title, byline, part_source, readers, article_title)
     return out
 
 
