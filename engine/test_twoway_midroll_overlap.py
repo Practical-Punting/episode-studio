@@ -35,5 +35,8 @@ check("control: a plain beat is still closed up", not [s for s in near if s["tur
 a, b = seg(15, 0, 20), seg(None, 15, 30)
 check("an overlap is reported", len(ta.overlaps([a, b])) == 1)
 check("control: shots end to end are not", not ta.overlaps([seg(15, 0, 20), seg(None, 20, 30)]))
+tl = [{"kind": "furniture", "source": "m.mp4", "in_s": 100, "from_s": 20, "to_s": 40}]
+check("a shot starting before its man is on camera is reported", len(ta.sourceless([seg(None, 26.3, 47)], tl, 7)) == 1)
+check("control: one starting on his first frame is not", not ta.sourceless([seg(None, 27, 47)], tl, 7))
 print("ALL PASS" if not bad else f"{bad} FAILED")
 sys.exit(bool(bad))

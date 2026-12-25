@@ -798,6 +798,17 @@ def mapped_segments(d: pathlib.Path, epj: dict, tl: list[dict], cues: list[dict]
         have = _dur(have_broll[s["broll"]])
         if have + 0.05 < s["dur_s"]:
             gave = round(s["dur_s"] - have, 3)
+            # 🔴 FURNITURE CANNOT START EARLY: Gordon has no footage before his own first frame, so
+            # the renderer has nothing to draw (EP66, 25 Dec 2026). The clip starts later instead.
+            pv = mapped[i - 1] if i else None
+            if (i + 1 < len(mapped) and mapped[i + 1].get("furniture") and pv
+                    and pv.get("turn") == s.get("turn") and not pv["held"]):
+                s["from_s"] = pv["to_s"] = round(s["to_s"] - have, 3)
+                s["dur_s"] = round(have, 3)
+                pv["dur_s"] = round(pv["to_s"] - pv["from_s"], 3)
+                clamped.append({"slot": s["broll"], "at_s": s["from_s"],
+                                "gave_back_s": gave, "clip_s": round(have, 3)})
+                continue
             s["to_s"] = round(s["from_s"] + have, 3)
             s["dur_s"] = round(have, 3)
             if i + 1 < len(mapped):
@@ -961,10 +972,16 @@ def overlaps(segs: list[dict]) -> list[str]:
             f"before {name(a)} ends." for a, b in zip(segs, segs[1:]) if a["to_s"] - b["from_s"] > 0.04]
 
 
+def sourceless(segs: list[dict], tl: list[dict], head_s: float) -> list[str]:
+    """A shot of a man that starts where no recording of him does: the renderer would halt on it."""
+    return [f"NO FOOTAGE at {s['from_s']:.1f}s: {s.get('name') or s['layout']} starts where no recording does."
+            for s in segs if not (s.get("card") or s.get("broll")) and source_window(s, tl, head_s) is None]
+
+
 def violations(plan: dict) -> list[str]:
     """The five faults that have actually bitten this build before. Reported, not fixed."""
     segs = plan["segments"]
-    out = overlaps(segs)
+    out = overlaps(segs) + sourceless(segs, plan["timeline"], TITLE_HEAD_S)
 
     # 1 — OVERLAY-INPUT EXHAUSTION, AND THE TWO KINDS ARE NOT THE SAME QUESTION.
     #
