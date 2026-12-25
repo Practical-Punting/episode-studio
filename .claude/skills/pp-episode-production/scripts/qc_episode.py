@@ -388,6 +388,21 @@ def stage_rms(qc, final):
 # ---------------------------------------------------------------------------
 MIDROLL_WINDOW = 9
 
+# ONE-OFF EXCEPTIONS: {(this episode, the episode it repeats): the line's opening words}.
+# EP67 / EP66 — JODIE'S DECISION, 26 DEC 2026 (docs/PP-RULINGS.md A34): Gordon's finished EP67
+# render says EP66's line; she watched it, it is clean, and she kept it. It excuses that line,
+# between those two episodes, and nothing else. NOT a way round the rule: a new entry needs a
+# new decision of hers. The SAME table is in render_ready.py; test_midroll_exception.py compares them.
+MIDROLL_EXCEPTIONS = {
+    (67, 66): "Small detour, then we're done with it.",
+}
+
+
+def midroll_excused(mine_text, ep_dir, other_dir):
+    """True only for a repeat Jodie approved: this line, this pair of episodes."""
+    opening = MIDROLL_EXCEPTIONS.get((_ep_num(ep_dir), _ep_num(other_dir)))
+    return bool(opening) and mine_text.startswith(opening)
+
 
 def _ep_num(folder_path):
     """Episode number parsed from a PP-EPnn folder path, or None.
@@ -515,6 +530,8 @@ def midroll_clash(mine_text, ep_dir, window=MIDROLL_WINDOW):
     for _n, other in prior:
         try:
             if mine_text and mine_text in open(other, encoding="utf-8").read():
+                if midroll_excused(mine_text, ep_dir, os.path.dirname(os.path.dirname(other))):
+                    continue
                 return os.path.basename(os.path.dirname(os.path.dirname(other))), len(prior)
         except OSError:
             continue

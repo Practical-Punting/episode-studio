@@ -1233,7 +1233,11 @@ def seat_packaging_from_rail(ep, ep_dir: Path) -> str:
         pack["ebook_title"] = ebook_title
     # The channel line lives in youtube_title.py and nowhere else — asked for rather
     # than repeated here, so the house form stays a one-line change in one file.
+    # A title a PERSON set (packaging.youtube_title_set_by) is kept, and the board's copy of it
+    # is the home. Every other episode takes the house form, as always.
     want_yt = _yt.derive(title)
+    if _yt.set_by_hand(epj):
+        want_yt = (ep.get("youtube_title") or "").strip() or _yt.decided(epj)
     if (pack.get("youtube_title") or "").strip() != want_yt:
         changed.append(f"packaging.youtube_title {str(pack.get('youtube_title'))[:40]!r} "
                        f"-> {want_yt!r}")
@@ -4548,6 +4552,9 @@ class RealProvider:
             "ONE decided title on line 1. Do NOT offer alternatives: a file that "
             "asks a question is a halt wearing a text file's clothes, and the "
             "title is derived, not chosen.\n"
+            "EXCEPTION: if docs/episode.json has packaging.youtube_title_set_by, a person has "
+            "set the title. Line 1 is then packaging.youtube_title EXACTLY as written there, "
+            "with no channel line added.\n"
             "Leave the e-book link as the placeholder the kit specifies — a human "
             "pastes the real one at upload.\n"
             # A POINTER WITH A CONSEQUENCE, NOT A RESTATEMENT: the banners are spelled
@@ -5034,6 +5041,11 @@ class RealProvider:
         import commission as com
 
         d = self.dir(ep)
+        # The title on the board may have been set by hand since the cards were built. Seat it
+        # again first, so the copy is written with it and can never overwrite it with an older one.
+        epj = self.epjson(ep)
+        if (epj.get("packaging") or {}).get("youtube_title_set_by"):
+            print(f"    {seat_packaging_from_rail(ep, d)}")
         hits = list((d / "output").glob("*youtube*.txt"))
         # 🔴 ON BY DEFAULT, IN CODE, FOR THIS ONE STEP — 6 Aug 2026.
         # Jodie: "I want the youtube copy thing fixed please!"

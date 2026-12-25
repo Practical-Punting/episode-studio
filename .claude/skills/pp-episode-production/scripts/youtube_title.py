@@ -136,6 +136,21 @@ def derive_from(epj: dict) -> str:
     return derive(title_of(epj))
 
 
+def set_by_hand(epj: dict) -> bool:
+    """True when a person set this episode's YouTube title instead of taking the house form.
+
+    `packaging.youtube_title_set_by` names who and when ("Jodie, 26 Dec 2026"); with no name
+    there is no exception. First used for EP67 (docs/PP-RULINGS.md A34)."""
+    pack = epj.get("packaging") or {}
+    return bool(str(pack.get("youtube_title_set_by") or "").strip()
+                and str(pack.get("youtube_title") or "").strip())
+
+
+def decided(epj: dict) -> str:
+    """THE title: the one a person set, or the house form for every other episode."""
+    return epj["packaging"]["youtube_title"].strip() if set_by_hand(epj) else derive_from(epj)
+
+
 # --- ONE NAME EVERYWHERE A VIEWER LOOKS --------------------------------------
 #
 # THE ASSERTION THAT WAS MISSING, AND ITS ABSENCE IS WHY THIS SHIPPED FOUR TIMES.
@@ -225,6 +240,8 @@ def episode_names(epj: dict) -> dict:
     yt = (pack.get("youtube_title") or "")
     if yt.endswith(SEP + CHANNEL_LINE):
         yt = yt[: -len(SEP + CHANNEL_LINE)]
+    elif set_by_hand(epj):
+        yt = yt.rsplit(SEP, 1)[0]      # her own ending; the NAME in front of it is still checked
     return {
         "episode.json -> title": epj.get("title") or "",
         "the TITLE CARD (cover.title_setup + title_payoff + part)": card,
@@ -295,7 +312,7 @@ def check_one_name(epj: dict) -> list[str]:
 MENU = re.compile(r"^\s*(RECOMMENDED|RECOMMENDATION|ALTERNATIVE|OPTION)\b", re.I)
 
 
-def check_text(text: str, title: str) -> list[str]:
+def check_text(text: str, title: str, house_form: bool = True) -> list[str]:
     """What is wrong with the file a human will paste from. Empty list = nothing.
 
     Judged on the ARTEFACT — the bytes Jodie opens — not on the code that wrote it.
@@ -310,7 +327,7 @@ def check_text(text: str, title: str) -> list[str]:
             f"     wanted: {title!r}\n"
             f"     The title goes on line 1, alone, so the first thing anyone opening "
             f"this file sees is the decision — not a preamble and not a menu.")
-    if not first.endswith(SEP + CHANNEL_LINE):
+    if house_form and not first.endswith(SEP + CHANNEL_LINE):
         problems.append(
             f"line 1 does not end with {SEP + CHANNEL_LINE!r}. That is the house form: "
             f"the episode-specific part leads and the channel line closes.")
@@ -341,13 +358,13 @@ def main():
 
     if a.derive:
         epj = json.load(open(a.derive, encoding="utf-8"))
-        print(derive_from(epj))
+        print(decided(epj))
         return 0
     if a.check:
         epj = json.load(open(a.check[0], encoding="utf-8"))
-        title = derive_from(epj)
+        title = decided(epj)
         text = open(a.check[1], encoding="utf-8").read()
-        problems = check_text(text, title)
+        problems = check_text(text, title, house_form=not set_by_hand(epj))
         problems += check_one_name(epj)
         stored = ((epj.get("packaging") or {}).get("youtube_title") or "").strip()
         if stored and stored != title:

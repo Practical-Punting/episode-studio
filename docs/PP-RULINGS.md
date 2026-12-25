@@ -1282,3 +1282,25 @@ take, a second episode, or a test. Each of those is a new press or a new say-so.
 all still human); the two-way renders (not tested through the connector; SSML `<break>` is
 not documented on the video tools); spending above the per-render estimate — a send whose
 estimate is out of line stops and asks.
+
+## A34 · 26 Dec 2026 — 🎟️ EP67 ONLY: IT MAY REPEAT EP66'S MIDROLL LINE, AND ITS YOUTUBE TITLE IS HERS · **Jodie**
+
+> *"I approve a one-off exception to the repeated-paragraph rule, for EP67 only. It may use the
+> same "Small detour, then we're done with it..." paragraph as EP66. Don't change the rule for
+> any other episode."* — Jodie, 26 Dec 2026.
+
+**Why:** Gordon's EP67 render (`7ec13cead33a474a82485c5ab31dc2e5`) was made with line L7 before
+the script moved to L8. She watched it, says it sounds really good, that part included, and kept it.
+
+**Enforced:** `MIDROLL_EXCEPTIONS` in `render_ready.py` and `qc_episode.py` (one entry, EP67
+against EP66, that line). `engine/test_midroll_exception.py` proves EP68 and every other pair still fail.
+
+**EP67's titles, also her decision:**
+- YouTube: `Trifecta Profits Part 3: The Best $50 Multiple | Trifecta and First 4 Combinations`
+- E-book: `Trifecta Profits Part 3: The Best $50 Multiple`
+
+The YouTube title is kept by `packaging.youtube_title_set_by` in the episode's `episode.json`.
+With a name in it, the board's title is used as it stands. Without one, A9's house form applies.
+
+**Does NOT cover:** a repeat in any other episode, or a hand-set YouTube title for any episode
+she has not named. The nine-episode window (`MIDROLL_WINDOW`) has not moved.
