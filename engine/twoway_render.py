@@ -319,6 +319,23 @@ def frames_between(t0: float, t1: float) -> int:
     return int(round(t1 * FPS) - round(t0 * FPS))
 
 
+def stamp_picture_keys(segs: list[dict], listeners: dict) -> None:
+    """Put into each segment what its picture ALSO depends on, so `piece_path` can name it.
+
+    🔴 EP66 cut 1, 25 Dec 2026: the plan moved after a halted build, the listening footage was
+    chosen again, and seven two-box shots kept their old pieces — same number, same length, a
+    different stretch of Gordon. The ledger described footage the film did not show. A dissolve
+    fades out of the shot BEFORE it, so it is keyed on that shot too."""
+    for s in segs:
+        pk = listeners.get(s["n"])
+        if pk:
+            s["listen_key"] = hashlib.md5(
+                f"{pk['man']}|{pathlib.Path(pk['source']).name}|{pk['in_s']:.3f}".encode()).hexdigest()[:6]
+    for a, b in zip(segs, segs[1:]):
+        if b.get("dissolve_in_frames"):
+            b["before_key"] = hashlib.md5(piece_path(a, pathlib.Path()).name.encode()).hexdigest()[:6]
+
+
 def piece_path(seg: dict, work: pathlib.Path) -> pathlib.Path:
     """Where segment `seg` lives on disk — ONE definition, used by the renderer and by
     the finisher, so they cannot disagree about which file is this segment's.
@@ -335,6 +352,7 @@ def piece_path(seg: dict, work: pathlib.Path) -> pathlib.Path:
     # `twoway_assemble.build_plan` (EP56 cut 3: a re-made card at the same length was served
     # the old card's piece). Segments without a clip keep their old names, so no cache moves.
     sk = f"-{seg['source_key']}" if seg.get("source_key") else ""
+    sk += f"-L{seg['listen_key']}" if seg.get("listen_key") else ""      # see stamp_picture_keys
     return (work / f"seg-{seg['n']:03d}-"
                    f"{frames_between(seg['from_s'], seg['to_s'])}f-{rk}{sk}.mp4")
 
@@ -347,7 +365,8 @@ def final_piece_path(seg: dict, work: pathlib.Path) -> pathlib.Path:
     plan, without re-rendering the composite underneath it."""
     p = piece_path(seg, work)
     n = seg.get("dissolve_in_frames")
-    return p.with_name(p.stem + f"-x{n}.mp4") if n else p
+    bk = f"-{seg['before_key']}" if seg.get("before_key") else ""        # see stamp_picture_keys
+    return p.with_name(p.stem + f"-x{n}{bk}.mp4") if n else p
 
 
 def apply_dissolve(before: pathlib.Path, piece: pathlib.Path, frames: int,
@@ -1450,6 +1469,7 @@ def main() -> int:
         raise Unrenderable("the listening plan breaks the bed rules:\n  - "
                            + "\n  - ".join(b2b))
 
+    stamp_picture_keys(plan["segments"], ctx["listeners"])
     work = pathlib.Path(a.work) if a.work else (d / "renders/_pieces")
     work.mkdir(parents=True, exist_ok=True)
     segs = plan["segments"]

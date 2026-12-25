@@ -38,5 +38,19 @@ check("control: shots end to end are not", not ta.overlaps([seg(15, 0, 20), seg(
 tl = [{"kind": "furniture", "source": "m.mp4", "in_s": 100, "from_s": 20, "to_s": 40}]
 check("a shot starting before its man is on camera is reported", len(ta.sourceless([seg(None, 26.3, 47)], tl, 7)) == 1)
 check("control: one starting on his first frame is not", not ta.sourceless([seg(None, 27, 47)], tl, 7))
+import twoway_render as tr
+W = pathlib.Path("w")
+
+
+def names(in_s):
+    a, b = seg(20, 0, 10), dict(seg(21, 10, 20), dissolve_in_frames=6)
+    tr.stamp_picture_keys([a, b], {a["n"]: {"man": "DJ", "source": "bed.mp4", "in_s": in_s}})
+    return tr.final_piece_path(a, W).name, tr.final_piece_path(b, W).name
+
+
+one, two = names(25.6), names(28.6)
+check("other listening footage is another piece", one[0] != two[0], one[0])
+check("and the dissolve out of that shot is another piece too", one[1] != two[1], one[1])
+check("control: the same choice keeps its piece", one == names(25.6))
 print("ALL PASS" if not bad else f"{bad} FAILED")
 sys.exit(bool(bad))
