@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """test_picture_blocks.py — the picture cards (EP65, 24 Dec 2026).
 
-    python engine/test_picture_blocks.py
+    python engine/test_picture_blocks.py          every layout
+    python engine/test_picture_blocks.py 1/2      every second layout from the first (then 2/2)
 
 Samples: engine/testdata/picture_blocks.json, EP65's own cards. The article here is the samples'
 own trace sentences, so nothing on the Drive is needed. What must be REFUSED is tried first."""
@@ -107,6 +108,11 @@ looks = [f.stem for f in sorted((SKILL / "assets/cards/blocks").glob("*.html"))
          if ac.load_block(f.stem)["schema"].get("look")]
 check("every block with the picture look has a sample here", looks == sorted(CARDS), (looks, sorted(CARDS)))
 check("each may do the job 'relate'", all(b in ac.JOB_BLOCKS["relate"] for b in looks))
+if sys.argv[1:]:                      # the pages are the slow half, so parts may run side by side
+    n, of = map(int, sys.argv[1].split("/"))
+    assert 1 <= n <= of, "say which part: 1/2, then 2/2"
+    looks = looks[n - 1::of]
+    print(f"  PART {n} of {of}: {', '.join(looks)}")
 
 print("\n-- a row timed to his words keeps its own label (A17) --")
 

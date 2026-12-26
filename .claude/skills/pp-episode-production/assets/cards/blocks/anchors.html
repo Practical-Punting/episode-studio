@@ -1,0 +1,51 @@
+<!--@schema
+{
+  "precedent": [
+    "EP68"
+  ],
+  "look": "picture",
+  "note": "A First 4 as its four finishing slots: two trusted horses that have to fill the first two, and the unnumbered rest behind them. The crowd carries no count on purpose: the article gives none.",
+  "required": [
+    "trust",
+    "rest"
+  ],
+  "optional": [],
+  "lists": {}
+}
+-->
+<!--@css-->
+.an .s{position:absolute;top:0;width:395px;}
+.an .h{font-size:76px;text-align:center;color:var(--soft);}
+.an .bx{height:300px;margin-top:16px;background:var(--track);border-radius:16px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:18px;}
+.an .top{border:8px solid var(--hot);}
+.an .tok{flex:none;width:136px;height:136px;border-radius:50%;background:var(--hot);color:#fff;font-size:92px;line-height:136px;text-align:center;}
+.an .or{font-size:44px;font-weight:700;}
+.an .cr{display:grid;grid-template-columns:repeat(5,1fr);gap:18px;padding:30px;}
+.an .cr i{width:46px;height:46px;border-radius:50%;background:var(--bar);justify-self:center;align-self:center;}
+.an .s1{left:0}.an .s2{left:435px}.an .s3{left:870px}.an .s4{left:1305px}
+.an .br{position:absolute;top:436px;width:830px;height:12px;border-radius:6px;}
+.an .cp{position:absolute;top:474px;width:830px;text-align:center;font-size:84px;text-transform:uppercase;}
+.an .le{left:0}.an .ri{left:870px}
+.an .br.le{background:var(--hot)}.an .br.ri{background:var(--bar)}
+.an .cp.le{color:var(--hot)}
+<!--@print-->
+
+<!--@markup-->
+  <div class="pic an">
+    <div class="s s1" id="s1"><div class="num h">1st</div><div class="bx top"><div class="num tok">A</div><div class="or">or</div><div class="num tok">B</div></div></div>
+    <div class="s s2" id="s2"><div class="num h">2nd</div><div class="bx top"><div class="num tok">B</div><div class="or">or</div><div class="num tok">A</div></div></div>
+    <div class="s s3" id="s3"><div class="num h">3rd</div><div class="bx cr"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="s s4" id="s4"><div class="num h">4th</div><div class="bx cr"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="br le" id="b1"></div><div class="br ri" id="b2"></div>
+    <div class="num cp le" id="trust">{{trust}}</div>
+    <div class="num cp ri" id="rest">{{rest}}</div>
+  </div>
+<!--@anim-->
+ {"sel":"#s1","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":360,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#s2","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":640,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#s3","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":920,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#s4","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":1200,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#b2","kf":[{"opacity": 0}, {"opacity": 1}],"opts":{"duration":260,"delay":1460,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#rest","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":1460,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#b1","kf":[{"opacity": 0}, {"opacity": 1}],"opts":{"duration":260,"delay":2100,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#trust","kf":[{"opacity": 0, "transform": "scale(1.18)"}, {"opacity": 1, "transform": "scale(1)"}],"opts":{"duration":340,"delay":2100,"easing":"cubic-bezier(0.2,0,0,1)"}}

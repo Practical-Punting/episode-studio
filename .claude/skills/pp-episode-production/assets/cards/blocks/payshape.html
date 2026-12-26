@@ -1,0 +1,44 @@
+<!--@schema
+{
+  "precedent": [
+    "EP68"
+  ],
+  "look": "picture",
+  "note": "Two kinds of bet by the SHAPE of what comes back: a little every time, against nothing much and then one big one. Shape only, never amounts, and the card says so.",
+  "required": [
+    "steady",
+    "steady_say",
+    "spike",
+    "spike_say"
+  ],
+  "optional": [],
+  "lists": {}
+}
+-->
+<!--@css-->
+.ps .p{position:absolute;top:0;width:820px;height:630px;}
+.ps .p1{left:0}.ps .p2{left:880px}
+.ps .h{font-size:84px;text-transform:uppercase;}
+.ps .g{position:relative;height:330px;margin-top:14px;border-bottom:8px solid var(--track);display:flex;align-items:flex-end;justify-content:space-between;}
+.ps .g i{width:62px;border-radius:8px 8px 0 0;background:var(--bar);height:66px;}
+.ps .p2 .g i{height:12px;}
+.ps .p2 .g i.big{height:330px;background:var(--hot);}
+.ps .c{margin-top:22px;font-size:72px;line-height:1.05;}
+.ps .n{position:absolute;left:0;top:598px;font-size:34px;color:var(--soft);}
+<!--@print-->
+
+<!--@markup-->
+  <div class="pic ps">
+    <div class="p p1"><div class="num h" id="h1">{{steady}}</div><div class="g" id="g1"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="num c" id="c1">{{steady_say}}</div></div>
+    <div class="p p2"><div class="num h" id="h2">{{spike}}</div><div class="g" id="g2"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="big" id="big"></i><i></i><i></i></div><div class="num c hot" id="c2">{{spike_say}}</div></div>
+    <div class="n" id="n">The shape of the returns, not the amounts</div>
+  </div>
+<!--@anim-->
+ {"sel":"#h1","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":360,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#g1","kf":[{"clipPath": "inset(0 100% 0 0)"}, {"clipPath": "inset(0 0% 0 0)"}],"opts":{"duration":600,"delay":420,"easing":"cubic-bezier(0.05,0.7,0.1,1)"}},
+ {"sel":"#c1","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":740,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#h2","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":1060,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#g2","kf":[{"clipPath": "inset(0 100% 0 0)"}, {"clipPath": "inset(0 0% 0 0)"}],"opts":{"duration":600,"delay":1120,"easing":"cubic-bezier(0.05,0.7,0.1,1)"}},
+ {"sel":"#n","kf":[{"opacity": 0}, {"opacity": 1}],"opts":{"duration":260,"delay":1300,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#big","kf":[{"clipPath": "inset(96% 0 0 0)"}, {"clipPath": "inset(0% 0 0 0)"}],"opts":{"duration":340,"delay":2050,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#c2","kf":[{"opacity": 0, "transform": "scale(1.18)"}, {"opacity": 1, "transform": "scale(1)"}],"opts":{"duration":340,"delay":2100,"easing":"cubic-bezier(0.2,0,0,1)"}}

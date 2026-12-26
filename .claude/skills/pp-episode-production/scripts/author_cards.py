@@ -368,7 +368,9 @@ JOB_BLOCKS = {
                "gauge", "stakes", "swapslots", "tilefield", "coins",
                "standout", "combos", "areas",
                # EP67: who fills each finishing place, and how the cost is worked
-               "podium", "sum", "fills", "trade", "gatefill"},
+               "podium", "sum", "fills", "trade", "gatefill",
+               # EP68: a First 4 on its trusted horses, and two bets by the shape of the return
+               "anchors", "payshape"},
     "orient": {"steps", "slate"},
     # `locate` is the rail modifier — it rides on any block, so it constrains none.
     "locate": None,

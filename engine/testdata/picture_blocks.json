@@ -632,5 +632,35 @@
    "others": "This gives you ABC for first and second and for third you have those three plus another seven.",
    "cost": "A $50 combination would provide you with, say, a linkup of 3x3x10, costing $48."
   }
+ },
+ "anchors": {
+  "job": "relate",
+  "eyebrow": "How the big punter builds a First 4",
+  "headline_display": "It all rests on two horses",
+  "content": {
+   "trust": "Two or three he trusts",
+   "rest": "Built around them"
+  },
+  "trace": {
+   "trust": "His preferred method is the standout, in races where he believes he can identify two or even three horses which will win, or at least run in the first two.",
+   "headline": "He doesn’t mind who knows that he builds his first 4 selections around these two or three horses in which he has the utmost confidence.",
+   "eyebrow": "He doesn’t mind who knows that he builds his first 4 selections around these two or three horses in which he has the utmost confidence."
+  }
+ },
+ "payshape": {
+  "job": "relate",
+  "eyebrow": "What each bet is trying to do",
+  "headline_display": "You are not betting like him",
+  "content": {
+   "steady": "His betting",
+   "steady_say": "Up to 10% profit",
+   "spike": "Your First 4",
+   "spike_say": "One big one, now and again"
+  },
+  "trace": {
+   "steady_say": "The sticky bit here is that he is looking to make up to 10 per cent (a very good return, particularly these days) after all expenses, and so he has no qualms about spreading his bets over a vast multitude of horses in four of five races during the afternoon.",
+   "spike_say": "Well, it does to me anyway, because if you strike one now and again there’s an enormous thrill involved and usually quite a bit of money; the catch is to keep the whole thing in check and maintain a very close watch on exactly how much you are outlaying on what is essentially a glorified “intelligent lottery ticket”.",
+   "spike": "And so I put to you the first proposition, which is that if you want to have a small first 4 wager and regard it as your weekend lotto adventure, it seems to make a whole lot of sense."
+  }
  }
 }

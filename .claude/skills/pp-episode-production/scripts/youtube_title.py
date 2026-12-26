@@ -146,6 +146,15 @@ def set_by_hand(epj: dict) -> bool:
                 and str(pack.get("youtube_title") or "").strip())
 
 
+def ruled_as_it_stands(epj: dict) -> bool:
+    """True when Jodie gave this exact YouTube title, knowing it is not the episode's name.
+
+    `packaging.youtube_title_ruled` holds her words. One letter different and this is False, so
+    the one-name check judges the title as usual. EP68 and EP69 (docs/PP-RULINGS.md A34)."""
+    pack = epj.get("packaging") or {}
+    return set_by_hand(epj) and pack.get("youtube_title_ruled") == pack["youtube_title"].strip()
+
+
 def decided(epj: dict) -> str:
     """THE title: the one a person set, or the house form for every other episode."""
     return epj["packaging"]["youtube_title"].strip() if set_by_hand(epj) else derive_from(epj)
@@ -284,6 +293,8 @@ def check_one_name(epj: dict) -> list[str]:
     episode's own name, or the two combined — and still fails on any other mismatch.
     Every other episode must carry ONE name everywhere, as before."""
     names = episode_names(epj)
+    if ruled_as_it_stands(epj):
+        names.pop("YOUTUBE (packaging.youtube_title, suffix removed)")
     allowed = series_names(epj)
     if allowed is not None:
         stray = {k: v for k, v in names.items() if _words(v) not in allowed}

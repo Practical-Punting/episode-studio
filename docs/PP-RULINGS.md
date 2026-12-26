@@ -1302,5 +1302,13 @@ against EP66, that line). `engine/test_midroll_exception.py` proves EP68 and eve
 The YouTube title is kept by `packaging.youtube_title_set_by` in the episode's `episode.json`.
 With a name in it, the board's title is used as it stands. Without one, A9's house form applies.
 
+**EP68 and EP69, her decision the same day:** *"The board's words must win everywhere."*
+- EP68 YouTube: `First 4 vs Trifecta: Which Exotic Bet Pays Better?`
+- EP69 YouTube: `First 4 Betting Strategies: 3 Combinations for $24`
+
+Neither is the episode's name, so her exact words also sit in `packaging.youtube_title_ruled`, and
+`youtube_title.check_one_name` lets that title, letter for letter, stand. The title card, cover,
+thumbnail and e-book must still carry the episode's own name.
+
 **Does NOT cover:** a repeat in any other episode, or a hand-set YouTube title for any episode
 she has not named. The nine-episode window (`MIDROLL_WINDOW`) has not moved.

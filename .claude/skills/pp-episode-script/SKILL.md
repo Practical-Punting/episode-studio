@@ -501,7 +501,7 @@ a card. That is a quota, and it produced cards that were Gordon's sentence in a 
 - **One large orange payoff.** Everything else is white or grey.
 - **Never a chopped-up sentence.** No card carries words Gordon is saying.
 - **Reach for a picture block first** — the blocks marked `look: picture` (columns, tracks, places,
-  divide, scale, pour, formlines, gauge, stakes, swapslots, tilefield, coins, standout, combos, areas, podium, sum, fills, trade, gatefill). They fill the frame,
+  divide, scale, pour, formlines, gauge, stakes, swapslots, tilefield, coins, standout, combos, areas, podium, sum, fills, trade, gatefill, anchors, payshape). They fill the frame,
   and their lengths, counts and positions are worked out from the traced figure.
 - **Every finished card is LOOKED AT before the final render (EP66 on).** The build stops until each
   has a recorded sound-off verdict (`engine/stills_review.py`).

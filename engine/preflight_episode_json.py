@@ -385,12 +385,20 @@ BUILD_WRITTEN_KEYS = {
     # convention and a guard. Left unexempt it would report as a missing convention and
     # HALT EVERY EPISODE at audit_inputs.
     "build.early_cta.at",
+    # …and WHEN HE SAYS EACH POINT ON A CARD (A17), measured from the finished recording.
+    # EP68, 26 Dec 2026: EP65 and EP67 both carry these, under some of the same card
+    # numbers, so EP68 was halted for not having them before it had been recorded. The only
+    # way past was to make timings up. The two beside it are written by the two-way build
+    # after the same measurement.
+    "build.a17",
+    "build.a17_hold_floor",
+    "build.a17_late_dropped",
 }
 
 
 def _is_build_written(key: str) -> bool:
     """True if this key (or its parent block) is written BY the build, not authored."""
-    return any(key == k or key.startswith(k + ".") for k in BUILD_WRITTEN_KEYS)
+    return any(key == k or key.startswith((k + ".", k + "[")) for k in BUILD_WRITTEN_KEYS)
 
 
 # ------------------------------------------------- keys that are A CARD'S OWN SHAPE

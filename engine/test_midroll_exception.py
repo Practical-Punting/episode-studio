@@ -84,5 +84,16 @@ check("CONTROL with nobody's name on it, the house form comes back", s2["packagi
 s3 = seated({**RAIL, "youtube_title": "Quinella Profits Part 3 | Combinations"}, epj(youtube_title=HERS, **BY))
 check("CONTROL a set title that names another episode is still caught", bool(yt.check_one_name(s3)))
 
+# EP68 and EP69 (26 Dec 2026): the YouTube title Jodie gave is not the episode's name.
+YT68 = "First 4 vs Trifecta: Which Exotic Bet Pays Better?"
+R68 = {"title": "First 4 vs Trifecta", "byline": "Which exotic pays better?", "youtube_title": YT68}
+OLD = {"title": "An Old Name", "packaging": {"youtube_title": "x", **BY, "youtube_title_ruled": YT68}}
+s4 = seated(R68, OLD)
+check("the exact title she ruled stands", s4["packaging"]["youtube_title"] == YT68 and not yt.check_one_name(s4))
+check("CONTROL one word different and it is caught",
+      bool(yt.check_one_name(seated({**R68, "youtube_title": YT68.replace("Pays", "Is")}, OLD))))
+s4["packaging"]["ebook_title"] = "Some Other Name"
+check("CONTROL the e-book must still carry the episode's name", bool(yt.check_one_name(s4)))
+
 print("ALL PASS" if not bad else f"{len(bad)} FAILED")
 sys.exit(1 if bad else 0)
