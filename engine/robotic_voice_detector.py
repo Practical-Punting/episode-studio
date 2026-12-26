@@ -72,7 +72,7 @@ TIME_STEP = 0.01          # 10ms Praat analysis frames, well inside a 1s hop
 def extract_wav(src: Path, wav_out: Path, sr: int = 16000) -> None:
     """Mono 16kHz PCM via ffmpeg. Pitch/HNR analysis needs none of a video's
     frames or a stereo mix in memory -- this keeps the whole pipeline to a few
-    tens of MB, deliberately, on an 8GB machine shared with another project's
+    tens of MB, deliberately, on a machine shared with another project's
     builds."""
     cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(src),
            "-ac", "1", "-ar", str(sr), "-c:a", "pcm_s16le", str(wav_out)]

@@ -7,10 +7,10 @@
 `twoway_assemble` decides WHAT is on screen and when, and refuses to hand over a plan
 that breaks a rule. This renders it.
 
-🔴 SEGMENT BY SEGMENT, THEN CONCAT — NOT ONE GIANT FILTER GRAPH. This machine has 8 GB
+🔴 SEGMENT BY SEGMENT, THEN CONCAT — NOT ONE GIANT FILTER GRAPH. This machine has 32 GB
 and shares it with another production line. A single graph over thirteen minutes with
 two 1080p video inputs, fifteen card overlays and seven clips is the shape that pages,
-and a job that pages on 8 GB does not run slowly, it dies mid-write. Per-segment pieces
+and a job that runs out of memory does not run slowly, it dies mid-write. Per-segment pieces
 are bounded, restartable, and each one can be looked at on its own when something is
 wrong with it.
 

@@ -209,10 +209,16 @@ def main():
               thumbnail_page("BILL BENTER", "PROFESSIONAL GAMBLER", BYLINE)
               .replace("How to Win at Horse Racing", ""), TITLE, BYLINE)),
           "if this passes, HAS_EYEBROW has switched the check off for everyone")
-    check("  the standing suffix alone is not enough — the byline must lead it",
+    # This asked for the opposite until 26 Dec 2026, and had been red since the gate took Jodie's
+    # 20 Sep ruling: the big line above already carries the byline, so the suffix may stand alone.
+    check("  the standing suffix may stand alone under the byline",
           pg.page_faults("ebook_cover",
                          cover_page("BILL BENTER", "PROFESSIONAL GAMBLER", BYLINE,
-                                    pg.COVER_ATTRIBUTION), TITLE, BYLINE) != [])
+                                    pg.COVER_ATTRIBUTION), TITLE, BYLINE) == [])
+    check("  CONTROL: but only the whole suffix, never part of it",
+          pg.page_faults("ebook_cover",
+                         cover_page("BILL BENTER", "PROFESSIONAL GAMBLER", BYLINE,
+                                    "from the Practical Punting archives"), TITLE, BYLINE) != [])
     check("  and the suffix's words do NOT leak into the subtitle",
           pg.page_faults("ebook_cover",
                          cover_page("BILL BENTER", "PROFESSIONAL GAMBLER",
@@ -313,6 +319,24 @@ def main():
             {"title": TITLE, "byline": BYLINE}, d)
         check("  running it twice changes nothing the second time",
               "nothing re-seated" in again, again[:80])
+
+    print("\n-- the small line may be the standing words alone, and stays that way (EP69) --")
+    ALONE = "From the Practical Punting archives · with Gordon"
+    with tempfile.TemporaryDirectory() as td3:
+        d3 = Path(td3)
+        (d3 / "docs").mkdir()
+        f3 = d3 / "docs/episode.json"
+
+        def small_line(words):
+            f3.write_text(json.dumps({**SCRAMBLED, "cover": {**SCRAMBLED["cover"], "byline": words}}),
+                          encoding="utf-8")
+            providers.seat_packaging_from_rail({"title": TITLE, "byline": BYLINE}, d3)
+            return json.loads(f3.read_text(encoding="utf-8"))["cover"]["byline"]
+
+        check("the standing words alone are kept, capital and all", small_line(ALONE) == ALONE, small_line(ALONE))
+        for stray in ("From the Practical Punting archives · with Steve", "First 4 strategies", ""):
+            check(f"  CONTROL: {stray!r} is replaced by the approved line",
+                  small_line(stray) == f"{BYLINE} · {pg.COVER_ATTRIBUTION}", small_line(stray))
 
     print("\n-- THE E-BOOK COVER PUTS THE PART INSIDE THE TITLE (EP21) --")
     # 🔴 The title card and the thumbnail keep the series part in an element of its

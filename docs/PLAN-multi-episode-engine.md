@@ -58,7 +58,7 @@ little.
 edit. Raise it only if a measurement says so. The likely trigger would be a different kind of heavy
 job (Chrome card renders were not measured today).
 
-**render_lock.py stays.** The 30 Aug reason for it (two production lines on one 8 GB laptop) no
+**render_lock.py stays.** The 30 Aug reason for it (two production lines on the old 8 GB laptop; this one is a Lenovo with 32 GB) no
 longer holds here, but it is still the right tool. It is how two PP processes (the engine and a
 two-way session) avoid running heavy steps on top of each other. It is a verbatim copy of the IW
 module and stays unedited. Its cross-project role is simply dormant on this machine. If the setting

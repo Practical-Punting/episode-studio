@@ -252,8 +252,9 @@ Warnings are logged AND kept in `build_state.order.warnings`.
 
 ## THE RENDER LOCK — one heavy render at a time, across BOTH production lines
 **(30 Aug 2026.)** This laptop also runs the Inspirational Women / Rising Story
-line, from its own folder, for a different client. Two ffmpeg jobs on 8 GB do not
-run at half speed — they page, and one of them dies **mid-write**. So the two
+line, from its own folder, for a different client. It is a Lenovo with 32 GB of
+memory, and the rule is still **one engine, one heavy job at a time**: two at once
+measured slower than one after the other (`engine/capacity.json`). So the two
 studios share one lock.
 
 - **`engine/render_lock.py` is a VERBATIM copy of the other line's module. Do not

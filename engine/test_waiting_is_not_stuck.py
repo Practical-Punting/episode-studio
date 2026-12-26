@@ -3,8 +3,8 @@
 
     python engine/test_waiting_is_not_stuck.py
 
-This laptop now runs two production lines and they cannot both encode at once on
-8 GB, so assembly will block behind a shared render lock. `started_at` is stamped
+This laptop now runs two production lines and they take turns to encode (32 GB,
+one heavy job at a time), so assembly will block behind a shared render lock. `started_at` is stamped
 before the step runs and is never reset, so RAN stops meaning WORKED: forty
 minutes of waiting plus fifteen of assembly reads as fifty-five against a
 forty-five minute budget. Before this fix the board painted

@@ -1252,6 +1252,10 @@ def seat_packaging_from_rail(ep, ep_dir: Path) -> str:
         suffix = suffix.replace("with Gordon", "with\u00a0Gordon")
     lead = article or byline
     want_attr = f"{lead} · {suffix}" if lead else suffix
+    # THE SUFFIX ON ITS OWN IS THE GATE'S OTHER APPROVED FORM, so an episode that carries it keeps
+    # it. The big line above already says the byline (Jodie, 20 Sep; EP69, 26 Dec 2026).
+    if _pg.fold(cov.get("byline")) == _pg.fold(_pg.COVER_ATTRIBUTION):
+        want_attr = cov["byline"].strip()
     if (cov.get("byline") or "").strip() != want_attr:
         changed.append(f"cover.byline {str(cov.get('byline'))[:52]!r} -> {want_attr!r}")
         cov["byline"] = want_attr

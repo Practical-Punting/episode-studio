@@ -4,7 +4,7 @@
 #
 # WHY zoompan and not overlay layers for the zoom/push: trim branches of the
 # SAME input buffer the whole main stream until their window arrives -> RAM
-# explosion on this 8GB machine, encoder dies with 0 frames (EP02 lesson).
+# explosion (seen on the old 8 GB laptop), encoder dies with 0 frames (EP02 lesson).
 # Overlay layers are safe ONLY for separate-file inputs (b-roll, cards, logo).
 #
 # Edit the episode data below, then:

@@ -1322,7 +1322,7 @@ def clear_step_started(ctx):
 # "working" mean the same thing.
 #
 # 🔴 THE RENDER LOCK BREAKS THAT EQUIVALENCE, AND IT WOULD BREAK IT ON THE WORST
-# POSSIBLE STEP. A second production line now shares this 8 GB laptop, and
+# POSSIBLE STEP. A second production line shares this laptop (32 GB), and
 # assembly will block until its render finishes. `mark_step_started` stamps
 # `started_at` before the step function is called and nothing ever resets it, so a
 # forty-minute wait plus fifteen minutes of real assembly is fifty-five minutes
@@ -1461,10 +1461,10 @@ def step_shot_map(ctx):
 
 # ── ONE HEAVY RENDER AT A TIME, ACROSS BOTH PRODUCTION LINES ────────────────────
 #
-# This 8 GB laptop runs two studios. Their front halves do not compete — painting,
+# This laptop (a 32 GB Lenovo) runs two studios. Their front halves do not compete — painting,
 # downloading and narrating are network- and API-bound — but two ffmpeg jobs do not
-# run at half speed on 8 GB: they page to disk and one of them eventually dies
-# MID-WRITE. So exactly the CPU-bound half is serialised, and nothing else.
+# share it well: measured, two at once took longer than one after the other
+# (engine/capacity.json), and on the old 8 GB one they died MID-WRITE. So exactly the CPU-bound half is serialised, and nothing else.
 #
 # ⚠️ THE `with` GOES HERE AND NOT INSIDE `RealProvider.run()`, AND THAT PLACEMENT IS
 # THE WHOLE POINT. `run()` is `subprocess.run(..., timeout=PASS_TIMEOUT)` — 2400s —
