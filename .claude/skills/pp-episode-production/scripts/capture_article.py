@@ -77,6 +77,17 @@ FURNITURE = ("Recommended Article", "Sign up for Free Tips", "Next To Jump",
              "Buy Tips", "Insights into national thoroughbred racing")
 MIN_WORDS = 300
 
+# 🔴 THE WEBSITE'S OWN BOX, INSIDE THE ARTICLE (Jodie, 26 Dec 2026; EP67, then EP69).
+# The site now drops a grey panel into the middle of the article: "From the Practical
+# Punting archive · First published …" and a KEY POINTS list. It is not the author's, and
+# it reached the printed e-book twice. It has its own <div>, so it is cut by that tag,
+# never by its wording. ARCHIVE_LINE is only the backstop: if the site renames the box,
+# the capture REFUSES instead of letting it through. author_ebook.py reads it from here.
+ARCHIVE_BOX_RE = re.compile(
+    r'<div\b[^>]*class\s*=\s*["\'][^"\']*\bpp-archive-box\b[^>]*>', re.I)
+ARCHIVE_LINE = re.compile(
+    r"From the Practical Punting archives?\W{1,12}First published", re.I)
+
 
 class Unrecognised(Exception):
     """The page is not one we know how to read. Nothing is written.
@@ -276,6 +287,19 @@ def _container_end(frag):
     return None
 
 
+def drop_archive_box(frag):
+    """The article without the website's archive / Key points box(es)."""
+    while m := ARCHIVE_BOX_RE.search(frag):
+        end = _container_end(frag[m.end():])
+        if end is None:
+            raise Unrecognised(
+                "the website's 'Key points' box starts inside this article and never "
+                "closes, so there is no telling where the author's words begin again.")
+        close = re.compile(r"</div\s*>", re.I).match(frag, m.end() + end)
+        frag = frag[:m.start()] + "\n\n" + frag[close.end():]
+    return frag
+
+
 def extract(page):
     """(body_markdown, byline, tables, repairs) or raise Unrecognised."""
     start, _ = find_container(page)
@@ -316,7 +340,7 @@ def extract(page):
             "mark for where the article ENDS. Everything after the container is the "
             "site's own furniture, and including it would put 'Next To Jump' inside the "
             "article of record.")
-    frag = frag[:end]
+    frag = drop_archive_box(frag[:end])
 
     m = re.search(r"By\s+([A-Z][A-Za-z.'\- ]{2,40})\s*<", frag)
     byline = m.group(1).strip() if m else None
@@ -403,6 +427,8 @@ def extract(page):
             "understand, and a truncated article of record is worse than none.",
             provisional=body)
     leaked = [f for f in FURNITURE if f in body]
+    if ARCHIVE_LINE.search(body):
+        leaked.append("the 'From the Practical Punting archive' box")
     if leaked:
         raise Unrecognised(
             f"site furniture reached the article text — {leaked}. The bound did not hold "

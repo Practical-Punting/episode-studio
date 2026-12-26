@@ -812,6 +812,23 @@ def source_article_path(ep, ep_dir):
 
 # ------------------------------------------------------------------ body parsing
 
+def refuse_archive_box(body: str) -> None:
+    """HALT if the website's archive line is in the book (Jodie, 26 Dec 2026).
+
+    capture_article.py now cuts that box, but a capture made before it did still holds
+    the box as if it were the article, and the fidelity gate would then DEMAND it.
+    """
+    from capture_article import ARCHIVE_LINE                      # noqa: PLC0415
+    text = html.unescape(re.sub(r"<[^>]+>", "", strip_comments(body)))
+    if ARCHIVE_LINE.search(text):
+        raise Halt(
+            "the e-book body carries the website's own box: the 'From the Practical "
+            "Punting archive · First published …' line, and usually a 'Key points' list "
+            "under it. Neither is the author's. Take the whole box out of body.html and, "
+            "if the capture still has it, quote each of its paragraphs word for word in "
+            "episode.json -> ebook.omit_paragraphs.")
+
+
 def strip_comments(s: str) -> str:
     """Remove HTML comments before ANY matching. Comments are not content.
 
@@ -2043,6 +2060,7 @@ def main():
             print(f"    source figure {name} — {os.path.getsize(on_disk):,} bytes, "
                   f"named in {os.path.basename(cap_path)}", file=sys.stderr)
 
+    refuse_archive_box(body)
     prose, quoted, figures, headings, items, ols, tables, tables_at, notes = parse_body(
         body, src_figs)
     # THE SHAPE BEFORE THE WORDS. EP25 passed every word-level check ever written while
