@@ -1,0 +1,61 @@
+<!--@schema
+{
+  "precedent": [
+    "EP67"
+  ],
+  "look": "picture",
+  "note": "Which horses can fill each finishing place: the named ones as lettered tiles, the rest of the field as one block. Lands row by row.",
+  "required": [
+    "cost"
+  ],
+  "optional": [],
+  "lists": {
+    "rows": {
+      "min": 2,
+      "max": 3,
+      "fields": [
+        "label",
+        "named",
+        "others"
+      ],
+      "cells": {
+        "field": "named"
+      }
+    }
+  },
+  "anim": {
+    "rows": {
+      "base": 360,
+      "step": 320,
+      "base2": 960,
+      "step2": 320
+    }
+  }
+}
+-->
+<!--@css-->
+.fl{display:flex;flex-direction:column;justify-content:space-between;height:600px;}
+.fl .rw{display:flex;align-items:center;gap:20px;height:180px;}
+.fl .n{width:320px;font-size:84px;text-transform:uppercase;}
+.fl .ti{width:156px;height:156px;border-radius:18px;background:var(--bar);font-size:104px;line-height:156px;text-align:center;}
+.fl .ot{height:156px;line-height:156px;padding:0 40px;border-radius:18px;background:var(--track);font-size:84px;}
+.fl .ot:empty{display:none;}
+.fl .ct{position:absolute;right:0;top:0;text-align:right;}
+.fl .cl{font-size:58px;font-weight:700;}
+.fl .cost{font-size:250px;color:var(--hot);margin-top:6px;transform-origin:right center;}
+<!--@print-->
+
+<!--@markup-->
+  <div class="pic fl">
+<!--@each rows-->
+    <div class="rw" id="r{{I}}"><div class="num n">{{ITEM.label}}</div><!--@each ITEM.named--><div class="num ti">{{CELL}}</div><!--@endeach--><div class="num ot" id="o{{I}}">{{ITEM.others}}</div></div>
+<!--@endeach-->
+    <div class="ct"><div class="cl" id="cl">Costs</div><div class="num cost" id="cost">{{cost}}</div></div>
+  </div>
+<!--@anim-->
+<!--@each rows-->
+ {"sel":"#r{{I}}","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":{{DELAY}},"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#o{{I}}","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":{{DELAY2}},"easing":"cubic-bezier(0.2,0,0,1)"}},
+<!--@endeach-->
+ {"sel":"#cost","kf":[{"opacity": 0, "transform": "scale(1.18)"}, {"opacity": 1, "transform": "scale(1)"}],"opts":{"duration":340,"delay":2100,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#cl","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":2100,"easing":"cubic-bezier(0.2,0,0,1)"}}

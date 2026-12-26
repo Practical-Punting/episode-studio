@@ -490,5 +490,147 @@
   "trace": {
    "sides": "a field bet would have cost only $44 and the dividend returned more than $3,140"
   }
+ },
+ "podium": {
+  "job": "relate",
+  "eyebrow": "How many horses you have for each place",
+  "headline_display": "One banker, most of the field",
+  "content": {
+   "slots": [
+    {
+     "label": "First",
+     "count": "1",
+     "tone": ""
+    },
+    {
+     "label": "Second",
+     "count": "3",
+     "tone": ""
+    },
+    {
+     "label": "Third",
+     "count": "18",
+     "tone": ""
+    }
+   ],
+   "cost": "$51"
+  },
+  "trace": {
+   "slots": "One way to do this is to take your bank to win (Horse A), link it with three others (BCD) for second and third, and then take a total of 18 runners in the field for third.",
+   "cost": "This combination will cost $51."
+  }
+ },
+ "sum": {
+  "job": "relate",
+  "eyebrow": "One to win, seven for second, eight for third",
+  "headline_display": "How the sum works",
+  "content": {
+   "first": "1",
+   "second": "7",
+   "listed": "8",
+   "used": "7",
+   "cost": "$49",
+   "why": "The horse that runs second can't run third as well"
+  },
+  "trace": {
+   "first": "The combination is 1x7x8 (to find out how the stake is worked out the multiple is actually one times seven times seven).",
+   "second": "The combination is 1x7x8 (to find out how the stake is worked out the multiple is actually one times seven times seven).",
+   "listed": "The combination is 1x7x8 (to find out how the stake is worked out the multiple is actually one times seven times seven).",
+   "used": "The combination is 1x7x8 (to find out how the stake is worked out the multiple is actually one times seven times seven).",
+   "cost": "This will cost you $49."
+  }
+ },
+ "fills": {
+  "job": "relate",
+  "eyebrow": "Which horses can fill each place",
+  "headline_display": "Two to win",
+  "content": {
+   "rows": [
+    {
+     "label": "First",
+     "named": [
+      "A",
+      "B"
+     ],
+     "others": null
+    },
+    {
+     "label": "Second",
+     "named": [
+      "A",
+      "B",
+      "C"
+     ],
+     "others": null
+    },
+    {
+     "label": "Third",
+     "named": [
+      "A",
+      "B",
+      "C"
+     ],
+     "others": "+ 12 others"
+    }
+   ],
+   "cost": "$52"
+  },
+  "trace": {
+   "cost": "A linkup of 2x3x15 will cost you $52.",
+   "rows": "For the second spot you add Horse C and for third you have ABC plus 12 others in the field."
+  }
+ },
+ "trade": {
+  "job": "relate",
+  "eyebrow": "Two to win each time",
+  "headline_display": "More for second, fewer for third",
+  "content": {
+   "left": "Second",
+   "right": "Third",
+   "rows": [
+    {
+     "second": "3",
+     "third": "15",
+     "cost": "$52"
+    },
+    {
+     "second": "4",
+     "third": "10",
+     "cost": "$48"
+    },
+    {
+     "second": "6",
+     "third": "7",
+     "cost": "$50"
+    }
+   ]
+  },
+  "trace": {
+   "rows[1].second": "A linkup of 2x3x15 will cost you $52.",
+   "rows[1].third": "A linkup of 2x3x15 will cost you $52.",
+   "rows[1].cost": "A linkup of 2x3x15 will cost you $52.",
+   "rows": "With two horses for the win, a 2x4x10 costs $48, or a 2x6x7 costs $50 for bigger fields."
+  }
+ },
+ "gatefill": {
+  "job": "relate",
+  "eyebrow": "Where your three picks have to finish",
+  "headline_display": "Your top three must run one-two",
+  "content": {
+   "gate": "First and second",
+   "next": "Third",
+   "named": [
+    "A",
+    "B",
+    "C"
+   ],
+   "others": "+ 7 others",
+   "miss": "If not, the<br>bet is over",
+   "cost": "$48"
+  },
+  "trace": {
+   "others": "This gives you ABC for first and second and for third you have those three plus another seven.",
+   "cost": "A $50 combination would provide you with, say, a linkup of 3x3x10, costing $48."
+  }
  }
 }

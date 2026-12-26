@@ -1,0 +1,56 @@
+<!--@schema
+{
+  "precedent": [
+    "EP67"
+  ],
+  "look": "picture",
+  "note": "The cost of a multiple worked in the open: first x second x third, with the third number struck out and replaced by the one that is really used, and why.",
+  "required": [
+    "first",
+    "second",
+    "listed",
+    "used",
+    "why",
+    "cost"
+  ],
+  "optional": []
+}
+-->
+<!--@css-->
+.sm .ln{display:flex;align-items:flex-start;gap:46px;}
+.sm .d{text-align:center;}
+.sm .num{font-size:270px;}
+.sm .op{font-size:150px;line-height:270px;color:var(--soft);}
+.sm .n{font-size:58px;font-weight:700;margin-top:22px;}
+.sm .pr{display:flex;gap:34px;}
+.sm .old{position:relative;color:var(--bar);}
+.sm .st{position:absolute;left:-16px;top:0;width:calc(100% + 32px);height:100%;}
+.sm .st line{stroke:var(--ink);stroke-width:18;stroke-linecap:round;}
+.sm .cost{color:var(--hot);}
+.sm .why{margin-top:62px;font-size:62px;font-weight:700;white-space:nowrap;}
+<!--@print-->
+
+<!--@markup-->
+  <div class="pic sm">
+    <div class="ln">
+      <div class="d" id="d1"><div class="num">{{first}}</div><div class="n">First</div></div>
+      <div class="op" id="x1">&times;</div>
+      <div class="d" id="d2"><div class="num">{{second}}</div><div class="n">Second</div></div>
+      <div class="op" id="x2">&times;</div>
+      <div class="d" id="d3"><div class="pr"><div class="old"><div class="num">{{listed}}</div><svg class="st" id="st" viewBox="0 0 160 270" preserveAspectRatio="none"><line x1="12" y1="190" x2="148" y2="80"/></svg></div><div class="num" id="used">{{used}}</div></div><div class="n">Third</div></div>
+      <div class="op" id="eq">=</div>
+      <div class="num cost" id="cost">{{cost}}</div>
+    </div>
+    <div class="why" id="why">{{why}}</div>
+  </div>
+<!--@anim-->
+ {"sel":"#d1","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":360,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#x1","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":480,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#d2","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":660,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#x2","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":780,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#d3","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":960,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#used","kf":[{"opacity": 0, "transform": "scale(1.18)"}, {"opacity": 1, "transform": "scale(1)"}],"opts":{"duration":340,"delay":1400,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#st","kf":[{"clipPath": "inset(0 100% 0 0)"}, {"clipPath": "inset(0 0% 0 0)"}],"opts":{"duration":300,"delay":1400,"easing":"cubic-bezier(0.05,0.7,0.1,1)"}},
+ {"sel":"#why","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":1700,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#cost","kf":[{"opacity": 0, "transform": "scale(1.18)"}, {"opacity": 1, "transform": "scale(1)"}],"opts":{"duration":340,"delay":2100,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#eq","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":2100,"easing":"cubic-bezier(0.2,0,0,1)"}}

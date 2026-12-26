@@ -1,0 +1,66 @@
+<!--@schema
+{
+  "precedent": [
+    "EP67"
+  ],
+  "look": "picture",
+  "note": "Two counts that pull against each other either side of one line: as the orange side grows the grey side shrinks. One tile per horse, drawn from the traced number.",
+  "required": [
+    "left",
+    "right"
+  ],
+  "optional": [],
+  "lists": {
+    "rows": {
+      "min": 2,
+      "max": 3,
+      "fields": [
+        "second",
+        "third",
+        "cost"
+      ],
+      "numeric": [
+        "second",
+        "third"
+      ],
+      "shows_numeric": true
+    }
+  },
+  "anim": {
+    "rows": {
+      "base": 500,
+      "step": 320,
+      "base2": 640,
+      "step2": 320
+    }
+  }
+}
+-->
+<!--@css-->
+.tr .hd,.tr .rw{display:flex;align-items:center;}
+.tr .hd{font-size:58px;font-weight:700;height:80px;}
+.tr .rw{height:179px;}
+.tr .l{width:470px;display:flex;justify-content:flex-end;align-items:center;gap:26px;padding-right:22px;box-sizing:border-box;}
+.tr .r{width:900px;display:flex;align-items:center;gap:26px;padding-left:22px;box-sizing:border-box;border-left:6px solid var(--ink);height:179px;}
+.tr .hd .r{border-color:transparent;height:80px;}
+.tr .c{width:330px;text-align:right;}
+.tr .num{font-size:130px;}
+.tr .l .num{color:var(--hot);}
+.tr .t{height:100px;width:calc(var(--n)*46px - 6px);}
+.tr .l .t{background:repeating-linear-gradient(90deg,var(--hot) 0 40px,transparent 40px 46px);}
+.tr .r .t{background:repeating-linear-gradient(90deg,var(--bar) 0 40px,transparent 40px 46px);}
+<!--@print-->
+
+<!--@markup-->
+  <div class="pic tr">
+    <div class="hd" id="hd"><div class="l">{{left}}</div><div class="r">{{right}}</div><div class="c">Costs</div></div>
+<!--@each rows-->
+    <div class="rw" id="r{{I}}"><div class="l"><div class="num">{{ITEM.second}}</div><div class="t tl" style="--n:{{ITEM.second}}"></div></div><div class="r"><div class="t tr{{I}}" id="t{{I}}" style="--n:{{ITEM.third}}"></div><div class="num">{{ITEM.third}}</div></div><div class="num c">{{ITEM.cost}}</div></div>
+<!--@endeach-->
+  </div>
+<!--@anim-->
+ {"sel":"#hd","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":320,"easing":"cubic-bezier(0.2,0,0,1)"}},
+<!--@each rows-->
+ {"sel":"#r{{I}}","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":{{DELAY}},"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#t{{I}}","kf":[{"clipPath": "inset(0 100% 0 0)"}, {"clipPath": "inset(0 0% 0 0)"}],"opts":{"duration":500,"delay":{{DELAY2}},"easing":"cubic-bezier(0.05,0.7,0.1,1)"}},
+<!--@endeach-->

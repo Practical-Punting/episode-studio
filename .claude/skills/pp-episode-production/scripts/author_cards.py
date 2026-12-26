@@ -366,7 +366,9 @@ JOB_BLOCKS = {
                # slope IS the relationship on every one of them.
                "columns", "tracks", "places", "divide", "scale", "pour", "formlines",
                "gauge", "stakes", "swapslots", "tilefield", "coins",
-               "standout", "combos", "areas"},
+               "standout", "combos", "areas",
+               # EP67: who fills each finishing place, and how the cost is worked
+               "podium", "sum", "fills", "trade", "gatefill"},
     "orient": {"steps", "slate"},
     # `locate` is the rail modifier — it rides on any block, so it constrains none.
     "locate": None,
@@ -1450,8 +1452,28 @@ def source_article_raw(ep_json, ep_dir):
 
 
 def source_article_text(ep_json, ep_dir):
-    """Find the verbatim source article named in episode.json -> source."""
-    return norm(source_article_raw(ep_json, ep_dir))
+    """What a figure may be traced to: the article, plus the corrections Jodie has recorded."""
+    raw = source_article_raw(ep_json, ep_dir)
+    return " ".join([norm(raw)] + approved_corrections(raw, ep_dir))
+
+
+def approved_corrections(raw_article, ep_dir):
+    """The corrected wording of each entry in docs/sanctioned-substitutions.json.
+
+    EP67, 26 Dec 2026: the article prints "11 others" and Jodie ruled it is 12, so the script and
+    the e-book say 12 and a card could not. Only a declared correction whose printed sentence is
+    really in this article, and whose own find/replace gives its own corrected sentence, counts;
+    anything else adds nothing, and the figure stays untraced and halts as it always did."""
+    article = norm(raw_article)
+    for base in (ep_dir, os.path.join(ep_dir, "docs")):
+        f = os.path.join(base, "sanctioned-substitutions.json")
+        if os.path.isfile(f):
+            subs = json.load(open(f, encoding="utf-8")).get("substitutions") or []
+            return [norm(s["after"]) for s in subs
+                    if s.get("find") and s["find"] in s.get("before", "")
+                    and norm(s["before"]) in article
+                    and s["before"].replace(s["find"], s.get("replace", "")) == s.get("after")]
+    return []
 
 
 def main():
@@ -1466,7 +1488,7 @@ def main():
     ep_dir = os.path.dirname(os.path.abspath(a.episode_json))
     ep = json.load(open(a.episode_json, encoding="utf-8"))
     raw_article = source_article_raw(ep, ep_dir)
-    article = norm(raw_article)
+    article = source_article_text(ep, ep_dir)
     only = set(a.only.split(",")) if a.only else None
 
     cards = [c for c in ep.get("cards", []) if c.get("block")]

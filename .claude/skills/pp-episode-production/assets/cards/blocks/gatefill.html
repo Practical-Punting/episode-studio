@@ -1,0 +1,63 @@
+<!--@schema
+{
+  "precedent": [
+    "EP67"
+  ],
+  "look": "picture",
+  "note": "A gate the named horses must get through before the rest of the bet counts: the first panel, what happens if they miss, then the place behind it.",
+  "required": [
+    "gate",
+    "next",
+    "others",
+    "miss",
+    "cost"
+  ],
+  "optional": [],
+  "lists": {
+    "named": {
+      "min": 2,
+      "max": 4
+    }
+  }
+}
+-->
+<!--@css-->
+.gt .bx{position:absolute;top:0;height:330px;border-radius:24px;background:var(--track);box-sizing:border-box;padding:34px 40px;}
+.gt .b1{left:0;width:690px;border:8px solid var(--hot);padding:26px 32px;}
+.gt .b2{left:830px;width:870px;}
+.gt .n{font-size:64px;font-weight:700;}
+.gt .ro{display:flex;gap:18px;margin-top:24px;align-items:center;}
+.gt .ti{width:150px;height:150px;border-radius:18px;background:var(--bar);font-size:104px;line-height:150px;text-align:center;}
+.gt .b2 .ti{width:110px;height:150px;font-size:88px;}
+.gt .ot{font-size:92px;margin-left:16px;}
+.gt .ar{position:absolute;left:724px;top:135px;width:0;height:0;border:36px solid transparent;border-left:52px solid var(--ink);border-right:0;}
+.gt .miss{position:absolute;left:0;top:372px;width:760px;font-size:124px;line-height:1.12;text-transform:uppercase;color:var(--hot);white-space:normal;transform-origin:left center;}
+.gt .ct{position:absolute;left:830px;top:372px;display:flex;align-items:center;gap:36px;}
+.gt .cl{font-size:64px;font-weight:700;}
+.gt .cost{font-size:200px;}
+<!--@print-->
+
+<!--@markup-->
+  <div class="pic gt">
+    <div class="bx b1" id="b1"><div class="n">{{gate}}</div><div class="ro">
+<!--@each named-->
+      <div class="num ti">{{ITEM}}</div>
+<!--@endeach-->
+    </div></div>
+    <div class="ar" id="ar"></div>
+    <div class="bx b2" id="b2"><div class="n">{{next}}</div><div class="ro">
+<!--@each named-->
+      <div class="num ti">{{ITEM}}</div>
+<!--@endeach-->
+      <div class="num ot" id="others">{{others}}</div></div></div>
+    <div class="num miss" id="miss">{{miss}}</div>
+    <div class="ct"><div class="cl" id="cl">Costs</div><div class="num cost" id="cost">{{cost}}</div></div>
+  </div>
+<!--@anim-->
+ {"sel":"#b1","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":360,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#ar","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":620,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#b2","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":740,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#others","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":1060,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#cl","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":1340,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#cost","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":1340,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#miss","kf":[{"opacity": 0, "transform": "scale(1.18)"}, {"opacity": 1, "transform": "scale(1)"}],"opts":{"duration":340,"delay":2100,"easing":"cubic-bezier(0.2,0,0,1)"}}

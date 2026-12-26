@@ -1,0 +1,77 @@
+<!--@schema
+{
+  "precedent": [
+    "EP67"
+  ],
+  "look": "picture",
+  "note": "One column per finishing place, one tile per horse, counted out from the traced number. The cost is the orange payoff, unless a place is marked hi (a banker), when the places are orange and the cost is white.",
+  "required": [
+    "cost"
+  ],
+  "optional": [],
+  "lists": {
+    "slots": {
+      "min": 3,
+      "max": 4,
+      "fields": [
+        "label",
+        "count",
+        "tone"
+      ],
+      "enum": {
+        "tone": [
+          "hi",
+          ""
+        ]
+      },
+      "numeric": [
+        "count"
+      ],
+      "shows_numeric": true,
+      "times": {
+        "field": "count",
+        "per": 1
+      }
+    }
+  },
+  "anim": {
+    "slots": {
+      "base": 360,
+      "step": 320,
+      "base2": 460,
+      "step2": 320
+    }
+  }
+}
+-->
+<!--@css-->
+.pd{display:flex;align-items:flex-end;gap:36px;}
+.pd .sl{width:276px;}
+.pd .tl{display:flex;flex-wrap:wrap-reverse;gap:8px;}
+.pd .tl i{width:63px;height:63px;border-radius:10px;background:var(--bar);}
+.pd .v{font-size:170px;margin-top:20px;}
+.pd .n{font-size:58px;font-weight:700;margin-top:10px;white-space:nowrap;}
+.pd:not(:has(.sl:nth-of-type(4))) .sl{width:396px;}
+.pd:not(:has(.sl:nth-of-type(4))) .tl i{width:72px;height:72px;}
+.pd .hi .tl i{background:var(--hot);}
+.pd .hi .v{color:var(--hot);}
+.pd .ct{margin-left:auto;text-align:right;}
+.pd .cl{font-size:58px;font-weight:700;}
+.pd .cost{font-size:230px;color:var(--hot);margin-top:6px;transform-origin:right center;}
+.pd:has(.hi) .cost{color:var(--ink);}
+<!--@print-->
+
+<!--@markup-->
+  <div class="pic pd">
+<!--@each slots-->
+    <div class="sl {{ITEM.tone}}" id="s{{I}}"><div class="tl" id="t{{I}}"><!--@times--><i></i><!--@endtimes--></div><div class="num v">{{ITEM.count}}</div><div class="n">{{ITEM.label}}</div></div>
+<!--@endeach-->
+    <div class="ct"><div class="cl" id="cl">Costs</div><div class="num cost" id="cost">{{cost}}</div></div>
+  </div>
+<!--@anim-->
+<!--@each slots-->
+ {"sel":"#s{{I}}","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":{{DELAY}},"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#t{{I}}","kf":[{"clipPath": "inset(100% 0 0 0)"}, {"clipPath": "inset(0 0% 0 0)"}],"opts":{"duration":500,"delay":{{DELAY2}},"easing":"cubic-bezier(0.05,0.7,0.1,1)"}},
+<!--@endeach-->
+ {"sel":"#cost","kf":[{"opacity": 0, "transform": "scale(1.18)"}, {"opacity": 1, "transform": "scale(1)"}],"opts":{"duration":340,"delay":2100,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#cl","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":2100,"easing":"cubic-bezier(0.2,0,0,1)"}}

@@ -50,6 +50,18 @@
     "ask_size": [
       ".ask",
       "font-size"
+    ],
+    "note_size": [
+      ".bnote",
+      "font-size"
+    ],
+    "note_light": [
+      ".bnote",
+      "--note-light"
+    ],
+    "bar_span": [
+      ".bars",
+      "--bar-span"
     ]
   }
 }
@@ -60,7 +72,7 @@
 .blabel{flex:none;width:300px;font-family:'Anton',sans-serif;font-size:78px;line-height:1;}
 .bar{height:78px;border-radius:12px;transform-origin:left center;background:#6E6E6E;}
 .bar.hi{background:#DA532C;}
-.bnote{flex:none;margin-left:26px;font-size:34px;font-weight:600;font-style:italic;color:#9A9A9A;}
+.bnote{flex:none;margin-left:26px;font-size:34px;font-weight:600;font-style:italic;color:hsl(0 0% var(--note-light,60.4%));}
 .ask{margin-top:46px;font-size:60px;font-weight:800;color:#DA532C;}
 .chip{margin-top:30px;display:inline-block;background:#2B2B2B;border:2px solid #454545;border-radius:999px;padding:14px 30px;font-size:32px;font-weight:700;color:#C9C9C9;align-self:flex-start;}
 <!--@print-->
@@ -71,7 +83,7 @@ body.print .chip{background:#F4F4F4;border-color:#DDD;color:#555}
 <!--@markup-->
   <div class="bars">
 <!--@each bars-->
-    <div class="barrow"><div class="blabel anton">{{ITEM.label}}</div><div id="bar{{I}}" class="bar {{ITEM.tone}}" style="width:{{WIDTH}}px"></div><div class="bnote" id="bn{{I}}">{{ITEM.note}}</div></div>
+    <div class="barrow"><div class="blabel anton">{{ITEM.label}}</div><div id="bar{{I}}" class="bar {{ITEM.tone}}" style="width:calc({{WIDTH}}px*var(--bar-span,1))"></div><div class="bnote" id="bn{{I}}">{{ITEM.note}}</div></div>
 <!--@endeach-->
   </div>
   <div class="ask" id="ask">{{ask}}</div>

@@ -79,6 +79,20 @@ c = card("places")
 c["content"]["rows"][0]["lit"] = "4"
 check("CONTROL: lighting four places when he said first, second or third is refused", bool(trace(c)))
 
+print("\n-- a recorded correction may be quoted, and nothing else (EP67) --")
+with tempfile.TemporaryDirectory() as tmp:
+    raw = "for third you have ABC plus 11 others in the field"
+    one = {"find": "11 others", "replace": "12 others", "before": raw, "after": raw.replace("11", "12")}
+
+    def fixes(**change):
+        (Path(tmp) / "sanctioned-substitutions.json").write_text(
+            json.dumps({"substitutions": [one | change]}), encoding="utf-8")
+        return ac.approved_corrections("Then " + raw + ".", tmp)
+    check("CONTROL: with no corrections on file nothing is added", ac.approved_corrections(raw, tmp) == [])
+    check("the corrected sentence is added", fixes() == [one["after"]], fixes())
+    check("CONTROL: a correction to words this article does not have adds nothing", fixes(before="x 11 others", after="x 12 others") == [])
+    check("CONTROL: a corrected sentence its own change does not give adds nothing", fixes(after=raw.replace("11", "13")) == [])
+
 print("\n-- what is drawn is worked out, never typed --")
 c = card("coins")
 c["content"]["rows"][0]["amount"] = "215"
@@ -160,6 +174,15 @@ with tempfile.TemporaryDirectory() as tmp:
             if b == "areas":
                 n = pg.evaluate("[...document.querySelectorAll('.sq')].map(e => e.offsetWidth * e.offsetHeight)")
                 check("  the squares' areas keep the money's ratio", abs(n[1] / n[0] / (3140 / 44) - 1) < 0.03, n)
+            if b == "podium":
+                n = pg.evaluate("[...document.querySelectorAll('.tl')].map(e => e.querySelectorAll('i').length)")
+                check("  one tile per horse", n == [1, 3, 18], n)
+            if b == "trade":
+                n = pg.evaluate("[...document.querySelectorAll('.t')].map(e => (e.offsetWidth + 6) / 46)")
+                check("  one tile per horse, both sides", n == [3, 15, 4, 10, 6, 7], n)
+            if b == "sum":
+                k = card(b)["content"]
+                check("  the sum adds up", f"${int(k['first']) * int(k['second']) * int(k['used'])}" == k["cost"], k)
             if b == "coins":
                 n = pg.evaluate("[...document.querySelectorAll('.ch')].map(e => e.querySelectorAll('i').length)")
                 check("  ten-dollar tiles drawn = the money", n == [21, 6], n)
