@@ -1841,7 +1841,7 @@ def autofit_cards(ep_dir: Path) -> str:
                         for m in re.findall(r"-(c\d+)-", ln, re.I)})
         which = (f"Card {', '.join(c.lstrip('cC').lstrip('0') or '0' for c in cards)}"
                  if cards else "A card")
-        raise EngineFlag(
+        flag = EngineFlag(
             f"{which} will not fit on screen, and I could not fix it with anything I am "
             f"allowed to change on my own.\n"
             f"\n"
@@ -1861,6 +1861,8 @@ def autofit_cards(ep_dir: Path) -> str:
             f"place. Something has to change first — and it may well be the studio's "
             f"end rather than your words, so it is worth someone looking before you "
             f"rewrite anything.")
+        flag.measured = "\n".join(failed_lines and detail.splitlines())   # for the card fixer
+        raise flag
     out = (r.stdout or "").strip()
     return (f"a card was moved to its siblings' frame — {rescued.strip()}\n{out}"
             if rescued else out)

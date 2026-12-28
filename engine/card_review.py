@@ -550,7 +550,7 @@ class Tools:
                 pv.autofit_cards(self.d)
                 self.pv.py("card_check.py", self.d / "overlay/export", cwd=self.d, timeout=600)
         except (pv.EngineFlag, RuntimeError) as e:
-            return [str(e)[-1200:]]
+            return [getattr(e, "measured", "") or str(e)[-4000:]]
         return []
 
     cold_read = staticmethod(cold_read)
@@ -648,6 +648,27 @@ class CardsNotRight(Exception):
         self.cards = cards
 
 
+def _page_no(line: str) -> str | None:
+    m = re.search(r"✗.*?-c0*(\d+)-", line, re.I)
+    return m and f"C{m.group(1)}"
+
+
+def named_in(why: list[str]) -> set[str]:
+    """The cards a page check says failed: its ✗ lines, never a page it merely mentions."""
+    return {n for w in why for n in map(_page_no, w.splitlines()) if n}
+
+
+def about(cid: str, report: str) -> str:
+    """The part of the page check's report that is about this card."""
+    out, on = [], False
+    for ln in report.splitlines():
+        if re.search(r"-c\d+-.*html|^\s*(AUTOFIT|card check|CARD CHECK)", ln):
+            on = _page_no(ln) == cid
+        if on:
+            out.append(ln.strip())
+    return " ".join(out)[:1500] or report[-1200:]
+
+
 def _fix_round(d, tools, bad, faults, tries, history, fixed) -> None:
     script, article = tools.texts()
     for c in bad:
@@ -693,18 +714,25 @@ def _fix_round(d, tools, bad, faults, tries, history, fixed) -> None:
         hist.append(f"layout “{new.get('block')}”, which was looked at again and still had "
                     "the faults listed above")
         _log(d, {"card": cid, "fix": tries[cid], "from": old, "to": new})
-    why = tools.page_gates() if applied else []
-    if why:
-        # Put every card of this round back, and say what the page check said.
-        epj = tools.epj()
-        back = {o["id"]: o for o, _ in applied}
-        epj["cards"] = [back.get(c["id"], c) for c in epj["cards"]]
+    # 🔴 ONLY THE CARD THE PAGE CHECK NAMES GOES BACK. (28 Dec 2026.) One new layout that did
+    # not fit used to put back every card of its round, so two good fixes were thrown away
+    # three times running and the cards measured exactly the same after each "fix".
+    while applied:
+        why = tools.page_gates()
+        if not why:
+            break
+        named = named_in(why)
+        back = [o for o, _ in applied if o["id"] in named] or [o for o, _ in applied]
+        epj, was = tools.epj(), {o["id"]: o for o in back}
+        epj["cards"] = [was.get(c["id"], c) for c in epj["cards"]]
         _write_epj(d, epj)
         tools.definition_gates(known)
-        tools.page_gates()
-        for o, _ in applied:
-            history[o["id"]][-1] = "refused by the page check: " + "; ".join(why)
-        return
+        for o in back:
+            history[o["id"]][-1] = "refused by the page check: " + "; ".join(about(o["id"], w) for w in why)
+            print(f"    the fix for {o['id']} was refused by the page check", flush=True)
+        applied = [(o, n) for o, n in applied if o["id"] not in was]
+        if not applied:
+            tools.page_gates()
     fixed.update(o["id"] for o, _ in applied)
 
 

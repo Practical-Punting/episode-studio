@@ -210,6 +210,36 @@ f.old_fault = ["the title does not match the article's headline"]
 r, _ = go(f)
 ok("a fix is not refused for a fault that was there before it", r == {"fixed": ["C2"]}, r)
 
+print("one new card that does not fit does not throw away the others")
+
+
+class Three(Fake):
+    """C1 and C2 both need fixing. C1's first new layout does not fit on its page."""
+
+    def __init__(self):
+        super().__init__()
+        C._write_epj(self.d, {"cards": [card(1), card(2)]})
+        self.pages()
+
+    def make_fix(self, old, still, faults, history, script, article):
+        self.fixed.append((old["id"], list(history)))
+        big = old["id"] == "C1" and not history
+        return {**copy.deepcopy(old), "block": "too-big" if big else "good"}
+
+    def page_gates(self):
+        return ["  · ep71-c02-two.html — fits\n  ✗ ep71-c01-one.html — STILL DOES NOT FIT\n"
+                "      num lies across q2"] if any(
+            c["block"] == "too-big" for c in self.epj()["cards"]) else []
+
+
+f = Three()
+r, _ = go(f)
+ok("only the card that did not fit is tried again",
+   r == {"fixed": ["C1", "C2"]} and [c for c, _ in sorted(f.fixed[:2])] == ["C1", "C2"]
+   and [c for c, _ in f.fixed[2:]] == ["C1"], (r, f.fixed))
+ok("and its fixer is told what was measured, about its own card only",
+   "num lies across q2" in f.fixed[-1][1][-1] and "c02" not in f.fixed[-1][1][-1], f.fixed[-1])
+
 print("the answers themselves")
 
 
