@@ -127,6 +127,11 @@ Understand the argument, its order, and the single core idea before writing a wo
 quote (with who said it) and every number.
 
 ### Step 2 — Lock the PACKAGING first (the Words Gate)
+> **Single presenter, from EP72:** the title, hook and byline are already on the ticket when Jodie presses
+> start, and start is her go for them and for the script. Use them as they stand. A separate automatic check
+> reads the script in her place (`docs/PP-RULINGS.md` A35). "Words Gate" and "human tick" elsewhere in this
+> skill mean her approval on two-person episodes.
+
 First, run the article through the **`pp-signature-concept-finder`** skill — it surfaces the ownable,
 nameable idea (a short name, acronym, number-rule or simple diagram) hiding in the article. That
 concept is usually the strongest **hook** and becomes the episode's signature concept.
@@ -721,7 +726,7 @@ word, e.g. *"the body says 'first-up?' where the article says 'firstup?'"*.
 
 **Packaging (Words Gate)**
 - [ ] Eyebrow = HOW TO WIN AT HORSE RACING; hook 3–5 words complementing the title; byline explains
-      the hook; YouTube title leads with "How to Win at Horse Racing:"; e-book title set. All in
+      the hook; YouTube title ends with "| How to Win at Horse Racing" (Step 2); e-book title set. All in
       `episode.json` verbatim, spellchecked; the draft's packaging block matches `episode.json`
       (no stale words after a change).
 

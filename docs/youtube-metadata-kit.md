@@ -289,5 +289,12 @@ rests on a human reading it.** *A ruling is not a mechanism.*
 - The **e-book link** is the one thing the build side can't fill — leave `[PASTE E-BOOK LINK HERE]` and ask Jodie for the URL (offer to drop it in). *(Said "Cowork" until 28 Jul 2026; ownership moved to Claude Code on 26 Jul — see line 2.)*
 - Keep the thumbnail hook and the title DIFFERENT (see thumbnail-standard.md) so they work together.
 
+## 🤖 YOUTUBE'S "WAS AI USED?" — ANSWER **YES** ON EVERY UPLOAD (Jodie, 28 Dec 2026)
+> *"let's just mark it as AI"* — Jodie, 28 December 2026.
+
+Every Practical Punting upload, every time, whoever does the upload. It is a setting on YouTube's own
+upload page, so it is never written into the title, the description or `PP-EPxx-youtube.txt`.
+**This is the one home of the rule.** Nothing in the code checks it: a person has to pick Yes.
+
 ## Where this sits in the pipeline
 YouTube title + description + thumbnail are the **publishing kit** — produced after the video + e-book cover exist, ready for Jodie to upload. Publishing itself (uploading, hitting publish, Mailchimp) is always Jodie's.

@@ -4,7 +4,7 @@
 - **Location:** `docs/PP-STANDARDS.md` in the **episode-studio repo** (`github.com/Practical-Punting/episode-studio`), locally `C:\Users\jlral\repos\episode-studio\docs\`. **This line used to point at `G:\My Drive\PP Videos\docs\PP-STANDARDS.md`, which has been a 521-byte "MOVED — nothing here is authoritative" signpost since 27 Jul 2026** — the canonical file was pointing at its own tombstone. Fixed 28 Jul 2026. (§IF YOU MOVE A FILE, EVERY SIGNPOST AIMED AT IT MOVES WITH IT — including the one inside the file.)
 - **Rule of the road:** any standard Jodie approves is written **once, here.** Change only on Jodie's say-so.
 - **Division:** the *rules and facts* live here. Claude Code's *build recipes* (ffmpeg graphs, `assemble_episode.py`, `build_ebook.py`, etc.) stay in its `pp-episode-production` skill — **which lives in this repo at `.claude/skills/pp-episode-production/` from 28 Jul 2026** (CODE IN GITHUB, MEDIA ON DRIVE) — but they must obey these rules.
-- **Last updated:** 15 Aug 2026 — **JODIE'S RULING: a CHART the article prints is KEPT in the e-book, never dropped** (§E-book, new bullet after the class vocabulary). It reaches the book as a card FIGURE where a card renders it, or as `<table class="chart">` checked cell for cell where none does; doing both halts, and `ebook.omit_paragraphs` may never contain a chart. **The spoken script still refers to a chart rather than reading it out — the video and the book differ here on purpose.** Previously 28 Jul 2026 (later) — **HUGH'S RULING, co-owner, FINAL: the repo stays PUBLIC.** §WHERE RULES LIVE and §WHAT MAY BE STORED AND SHARED WHERE rewritten to match: TIER 2 is now **empty** (the `pp-episode-script` skill and `broll-registry.md` are marketing material, not trade secrets — the episodes come from articles PP already publishes openly), TIER 3 absorbs them plus all code, and **TIER 1 is unchanged, absolute and explicitly strengthened**. Earlier on 28 Jul 2026 — four Jodie rulings, all in §Mid-video / §END SEQUENCE / §Standing OUTRO / §Motion-graphic cards: (1) the **spoken midroll comes from a fixed pool of ten**, used in order, never rewritten — this SUPERSEDES "reword it every episode"; (2) the **verbatim window is the previous NINE episodes**, not all of them; (3) the **on-screen chip is fixed standing furniture**, identical every episode; (4) **name the video at every ask** (midroll + outro e-book line; narration exempt). Also fixed: the Location line above, which pointed at this file's own retired signpost. Previously 26 Jul 2026 — three Jodie rulings: the b-roll no-repeat clarification (composition, not subject, §B-roll), the series part treatment (§E-book), and never-fabricate-racing-data (§Motion-graphic cards + Hard never list). Previously 23 Jul 2026 by Cowork Claude: the standing outro and the mid-video like/subscribe rule.
+- **Last updated:** 28 Dec 2026 — the new order for single-presenter episodes from EP72 (§THE LOCKED ORDER). *Before that:* 15 Aug 2026 — **JODIE'S RULING: a CHART the article prints is KEPT in the e-book, never dropped** (§E-book, new bullet after the class vocabulary). It reaches the book as a card FIGURE where a card renders it, or as `<table class="chart">` checked cell for cell where none does; doing both halts, and `ebook.omit_paragraphs` may never contain a chart. **The spoken script still refers to a chart rather than reading it out — the video and the book differ here on purpose.** Previously 28 Jul 2026 (later) — **HUGH'S RULING, co-owner, FINAL: the repo stays PUBLIC.** §WHERE RULES LIVE and §WHAT MAY BE STORED AND SHARED WHERE rewritten to match: TIER 2 is now **empty** (the `pp-episode-script` skill and `broll-registry.md` are marketing material, not trade secrets — the episodes come from articles PP already publishes openly), TIER 3 absorbs them plus all code, and **TIER 1 is unchanged, absolute and explicitly strengthened**. Earlier on 28 Jul 2026 — four Jodie rulings, all in §Mid-video / §END SEQUENCE / §Standing OUTRO / §Motion-graphic cards: (1) the **spoken midroll comes from a fixed pool of ten**, used in order, never rewritten — this SUPERSEDES "reword it every episode"; (2) the **verbatim window is the previous NINE episodes**, not all of them; (3) the **on-screen chip is fixed standing furniture**, identical every episode; (4) **name the video at every ask** (midroll + outro e-book line; narration exempt). Also fixed: the Location line above, which pointed at this file's own retired signpost. Previously 26 Jul 2026 — three Jodie rulings: the b-roll no-repeat clarification (composition, not subject, §B-roll), the series part treatment (§E-book), and never-fabricate-racing-data (§Motion-graphic cards + Hard never list). Previously 23 Jul 2026 by Cowork Claude: the standing outro and the mid-video like/subscribe rule.
 - ✅ **Sign-off — RULED 27 Jul 2026.** The three documents were never in conflict: they held two
   valid instances of one shape. The sign-off is now recorded as a **pattern** in §Standing OUTRO
   and re-voiced each episode. The responsible-gambling line is separate and stays locked.
@@ -177,7 +177,7 @@ it takes effect. Clearing the red flag alone will NOT rebuild anything.**
    worked example on the cards (and any stray digits in the spoken track) into
    `numbers-check.md` and WARNs for confirmation (the midroll-listen pattern). No unverified
    or garbled figure (the EP07 1992-scan lesson) reaches a card or narration unreviewed.
-3. **Render-ready scan.** BEFORE Jodie renders, `render_ready.py` checks the spoken track:
+3. **Render-ready scan.** BEFORE any render, `render_ready.py` checks the spoken track:
    numbers as WORDS (bare numerals = fail), no odd characters, midroll wording fresh,
    sensible length. The engine runs it at audit (flags instead of building); run it manually
    any time a script is about to be pasted into HeyGen. A render is never wasted on a script
@@ -220,12 +220,17 @@ An episode is NOT finished until every one of these exists and is approved:
    **WHO WRITES IT: Claude Code.** Jodie's ruling, 26 Jul 2026 — ownership moved from Cowork to
    the build side. Claude Code writes the title and description into
    `PP-EPxx/output/PP-EPxx-youtube.txt` per `docs/youtube-metadata-kit.md`; **Jodie uploads.**
+   At the upload, YouTube's "Was AI used?" question has a standing answer: see the kit.
    *Stated here because this file is canonical and every other document defers to it — and
    because this exact ruling has gone wrong twice by living only in the documents that defer.*
 6. **Assembly report.**
 Jodie approves the video, e-book, thumbnail AND title. Do not declare an episode done if any of these is missing.
 
 ## 🔒 WORDS GATE — lock the words BEFORE any visuals (added 25 Jul 2026, Jodie's #1 fix from EP08)
+> **From EP72, single presenter:** the title, hook and byline still come first, but they are filled in
+> before Jodie presses start, and start is her go for them. No separate "Approve the words" step. See
+> §THE LOCKED ORDER. Two-person episodes keep the gate below.
+
 The EP08 lesson: thumbnail, cover and title card were built, THEN the title/byline changed — rework
 on three assets. Never again. **The words come first; every visual uses the locked words.**
 - **What gets locked:** the episode TITLE, the **HOOK** (the big thumbnail text, e.g. "Bet Less,
@@ -281,6 +286,22 @@ The EP10 lesson: the HeyGen render was triggered near the END, and the cover pic
 AFTER the render instead of during it — so a human waited on a machine that was waiting on a human.
 **Do not re-sequence this without Jodie's explicit re-approval.**
 
+> ### 🟢 SINGLE PRESENTER, FROM EP72 — THE ORDER NOW (Jodie, 28 Dec 2026, `PP-RULINGS.md` A35). LIVE.
+> 1. **Jodie presses start,** with the article link, title, hook, byline and script notes filled in. That is
+>    her go for the script and for ONE HeyGen video.
+> 2. The engine writes the script. A separate automatic check goes over it. If it can't pass, it stops and
+>    shows her.
+> 3. The title and script go to HeyGen by themselves, once.
+> 4. **While HeyGen works:** racing clips, cover pictures and still cards are made, and the cards are
+>    reviewed automatically (§Motion-graphic cards). **Jodie picks the cover and looks at the title card.**
+>    The e-book's cover page is made from her pick here, because the end card shows it.
+> 5. **Jodie listens to Gordon.** The film, the e-book and the thumbnail all wait for this.
+> 6. Timing, film, e-book, thumbnail, YouTube copy, then the machine's full check.
+> 7. **Jodie's four approvals** (video, e-book, thumbnail, title), then she publishes.
+>
+> **The numbered steps further down are for two-person episodes, and for the backup** when a script has to
+> be pasted into HeyGen by hand.
+
 > ### 🔴 AMENDED 9 AUGUST 2026 — RENDER FIRST. Approved by Jodie.
 > Step 3 below said the render and the gens batch fire *in parallel*. They no longer do:
 > **the render gate opens AT THE WORDS GATE — it needs only the approved script and the project name, and both are final the instant she clicks Approve — and the episode.json commission, the gens batch and the cards all run BEHIND it, inside the render window.**
@@ -308,6 +329,7 @@ AFTER the render instead of during it — so a human waited on a machine that wa
 **The shape to preserve:** human turns 1-2-3 cluster back-to-back at the FRONT, then a long
 hands-off render window, then turn 4 at the END. Never let the render be triggered last; never let
 it become human-waits-machine-waits-human ping-pong.
+*(Turns 1 and 2 are now two-person or backup only. From EP72 a single-presenter episode has start in their place.)*
 **Enforced by** (per the QC-per-fix rule): the engine's step lists, `check_locked_order()` at engine
 start, and the run-time `build_state.order` stamps that warn if the render is offered after the gens
 batch starts or the cover pick lands after the master. See `episode-studio/engine/README.md`.
@@ -385,8 +407,9 @@ surfaced, and the run is recorded in the episode's run log.**
 - **Voice** — **"Patrick", `7e157ec62c9c45f1adca12faae72c86f`**, baked into the template. Confirmed current 21 Aug 2026, and HeyGen's own UI showed *"Voice: Patrick"* on EP35's render. 🚫 **The "PP Gordon Floyd" clone `a6d512a13a3c40c1b79fdd39856a2b72` is RETIRED — it is what produced the AMERICAN ACCENT on EP31**, and `SKILL.md` described it as locked and "ear-confirmed PERFECT" for two days after it broke. **When a document and the HeyGen screen disagree about which voice is loaded, the screen wins.** It sounds Australian; it is **NEVER ElevenLabs** (that engine forces a US accent — it cost a full day on EP04). If ever set manually: voice engine **Auto**, accent **English (Australia)**.
 - **Background** the saved grandstand/racecourse image — baked into the standing template; identical every episode.
 
-## ⏸ HeyGen human step + standing template (the anti-bug)
-- Presenter generation is a **human step** (Jodie, HeyGen web app, free-plan credits — or, from 18 Nov 2026, her press of "Send to HeyGen", see the connector bullet below). The pipeline **pauses and waits**; it does **NOT** auto-generate.
+## ⏸ HeyGen — sent by the engine from EP72; by hand for two-person episodes and as the backup
+- **Which way applies:** single presenter from EP72, the engine sends it (the 🎙️ bullet below). **Everything else in this section is for two-person episodes and the backup.**
+- By hand, presenter generation is a **human step** (Jodie, HeyGen web app, free-plan credits — or, from 18 Nov 2026, her press of "Send to HeyGen", see the connector bullet below). The pipeline **pauses and waits**; it does **NOT** auto-generate.
 - **Standing template — see `docs/HEYGEN-HUMAN-STEP.md`, which is the ONE home for the id** (20 Aug 2026: `ac627c3ae2e9443bbbdf520215dbead8`). It bakes in avatar + voice + backdrop. Only actions: **paste the script → paste the video name in the Title field (top-right) → Captions OFF → Generate.** Nothing to mis-pick. ⚠️ **This line used to restate `5f4b2ed0e33a4351ae4debfbf804d7f2` as "the standing template" — a July id still being called current on 20 Aug, two rebuilds later, six lines below the line that had already superseded it.** The id is not repeated here any more, because a value with two homes drifts (fault #2).
 - **Give Jodie the exact video NAME to paste into the Generate dialog's Title field** (top-right corner) — she types it herself (programmatic set won't stick). Convention: **`PP-EPxx — <Episode Title>`** (e.g. `PP-EP06 — Early Pace Power Factors`). The runner/Cowork must surface this name at the human-step, not just the script.
 - Do NOT automate the HeyGen create-v4 editor (screenshots come back blank; the rich script box rejects synthetic typing — it only accepts a synthetic `paste` event into an EMPTY box; the title field won't take programmatic text). Avoid all of that by using the template + human step.
@@ -394,8 +417,8 @@ surfaced, and the run is recorded in the episode's run log.**
 - **Timing:** Claude Code **generates its own timing (WhisperX forced-alignment on the master)** — HeyGen's API returns **no SRT**, so do NOT put "pull the SRT" in a brief or wait for one. Cowork gives clean spoken-words (one paragraph per beat, body + outro) and the beat map in `episode.json`.
 - Claude Code downloads the **~189 kbps master via the API `video_url`** (NEVER the web "Download" button, ~123 kbps robotic; QC fails < 180 kbps). `template_id` is a named, stored input — never hard-guessed.
 - **Auto-pickup — no manual video_id hand-off.** Once the human render is kicked off, Claude Code does NOT wait idle and does NOT ask anyone for a video_id. It runs the parallel build, then **polls HeyGen for the render BY PROJECT NAME** (`PP-EPxx — <Title>`) via the HeyGen MCP: **first check ~25 minutes after the render started, then every 2 minutes** until it shows complete, then downloads the master itself and continues to assembly.
-- 🎙️ **FROM EP72, SINGLE PRESENTER (Jodie, 28 Dec 2026 — `PP-RULINGS.md` A35; replaces the press below for those episodes).** The engine sends the title and script itself, once, through the connector and the approved TEMPLATE, which is what keeps the racecourse window. It reads back what HeyGen was given before using the video, and picks it up by its saved id, never by name. A second video needs her yes. The manual paste comes up only if that way can't be used, with the reason.
-- 🎬 **THE CONNECTOR ROUTE (Jodie, 18 Nov 2026 — `PP-RULINGS.md` A33; REPLACES "the API path stays closed").** A render MAY be sent through the claude.ai HeyGen connector (plan credits, not the API wallet) — **but ONLY when Jodie presses "Send to HeyGen" on the board. That press IS her click for that one render.** Nothing else sends: no automatic retries, no re-rolls, no test renders without her say-so. At most once per episode, marker on the rail BEFORE the send; Script Gate first; `listen_check` stays. **The manual paste below stays as the backup.** (Not built yet — findings: `PP Videos\docs\PLAN-heygen-connector.md`.)
+- 🎙️ **FROM EP72, SINGLE PRESENTER (Jodie, 28 Dec 2026 — `PP-RULINGS.md` A35; replaces the press below for those episodes).** The engine sends the title and script itself, once, through the connector and the approved TEMPLATE, which is what keeps the racecourse window. It reads back what HeyGen was given before using the video, and picks it up by its saved id, never by name. A second video needs her yes. The manual paste comes up only if that way can't be used, with the reason. LIVE since 28 Dec 2026.
+- 🎬 **THE CONNECTOR ROUTE (Jodie, 18 Nov 2026 — `PP-RULINGS.md` A33; REPLACES "the API path stays closed").** A render MAY be sent through the claude.ai HeyGen connector (plan credits, not the API wallet) — **but ONLY when Jodie presses "Send to HeyGen" on the board. That press IS her click for that one render.** Nothing else sends: no automatic retries, no re-rolls, no test renders without her say-so. At most once per episode, marker on the rail BEFORE the send; Script Gate first; `listen_check` stays. **The manual paste stays as the backup.** *(The board button was never built. A35 above took its place; findings: `PP Videos\docs\PLAN-heygen-connector.md`.)*
 - *(Superseded 18 Nov 2026, kept for the record: "API automation (optional, not yet on): HeyGen's API is a separate pay-as-you-go wallet ($0.00 now); web-plan credits don't cross over." That is still true of the REST API with a key — the connector is a different door onto the PLAN credits.)*
 
 ## Brand & on-screen
@@ -736,7 +759,7 @@ surfaced, and the run is recorded in the episode's run log.**
 - 🔴 **EVERY FINISHED CARD IS LOOKED AT, SOUND OFF, BEFORE THE FINAL RENDER (Jodie, 24 Dec 2026; EP66 on, single
   and two-way).** The build stops until each card has a recorded verdict (`engine/stills_review.py`). Published
   episodes are left alone.
-- 🔴 **THE ENGINE DOES THAT LOOK ITSELF, AND REMAKES WHAT FAILS (Jodie, 28 Dec 2026 — RULED, single presenter):** *"It
+- 🔴 **THE ENGINE DOES THAT LOOK ITSELF, AND REMAKES WHAT FAILS (Jodie, 28 Dec 2026 — RULED, single presenter; LIVE since that day):** *"It
   should automatically review its work, check that they're all good. And then keep going once it's happy. And if it's
   not happy, then remake them."* `engine/card_review.py`:
   - **Measured, never judged by eye:** a main number is at least **90px** type and any other number **42px** on the
@@ -1290,8 +1313,8 @@ not, the episode carries no byline.** The test is what the page says, not a hous
   27 Jul 2026). In one line: **Claude Code creates and builds everything that ships** — script,
   motion cards, b-roll, e-book body and cover, thumbnail and its hero, YouTube copy. **Cowork
   plans, remembers, reviews and checks, and nothing else** — no episode assets, no rules, not one
-  line of anything that ships. **Jodie approves and publishes** (Words Gate, Script Gate tick,
-  cover hero pick, the four artefacts, the upload). **Hugh** is co-owner and reviewer, and the
+  line of anything that ships. **Jodie approves and publishes** (start, the listen,
+  cover hero pick, the four artefacts, the upload; on two-person episodes the script as well). **Hugh** is co-owner and reviewer, and the
   person the hands-off studio is for.
   *Named here as well as there for the same reason the YouTube-copy owner is: a ruling that lives
   only in documents which DEFER to this one is a ruling waiting to go wrong.*
@@ -1484,4 +1507,4 @@ it.
 - **The ledger:** `<episode>/docs/higgsfield-spend.json`, with the estimate and the REAL movement of the balance for every job. `--status` shows what is left.
 - ⚠️ **The account is shared with the Inspirational Women line,** and Higgsfield's transaction log carries no job id. So the guard counts the LARGER of the estimate and the balance movement, and notes any gap between them. An over-count stops PP early; an under-count would let it overspend.
 - **Calling `hf.exe generate` directly, and the Higgsfield MCP generate tools, are denied** in the repo's `.claude/settings.local.json`, so the guard is the way in.
-- **HeyGen is unchanged:** ask before starting a new render, and say what it will cost.
+- **HeyGen is separate:** start covers ONE video for a single-presenter episode from EP72 (`PP-RULINGS.md` A35). Ask before any other render, and say what it will cost.

@@ -1,5 +1,11 @@
 # HeyGen presenter — the human "click" step (bake this into the whole pipeline)
 
+> ## 🟢 FROM EP72, SINGLE PRESENTER, THIS PAGE IS THE BACKUP (Jodie, 28 Dec 2026).
+> The engine sends the title and script to HeyGen itself, once: `PP-RULINGS.md` A35. The settings it uses
+> are in `PP Videos\docs\heygen-send-settings.json`, kept off this public page.
+> **The steps below are for two-person episodes, and for a single-presenter episode when the board says the
+> automatic way couldn't be used.** Never use the paid API described at the foot without Jodie's yes.
+
 **Purpose of this doc:** the HeyGen presenter render is a *human-in-the-loop* step
 by design. Claude prepares everything before it and does everything after it, but
 the actual **"Generate" click is Jodie's**. This must be made explicit — and

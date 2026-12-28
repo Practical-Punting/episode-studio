@@ -10,7 +10,7 @@ Jodie approves and publishes. Hugh is co-owner and reviewer.**
 |---|---|
 | **Claude Code** | **Creates everything that ships**: the script, the motion cards, the b-roll, the e-book body and cover, the thumbnail and its hero, the YouTube copy. Builds, assembles, QCs. |
 | **Cowork** | **Planning, memory, review and checking — and nothing else.** No episode assets. No rules. Not one line of anything that ships. |
-| **Jodie** | **Approves and publishes**: the Words Gate, the Script Gate tick, the cover hero pick, the four finished artefacts, the upload. |
+| **Jodie** | **Starts, approves and publishes**: start, listening to Gordon, the cover hero pick, the four finished artefacts, the upload. On two-person episodes, the script as well. |
 | **Hugh** | Co-owner and reviewer — and the person the hands-off studio is being built for. |
 
 ### Why this changed (27 July 2026)
@@ -30,13 +30,13 @@ creative work: *"Your job will be purely planning memory, review and checking."*
 | Stage | Owner | Notes |
 |---|---|---|
 | Article → script (~22 paragraphs) | **Claude Code**, via the `pp-episode-script` skill | Written straight into a **Google Doc in the episode's Drive folder** — that Doc is the script's ONE HOME and the single source of truth. `docs/spoken-words.txt` is a derived cache the engine rebuilds from the Doc at the start of every build. **Superseded 26 Jul 2026** (was: Cowork hand-wrote it, no sign-off). |
-| **Script sign-off** | **Jodie / Hugh** — the SCRIPT GATE on the board | Open the Doc from the words card, read it, edit it freely, tick **"I've read the script"**, approve the words. Nothing builds until both are done. Approving the script is a DECISION and stays human forever. |
+| **Script sign-off** | **Single presenter from EP72: the engine's automatic check** (`docs/PP-RULINGS.md` A35). **Two-person: Jodie / Hugh**, the SCRIPT GATE on the board | *Two-person:* open the Doc from the words card, read it, edit it freely, tick **"I've read the script"**, approve the words. Nothing builds until both are done. Approving the script is a DECISION and stays human forever. |
 | Motion-graphic cards (design + code HTML/CSS) | **Claude Code** | Designs AND renders them. **MORE cards per episode from EP04**; Jodie is NOT asked to approve them. Card entry = spoken cue **+3.0s** (PP-STANDARDS §Motion-graphic cards). |
 | B-roll (Higgsfield) | **Claude Code** | Writes the prompts and generates them via the engine's gens batch. **NEW every episode; no repeats within an episode; no-repeat law is COMPOSITION, not subject** — check the registry first, append after. ✅ The registry **is in this repo** at `docs/broll-registry.md` (moved 28 Jul 2026; reclassified TIER 3 by Hugh — marketing material, not a trade secret). *(Was: “NOT in this repo: it is Tier 2 and lives at G:\My Drive\PP Videos\docs\broll-registry.md”.)* Jodie is NOT asked to approve it. |
 | E-book cover | **Claude Code** | Standing template; **built BEFORE the video** (the end-card motion graphic needs the real cover). Jodie picks the hero from the A/B pair. |
 | E-book interior figures | **Claude Code** | **The figures ARE the motion cards** — `build_figures.py` renders each card's print variant. One design, two uses, so the book can never drift from the video. |
 | E-book article HTML (body copy) | **Claude Code** | Article body marked up in the standing template's class vocabulary; exactly ONE `*.html` directly in `PP-EPxx/ebook/`. |
-| **HeyGen: generate + clean download** | **Jodie generates in the web app; Claude Code downloads via API** | **Generate MANUALLY in the web app on plan credits (near-free), captions OFF** — the API *generate* is pay-as-you-go (~$30/10-min episode), so we don't auto-generate. **🔒 But ALWAYS download the presenter from the API `video_url` (the 189 kbps master), NEVER the web "Download" button** — that button re-encodes to ~123 kbps and sounds compressed/robotic (EP04's bug, fixed 2026-07-21). API retrieval is free. QC gate: presenter track must be ≥ ~180 kbps. Timings via `build_shot_map.py`; the `scripts/heygen_generate.py` API-generate path stays available for hands-off runs only. |
+| **HeyGen: generate + clean download** | **Single presenter from EP72: the engine sends it once and downloads it** (`docs/PP-RULINGS.md` A35). **Two-person and backup: Jodie generates in the web app; Claude Code downloads** | *Two-person and backup:* **Generate MANUALLY in the web app on plan credits (near-free), captions OFF** — the API *generate* is pay-as-you-go (~$30/10-min episode), so we don't auto-generate. **🔒 But ALWAYS download the presenter from the API `video_url` (the 189 kbps master), NEVER the web "Download" button** — that button re-encodes to ~123 kbps and sounds compressed/robotic (EP04's bug, fixed 2026-07-21). API retrieval is free. QC gate: presenter track must be ≥ ~180 kbps. Timings via `build_shot_map.py`; the `scripts/heygen_generate.py` API-generate path stays available for hands-off runs only. |
 | Shot map | **Claude Code** | `build_shot_map.py` |
 | Card rendering → clips | **Claude Code** | `render_card.py` / `render_overlay.py` |
 | Video assembly + QC + report | **Claude Code** | Two-pass; `pp-episode-production` skill |
@@ -48,12 +48,13 @@ creative work: *"Your job will be purely planning memory, review and checking."*
 ## What Jodie approves — and what she does NOT (locked from EP03 feedback, 2026-07-21)
 Jodie's time is for the FINISHED thing, not the parts.
 - **She approves ONLY the finished artefacts:** the finished video, the finished e-book, the finished thumbnail — plus the **cover hero image**.
-- **She IS asked to approve the script** (changed 26 Jul 2026 — the SCRIPT GATE). It is a gate on the board, not an email: open the Doc, read it, edit it, tick "I've read the script", approve the words. The engine then re-reads the Doc and builds from exactly what she left there.
+- **Single presenter from EP72: she is NOT asked to approve the script.** Her first check is listening to Gordon (`docs/PP-RULINGS.md` A35).
+- **Two-person: she IS asked to approve the script** (the SCRIPT GATE, 26 Jul 2026). It is a gate on the board, not an email: open the Doc, read it, edit it, tick "I've read the script", approve the words. The engine then re-reads the Doc and builds from exactly what she left there.
 - **She is NEVER asked to approve, and the pipeline just proceeds on:** the motion-graphic cards / Higgsfield ideas, the b-roll choices, individual e-book illustrations, and any tool-plumbing check — **Higgsfield balance / credits or `models_explore`, HeyGen steps, file moves.** Handle credits and model choice silently; only surface a tool issue if it genuinely blocks the build.
-- **No script email to Hugh** — the gate on the board replaced it. The article is still pre-approved; what's new is that the *script written from it* gets a human read before anything is built or rendered.
+- **No script email to Hugh** — the gate on the board replaced it. The article is still pre-approved.
 
 ## Build order (so nothing waits on itself)
-The **e-book cover is generated BEFORE the video**, because the video's end-card "free e-book" motion graphic composites the real cover. Standard order every episode: **script → cards + b-roll → e-book cover → HeyGen generate → shot map → assemble video → full e-book PDF → thumbnail → YouTube title & description.**
+The **e-book cover is generated BEFORE the video**, because the video's end-card "free e-book" motion graphic composites the real cover. The full order has one home: `docs/PP-STANDARDS.md` §THE LOCKED ORDER.
 
 ## The standing e-book furniture (Claude Code owns these — do not redesign)
 Everything below lives in

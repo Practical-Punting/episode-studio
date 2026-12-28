@@ -42,20 +42,23 @@ Rename with `python engine/rename_episode.py <NN> "<approved title>" --apply`
 deliverables to match, greps the whole tree for straggler references, and prints
 a before/after report.
 
-**Locked build order** — the e-book COVER is built BEFORE the video, because the
-video's end-card "free e-book" motion graphic composites the real cover.
-Sequence every episode: **script → cards + b-roll → e-book cover → HeyGen
-generate → shot map → assemble video → e-book PDF → thumbnail.**
+**Locked build order** — it has one home: `docs/PP-STANDARDS.md` §THE LOCKED ORDER.
+Gordon's video is started FIRST and everything else is made while it cooks. The
+e-book COVER is built BEFORE the film, because the end card shows the real cover.
 
 **Approvals are for FINISHED artefacts only** (the video, the e-book, the
-thumbnail). NEVER ask Jodie to approve the script (the article is pre-approved —
-and no script email to Hugh), the motion-graphic cards, the b-roll, or
+thumbnail). Single presenter from EP72: NEVER ask Jodie to approve the script or
+paste it into HeyGen (`docs/PP-RULINGS.md` A35). Two-person: she approves it on the
+board and pastes it herself. On any episode, no script email to Hugh, and NEVER ask her to approve the motion-graphic cards, the b-roll, or
 individual e-book illustrations, and NEVER surface tool plumbing for approval —
 Higgsfield balance/credits or `models_explore`, or the HeyGen steps. Handle
 credits and model choice silently; only raise a tool issue if it genuinely
 blocks the build. See `docs/WHO-DOES-WHAT.md`.
 
 ## Episode runbook (the happy path — details in the stages below)
+> **Single presenter, from EP72: the engine does steps -1 and 0 itself once Jodie presses start.** Follow
+> `docs/PP-STANDARDS.md` §THE LOCKED ORDER. Steps -1 and 0 below are for two-person episodes and the backup.
+
 -1. **🔒 WORDS GATE (PP-STANDARDS, 25 Jul 2026 — before ANYTHING is built).** The episode's
    TITLE + BYLINE (+ signature concept) are drafted at create time and approved by a human
    on the board ("Approve the words" sets `title_approved`) BEFORE any visual asset exists.
@@ -70,7 +73,7 @@ blocks the build. See `docs/WHO-DOES-WHAT.md`.
 5. Pass A `gen_passA_graph.py` (set `HEAD_TRIM` if you trimmed) → `_passA.mp4`; Pass B card composites + v3 audio → FINAL.
 6. QC (frames + audio + reconcile speech-end / last-cue / total); `ASSEMBLY-REPORT.md`; copy the SRT beside the output.
 7. E-book PDF `build_ebook.py`; thumbnail from a hero + `youtube-thumbnail-template.html` via `render_still.py`.
-8. Save the YouTube title + description to `output/PP-EPxx-youtube.txt` — EVERY episode (WE write the copy per `docs/youtube-metadata-kit.md` — Jodie's ruling 26 Jul 2026, moved from Cowork; Jodie uploads).
+8. Save the YouTube title + description to `output/PP-EPxx-youtube.txt` — EVERY episode (WE write the copy per `docs/youtube-metadata-kit.md` — Jodie's ruling 26 Jul 2026, moved from Cowork; Jodie uploads, and the kit has the standing answer to YouTube's AI question).
 9. **Stage-8 close-out — rename to the standard.** After Jodie approves the FINAL TITLE, run `python engine/rename_episode.py <NN> "<approved title>" --apply` from the REPO: the working `PP-EP<NN>/` becomes `PP-EP<NN>-<Title-Slug>/` and the `PP-EP<NN>-*` deliverables restem to match. Do it LAST, once the title is locked; fix any stragglers it reports. **This step is watched (EP10 lesson, 25 Jul 2026): the engine's idle loop flags any PUBLISHED episode whose folder is still the bare `PP-EP<NN>` — the rename itself stays a human-timed step (Drive sync + open files), but it can no longer be forgotten.**
 Pause for Jodie ONLY at the finished video / e-book / thumbnail (incl. the final title).
 
@@ -214,9 +217,10 @@ it itself at `audit_inputs`, so a normal build needs nothing done by hand.
   the frame — EP03's burned-caption mess came from a captions-ON browser
   render), polls to completion (matching on `video_url` present — skips phantom
   pendings), and downloads the clean MP4. We build the SRT/shot map ourselves
-  (below) — HeyGen's caption file is neither needed nor trusted. **⏸ HUMAN STEP
-  (DEFAULT): Jodie generates the presenter in the web app from the locked
-  TEMPLATE** — she opens the template (avatar + voice + grandstand backdrop all
+  (below) — HeyGen's caption file is neither needed nor trusted. **From EP72, single
+  presenter, the engine sends the script itself (`docs/PP-RULINGS.md` A35), so what
+  follows is for two-person episodes and the backup. ⏸ HUMAN STEP: Jodie generates
+  the presenter in the web app from the locked TEMPLATE** — she opens the template (avatar + voice + grandstand backdrop all
   baked in, so nothing to pick or mis-pick), pastes the spoken-words script,
   captions OFF, clicks Generate, then says "it's rendered"; WE then download the
   master via the API `video_url`. Template — **the id lives in `docs/HEYGEN-HUMAN-STEP.md`, not here** (20 Aug 2026: `ac627c3ae2e9443bbbdf520215dbead8`; this line used to name the July id `5f4b2ed0e33a4351ae4debfbf804d7f2`) — record it
@@ -228,8 +232,8 @@ it itself at `audit_inputs`, so a normal build needs nothing done by hand.
   it was kicked off, then **every 2 min** until `status=completed` + `video_url`
   present — via `GET /v1/video.list` (or the HeyGen MCP once authed), matching the
   episode title; then pull the master and go to assembly. Keeps Jodie/Cowork out of
-  the pickup entirely. Full detail: `docs/HEYGEN-HUMAN-STEP.md`. **Render path — the human web-app + template
-  is the DEFAULT (free plan credits); API auto-generate is the PAID opt-in:** run
+  the pickup entirely. Full detail: `docs/HEYGEN-HUMAN-STEP.md`. **The PAID API is never used for a
+  render without Jodie's yes.** For the record, it would be: run
   `heygen_generate.py` (POST /v3/videos, or `POST /v3/templates/{template_id}` with
   the script as a text variable) only when API credits are topped up / the pool has quota.
   **`POST /v3/videos` returns `HTTP 402` when the render POOL is empty — this is

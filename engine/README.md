@@ -124,6 +124,10 @@ and the mock switches in `providers.py` (`MOCK_FAIL_STEP`, `MOCK_FAIL_ONCE`,
 
 ## THE SCRIPT GATE (Jodie, 26 Jul 2026) — no override
 
+> **Single presenter, from EP72:** the gate opens on a pass of the automatic script check for exactly those
+> words, not on her two ticks (`docs/PP-RULINGS.md` A35; `auto_start.py`). Below is how it works for
+> two-person episodes.
+
 The script lives as a **Google Doc in the episode's Drive folder**. That Doc is
 the single source of truth; `docs/spoken-words.txt` is a derived cache the engine
 overwrites from it in the first build step (`script_sync`). The gate passes only
@@ -225,6 +229,9 @@ is a hard rule in `PP-STANDARDS.md`.
 ## THE LOCKED ORDER (approved by Jodie, 26 Jul 2026)
 
 Do not re-sequence without her explicit re-approval.
+
+> **Single presenter, from EP72:** the order is in `docs/PP-STANDARDS.md` §THE LOCKED ORDER. The steps
+> below are for two-person episodes and the backup way.
 
 **AMENDED 9 Aug 2026 (approved):** the render gate opens AT THE WORDS GATE — it needs only the approved script and the project name, and both are final the instant she clicks Approve — and the episode.json commission, the gens batch and the cards all run BEHIND it, inside the render window.
 (Re-sequenced 9 Aug 2026 with Jodie's explicit approval. It used to fire the render and the gens batch in parallel, which meant the render waited on `audit_inputs` — a four-second scan until it became a COMMISSION on 7 Aug. EP18, a clean run, still made Gordon wait 17m14s, 98.7% of it that commission.)

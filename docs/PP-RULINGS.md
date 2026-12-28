@@ -1058,6 +1058,9 @@ not run.
 
 ## A25 · 17 Aug 2026 — 🤖 THE HEYGEN RENDER MAY BE FULLY AUTOMATED · **Jodie**
 
+> ⛔ **REPLACED 28 Dec 2026 by A35 for single-presenter episodes from EP72**, including its lines that
+> keep the script approval human. The browser route described here was never built.
+
 **Supersedes:** the blanket reading of `CLAUDE.md`'s *"never automate the human gates"*,
 **for the render and for nothing else**. Builds on **A26 below (11 Aug)**, which stands.
 
@@ -1253,6 +1256,9 @@ time; do not infer a general licence from this instance.
 
 ## A33 · 18 Nov 2026 — 🎬 GORDON'S RENDER MAY GO THROUGH THE HEYGEN CONNECTOR — ON JODIE'S PRESS ONLY · **Jodie**
 
+> ⛔ **REPLACED 28 Dec 2026 by A35 for single-presenter episodes from EP72.** No press there: "start" is
+> her go for one render. Any other render still needs her yes.
+
 > *"HeyGen renders MAY now be sent through the claude.ai HeyGen connector (plan credits), but
 > ONLY when Jodie presses "Send to HeyGen" on the board. Pressing it IS her click for that
 > render. Nothing else may send a render: no automatic retries, no re-rolls, no test renders
@@ -1321,8 +1327,12 @@ she has not named. The nine-episode window (`MIDROLL_WINDOW`) has not moved.
 > render is finished, I have to listen to it before it gets made into the full video with the motion
 > graphics."* — Jodie, 28 Dec 2026.
 
-**Covers:** single-presenter episodes from EP72. For those it REPLACES A33's press and the script
-approval gate. EP71 and earlier, and every two-person episode, are exactly as they were.
+**LIVE since 28 Dec 2026.** How to switch it off: `PP-ATLAS.md`, 28 December 2026.
+
+**Covers:** single-presenter episodes from EP72. **For those it REPLACES A33** (her press of "Send to
+HeyGen") **and the script approval** (the Script Gate and "Approve the words"), and the parts of A25
+that kept them. EP71 and earlier, and every two-person episode, are exactly as they were: there she
+still approves the script and pastes it into HeyGen.
 
 1. **Start is her go** for the script AND for ONE HeyGen video. The button says so. It needs the
    article link, title, hook, byline and script notes first.
@@ -1331,7 +1341,14 @@ approval gate. EP71 and earlier, and every two-person episode, are exactly as th
 3. It passes, and the script and its fingerprint are locked, recorded as **"checked automatically"**.
    **Never as her approval; none of her ticks is ever set.** Change a word and it is checked again.
 4. The title and script go to HeyGen by themselves, **once**, on plan credits, never the paid API.
-5. **Her first check is the listen.** Nothing is put together before it.
+5. **Her first check of Gordon is the listen.** The film, the e-book and the thumbnail all wait for it.
+6. **While HeyGen works, the engine keeps making the racing clips, the cover pictures and the still
+   cards** (added the same day, answering whether those should wait too):
+   > *"keep making the clips, cover pictures and still cards while HeyGen works, the way it is now.
+   > The film, e-book and thumbnail still wait until I've listened to Gordon. No code change needed."*
+   > — Jodie, 28 Dec 2026.
+
+   So the cover pick and the title card look can reach her before the listen. That is intended.
 
 **A crash, a timeout or a missing answer is never a pass.** Still wrong after three tries, a mistake
 in the article, or a check that can't run: it stops and shows her the lines. Nothing goes to HeyGen.
