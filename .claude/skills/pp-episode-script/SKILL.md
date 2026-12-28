@@ -574,7 +574,7 @@ point to the source sentence, it does not ship"* finally became something a mach
   jockey appears only at a gallop or canter; **the rail stands behind the horses**; **plain
   saddlecloths, no numbers**; and **each jockey wears a racing skull cap covered by a silk cap in
   the same colours as his silks, with a short peak, goggles pushed up on the cap** — never "safety
-  helmet", never "no peak". Light: warm golden hour outdoors, window and lamp light indoors.
+  helmet", never "no peak". Light: bright, clear sunshine and a vivid blue sky outdoors (Jodie, 28 Dec 2026; never golden hour, grey or hazy), window and lamp light indoors.
 - **Everyone fully and appropriately dressed; no AI anatomy/artifact weirdness** (no rider-detached
   horses, no object-through-body, no extra/missing/fused limbs). "Invisible at speed" is **not** the
   bar — these get caught and rejected. (Engine exports a 6-up contact sheet for a human glance.)

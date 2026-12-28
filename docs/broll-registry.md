@@ -251,8 +251,8 @@ are the REASONING and the evidence; this is the checklist.)**
 > of ages. **The white running rail is ONE CLEAN UNBROKEN LINE that follows the track —
 > true and even along the straights, a single smooth even sweeping curve through the
 > bends — with evenly spaced upright posts and a level top rail.** Photoreal, cinematic.
-> **Bright, warm and luminous light, generously exposed and richly cinematic — a low
-> dramatic late-afternoon sun, long warm golden-hour light and a warm sunset glow.***
+> **Bright, clear midday sunshine under a vivid, clear blue sky, crisp true colours,
+> generously exposed.*** *(Light changed by Jodie, 28 Dec 2026; it was golden hour.)*
 
 **Every clause is there because something went wrong without it** — the rail side (EP23),
 the strides (EP16 1:25), the silks (EP16 8:11), the hat range (EP18), the turf (US dirt
@@ -605,7 +605,7 @@ The corrector's own stride line ends *"…across the field"*, so a led yearling,
 - **`strides` and `orientation` have the same fault, not yet fixed.** On EP55's single standing, walking and galloping horses, the corrector still adds *"each horse at a different point of its stride … across the field"* and *"green turf and track at the bottom … horses upright and running along the ground"*. That puts running into a walk and turf and a track into a stable yard.
 - **The `silks` FIX says "safety helmets with the silk cover on"**, against the 20 Sep skullcap rule. It now reaches only ridden horses, but it still says helmet.
 - **The rail fix says "the whole field"**, even when there is one horse.
-- **Lighting is golden hour (Jodie, 5 Oct: her 15 Aug rule stands).** *"Bright overcast daylight"* was never a ruling; it crept into EP49's prompts. It is gone from EP55's.
+- ☀️ **SUPERSEDED 28 Dec 2026: outdoor light is now a bright, clear blue sunny sky** (PP-STANDARDS, B-roll). *What stood before:* **Lighting is golden hour (Jodie, 5 Oct: her 15 Aug rule stands).** *"Bright overcast daylight"* was never a ruling; it crept into EP49's prompts. It is gone from EP55's.
 
 ### 🪖 RULING — JOCKEY HEADGEAR (Jodie, 5 October 2026). It REPLACES "safety helmets with the silk cover on" AND EP49's "no brim, no peak".
 > **"each jockey wears a racing skull cap covered by a silk cap in the same colours as his silks, with a short peak, goggles pushed up on the cap"** — *"her"* where the rider is a woman.

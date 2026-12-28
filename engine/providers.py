@@ -2366,6 +2366,9 @@ class MockProvider:
         return self._artifact(ep_folder(ep), "ebook/cover-src/.rejected",
                               "the pair on offer was turned down")
 
+    def grey_racing_clips(self, ep) -> list[str]:
+        return []                          # the mock's clips are not pictures
+
     def regenerate_covers(self, ep, note: str = "", rejected=()):
         self._work()
         f = ep_folder(ep)
@@ -3919,6 +3922,7 @@ class RealProvider:
                 if not p.is_file()]
         if want:
             self._generate_heroes(ep, want)
+            self._reject_grey_skies(ep, want)
         if not active.is_file():
             shutil.copyfile(hero_a, active)        # A is active until a pick lands
         a, b = d / "thumbnail/cover-A.png", d / "thumbnail/cover-B.png"
@@ -3936,6 +3940,55 @@ class RealProvider:
         sfx = self._round_suffix(ep)
         return (self._publish_asset(a, f"{folder}/cover-A{sfx}.png"),
                 self._publish_asset(b, f"{folder}/cover-B{sfx}.png"))
+
+    SKY_AGAIN = ("The whole sky is a deep, saturated, cloudless bright blue, lit by strong "
+                 "midday sun")
+
+    def _reject_grey_skies(self, ep, made) -> None:
+        """A cover just made with a grey, pale or hazy sky is made again, ONCE.
+
+        ☀️ Jodie, 28 Dec 2026: every horse episode's cover has a clear, bright blue sunny
+        sky. Only pictures made in THIS call are judged, never one a person staged. The
+        prompt gains a stronger sky line, which changes its ledger key, so the second try
+        is a real create through the same guard and ceiling. The grey one is kept beside
+        it. Still grey: a person decides, once."""
+        import sky_check
+        def grey():
+            prompts = dict(zip(("hero_A", "hero_B"), self._cover_prompts(ep)))
+            return [(k, p, sky_check.picture(p)) for k, p in made
+                    if broll_prompt_rules.wants_a_blue_sky(prompts[k])
+                    and sky_check.picture(p)]
+        bad = grey()
+        if not bad:
+            return
+        prompts = dict(zip(("hero_A", "hero_B"), self._cover_prompts(ep)))
+        for k, p, why in bad:
+            print(f"    {k}: {why} — making it again once")
+            prompts[k] = f"{prompts[k].rstrip().rstrip('.')}. {self.SKY_AGAIN}."
+            p.replace(p.with_name(f"{p.stem}-grey-sky{p.suffix}"))
+        self._save_cover_prompts(ep, prompts["hero_A"], prompts["hero_B"])
+        self._generate_heroes(ep, [(k, p) for k, p, _ in bad])
+        still = [k[-1] for k, _, _ in grey()]
+        if still:
+            raise EngineFlag(
+                f"Cover {' and '.join(still)} came back with a grey or pale sky twice, and "
+                "every horse episode needs a bright blue one. To use what is there anyway, "
+                "clear this flag. To have new ones made, ask Claude Code for new covers "
+                "before you clear it.")
+
+    def grey_racing_clips(self, ep) -> list[str]:
+        """The names of this episode's outdoor racing clips whose sky is not blue."""
+        import sky_check
+        out = []
+        for b in self.epjson(ep).get("broll") or []:
+            prompt, f = b.get("prompt") or "", self.dir(ep) / "broll" / f"{b['target']}.mp4"
+            if (f.is_file() and broll_prompt_rules.shows_actual_horses(prompt)
+                    and broll_prompt_rules.wants_a_blue_sky(prompt)):
+                why = sky_check.clip(f)
+                if why:
+                    print(f"    {b['target']}: {why}")
+                    out.append(b["target"])
+        return out
 
     @staticmethod
     def _round_suffix(ep) -> str:
@@ -3967,6 +4020,7 @@ class RealProvider:
                 if not p.is_file()]
         if want:
             self._generate_heroes(ep, want)
+            self._reject_grey_skies(ep, want)
         for p in (hero_a, hero_b):
             if not p.is_file():
                 raise EngineFlag(
@@ -4086,13 +4140,50 @@ class RealProvider:
 
 
     # ---- assembly: emit the graph, then run the documented ffmpeg command ---
-    def _emit_graph(self, ep, which: str) -> Path:
+    def _emit_graph(self, ep, which: str, gain: float = 0.0) -> Path:
         d = self.dir(ep)
         out = d / f"renders/pass{which}_graph.txt"
         r = self.py("assemble_episode.py", d / "docs/episode.json",
-                    d / "renders/shot-map.json", which, cwd=d, timeout=120)
+                    d / "renders/shot-map.json", which, f"{gain:g}", cwd=d, timeout=120)
         out.write_text(r.stdout, encoding="utf-8")
         return out
+
+    def _measure_mix(self, d, inputs, graph) -> tuple[float, float]:
+        """Mix the SOUND ALONE through the real encoder; (LUFS, true peak dBTP)."""
+        tmp = d / "renders/_mix-level.m4a"
+        try:
+            self.run([*inputs, "-filter_complex_script", graph, "-map", "[aout]",
+                      "-c:a", "aac", "-b:a", "192k", "-ar", "48000", tmp], cwd=d)
+            r = self.run(["ffmpeg", "-hide_banner", "-nostats", "-i", tmp,
+                          "-af", "ebur128=peak=true", "-f", "null", "-"], cwd=d)
+        finally:
+            tmp.unlink(missing_ok=True)
+        tail = r.stderr.rsplit("Summary:", 1)[-1]
+        lufs = re.search(r"\bI:\s+(-?[\d.]+)\s*LUFS", tail)
+        peak = re.search(r"\bPeak:\s+(-?[\d.]+)\s*dBFS", tail)
+        if not lufs or not peak:
+            raise RuntimeError("the film's sound could not be measured before assembly")
+        return float(lufs[1]), float(peak[1])
+
+    def _level_the_mix(self, ep, d, inputs) -> float:
+        """How much to turn the whole mix up so the FILM lands on the publish level.
+
+        🔴 EP71, 28 Dec 2026: one blind loudnorm pass landed at -15.2 and failed QC after
+        the whole film was built. Measured here first, for seconds of sound, not minutes
+        of picture. A peak over the ceiling ends it: QC judges the film either way."""
+        from publish_loudness import (LEVEL_CLOSE_LU, TARGET_LUFS, TARGET_TP, next_gain)
+        gain, best = 0.0, None
+        for _ in range(4):
+            lufs, peak = self._measure_mix(d, inputs, self._emit_graph(ep, "SOUND", gain))
+            print(f"    sound: whole mix {gain:+.2f} dB -> {lufs} LUFS, peak {peak} dBTP")
+            if peak <= TARGET_TP and (best is None or
+                                      abs(lufs - TARGET_LUFS) < abs(best[1] - TARGET_LUFS)):
+                best = (gain, lufs)
+            new = next_gain(gain, lufs)
+            if abs(lufs - TARGET_LUFS) <= LEVEL_CLOSE_LU or peak > TARGET_TP or new == gain:
+                break
+            gain = new
+        return best[0] if best else 0.0
 
     def assemble_passA(self, ep) -> str:
         d = self.dir(ep)
@@ -4112,7 +4203,6 @@ class RealProvider:
 
     def assemble_passB(self, ep) -> str:
         d = self.dir(ep)
-        graph = self._emit_graph(ep, "B")
         epj = self.epjson(ep)
         standing = epj["build"].get("standing", {})
         content = [c["id"] for c in epj["cards"] if c["id"] not in standing.values()]
@@ -4161,6 +4251,7 @@ class RealProvider:
                     f"Render the card, then re-run.")
             cmd += ["-i", cta_path]                            # input MUSIC_IN+2
         final = d / "output" / f"{ep_folder(ep)}-FINAL.mp4"
+        graph = self._emit_graph(ep, "B", self._level_the_mix(ep, d, cmd))
         cmd += ["-filter_complex_script", graph, "-map", "[vout]", "-map", "[aout]",
                 "-c:v", "libx264", "-crf", "18", "-preset", "medium",
                 "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-ar", "48000",

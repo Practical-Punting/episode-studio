@@ -21,6 +21,8 @@ import json, sys
 import card_hold as ch
 
 EPJ, SMJ, MODE = sys.argv[1], sys.argv[2], (sys.argv[3] if len(sys.argv) > 3 else "info")
+# Whole-mix gain in front of the limiter, measured by the engine (see publish_loudness.py).
+MIX_GAIN_DB = float(sys.argv[4]) if len(sys.argv) > 4 else 0.0
 EP = json.load(open(EPJ, encoding="utf-8"))
 SM = json.load(open(SMJ, encoding="utf-8"))
 B = EP.get("build", {})
@@ -137,7 +139,7 @@ def passA():
     fc += f"{ch}[lg]overlay=x=W-w-{LOGO_MARGIN}:y=H-h-{LOGO_MARGIN}[vout]"
     return fc
 
-def passB():
+def passB(audio_only=False):
     fc = ""; labels = []
     # title (standing) first — head hold
     title_hold = B.get("holds", {}).get(TITLE_ID, HEAD)
@@ -226,6 +228,7 @@ def passB():
               cards.get(content_ids[int(lbl[2:])] if lbl[2:].isdigit() else "", {}).get("layout") == "panel-push") else "0:0"
         fc += f"{ch}[{lbl}]overlay={pos}:eof_action=pass{out};\n"; ch = out
     fc += f"[vpre]fade=t=out:st={round(TOTAL-0.5,2)}:d=0.5[vout];\n"
+    if audio_only: fc = ""
     # AUDIO — speech delayed by HEAD, loudnorm to TARGET_LUFS; music bed under speech, swells into the settle, soft under warranty
     fc += (f"[{PRES_A_IN}:a]adelay={int(HEAD*1000)}|{int(HEAD*1000)},"
            f"apad=whole_dur={TOTAL},atrim=duration={TOTAL},asetpts=PTS-STARTPTS,"
@@ -246,11 +249,12 @@ def passB():
     fc += (f"[{MUSIC_IN}:a]aloop=loop=-1:size=6000000,atrim=duration={TOTAL},asetpts=PTS-STARTPTS,"
            f"volume='{LIFT:.6f}*({env})':eval=frame,aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo[musraw];\n")
     fc += (f"[musraw][spkey]sidechaincompress=threshold={DUCK_THRESHOLD_REF * LIFT:.6f}:ratio=14:attack=12:release=420:makeup=1:level_sc=2[mus];\n")
-    fc += f"[sp][mus]amix=inputs=2:duration=first:normalize=0,alimiter=limit={LIMIT}:level=0[aout]"
+    fc += f"[sp][mus]amix=inputs=2:duration=first:normalize=0,volume={MIX_GAIN_DB:g}dB,alimiter=limit={LIMIT}:level=0[aout]"
     return fc
 
 if MODE.upper() == "A": print(passA())
 elif MODE.upper() == "B": print(passB())
+elif MODE.upper() == "SOUND": print(passB(audio_only=True))   # the mix alone, to be measured
 else:
     import sys as _s
     print(f"episode={EP.get('episode')} HEAD={HEAD} SPEECH_END={SPEECH_END} TOTAL={TOTAL}", file=_s.stderr)

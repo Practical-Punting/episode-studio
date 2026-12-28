@@ -734,6 +734,20 @@ surfaced, and the run is recorded in the episode's run log.**
 - **Dependency:** the END CARD composites the **real e-book cover**, so the cover (and its Higgsfield cover hero) must be built **before final video assembly** — the assembly gates on the cover, not just on the presenter master, b-roll and cards.
 
 ## B-roll & all generated imagery with people
+- ☀️ 🔒 **BRIGHT BLUE SUNNY SKY, ALWAYS (Jodie, 28 Dec 2026 — RULED, from EP72).** Every horse
+  episode's cover, title card and thumbnail, and every outdoor racing clip, needs a clear, bright
+  blue sunny sky, **never grey, dull or hazy**. This REPLACES the golden-hour, "low late-afternoon
+  sun" wording of 15 Aug 2026. **Greyhound and harness rules stay as they are.**
+  - **In the instructions:** *"Bright, clear midday sunshine under a vivid, clear blue sky, crisp
+    true colours, generously exposed."* `broll_prompt_rules` adds it, and turns old low-sun or
+    grey-sky wording into it, for clips and covers alike.
+  - **In the check:** `engine/sky_check.py` measures any sky in view. A grey cover is made again
+    once by itself; if it is grey twice, or a racing clip is grey, a person is asked. A clip with no
+    sky in view is not judged, so look at it. **By eye as well: reject a grey sky wherever you see one.**
+  - **The shade behind the words is light navy, never near-black**, on the thumbnail and title card,
+    and clear by about two thirds across. The black shade was much of why a blue sky looked grey. Every
+    word must still read on a phone: strengthen the glow behind a faint word, not the shade.
+  - **The case:** EP70 and EP71 were changed on 28 Dec 2026, before publishing, at Jodie's request.
 - **HARD-FAIL list (locked 25 Jul 2026):** riderless / rider-detached / broken-anatomy horses;
   people undressed or partly undressed; any object passing through a body; extra/missing/fused
   limbs. Any clip showing these is regenerated — never shipped. The engine exports a 6-up
@@ -924,6 +938,7 @@ changed** (a guard prevents recurrence; it does not oblige us to go back).
 
 ## Audio (measured EP02 mix, approved)
 - **Publish at −14 LUFS integrated, true peak ≤ −1.0 dBTP** (Jodie's ruling, 27 Sep 2026, from EP50 on — was −16, which YouTube played ~2 dB soft). Speech loudnorm to −14; music bed ~4% and the sidechain duck scaled by the same +2 dB so the balance is unchanged (speech always clearly audible); final limiter `level=0` so its ceiling is real. Asserted by `qc_episode.loudness_verdict` (±1 LU).
+- **The level is measured before the film is built (28 Dec 2026).** One blind pass came in about 1 dB low on every film; EP71 came in at −15.2 and failed. The engine now mixes the sound alone, measures it, and turns the WHOLE mix (Gordon and music together) up by what is missing, under the same peak ceiling, by 3 dB at most. EP70 is −14.2 and EP71 is −14.3 this way.
 - Series sting "Sleeves Full of Aces" (Alexandra Woodward, Epidemic Sound): full 0–4.5 s → fade ~1 s → low bed once Gordon speaks → **returns at the end card → soft under the warranty slide**. The end is NEVER silent.
 
 ## 🔚 END SEQUENCE (locked 25 Jul 2026 — the EP08 lessons, enforced by QC)

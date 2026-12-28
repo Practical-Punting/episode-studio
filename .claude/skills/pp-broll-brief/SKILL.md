@@ -114,7 +114,8 @@ memory of the order things happened in.*
 ---
 
 ## 4. The house look
-- Australian racing, natural light, real weather. Documentary rather than glossy.
+- **A clear, bright blue sunny sky outdoors, always** (Jodie, 28 Dec 2026; greyhound and harness excepted). Never grey, dull, hazy or golden hour. Reject a grey sky in any picture or clip.
+- Australian racing, natural light. Documentary rather than glossy.
 - **Nothing that reads as stock-photo triumphalism** — no fists in the air, no confetti, no slow-motion glory.
 - Consistent grade across a single episode; b-roll from one episode should look like it belongs to that episode.
 - **Every hero and clip is logged in the b-roll registry** with a one-line description, so it can be found and never silently reused twice in a row.
@@ -122,7 +123,7 @@ memory of the order things happened in.*
 ---
 
 ## 5. Writing the prompt
-1. **State the racing situation first**, in plain terms — *"a field of eight rounding the home turn, all on the inside of the running rail, wet track, overcast Australian afternoon."*
+1. **State the racing situation first**, in plain terms — *"a field of eight rounding the home turn, all on the inside of the running rail, bright, clear sunshine under a vivid blue sky."*
 2. **Name what must be true** rather than what must not: *"all horses travelling the same direction, single running rail on the outside."* Negative prompts are less reliable than positive statements.
 3. **Specify the rider mix** where riders are visible — **including female jockeys**.
 4. ~~**Say the era** if it matters.~~ **RETIRED 29 July 2026 — see §2a.** The imagery is

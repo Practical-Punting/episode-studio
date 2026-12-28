@@ -1046,6 +1046,19 @@ def step_broll_collect(ctx):
             log(f"   b-roll contact sheet -> {sheet}")
         except Exception as e:
             log(f"   contact sheet skipped ({e})")
+    # ☀️ A GREY SKY IS TURNED DOWN HERE, before anything is built on the clip (Jodie, 28 Dec
+    # 2026). Asked ONCE: a remake costs real credits, so it is a person's call, and clearing
+    # the flag keeps the clip.
+    if not ctx.state.get("sky_asked"):
+        grey = ctx.provider.grey_racing_clips(ctx.ep)
+        ctx.state["sky_asked"] = True
+        ctx.save()
+        if grey:
+            names = ", ".join(g.removeprefix("broll-").replace("-", " ") for g in grey)
+            raise EngineFlag(
+                f"These racing clips have a grey or pale sky instead of a bright blue one: "
+                f"{names}. To keep them, clear this flag. To have them made again, which "
+                f"uses Higgsfield credits, ask Claude Code before you clear it.")
     return {"spent_credits": spent, "generated": generated}
 
 

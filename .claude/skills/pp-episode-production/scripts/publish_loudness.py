@@ -29,4 +29,20 @@ MIX_REF_LUFS = -16.0         # the speech level the bed/duck balance was tuned a
 LIFT = 10 ** ((TARGET_LUFS - MIX_REF_LUFS) / 20)
 LIMIT_MARGIN_DB = 1.0
 LIMIT = round(10 ** ((TARGET_TP - LIMIT_MARGIN_DB) / 20), 4)
+# 🔴 AND THE LEVEL IS MEASURED, NOT HOPED FOR (EP71, 28 Dec 2026). loudnorm here is one
+# pass: it aims at the target and never looks back, and the ceiling then takes a little
+# more off. Nearly every film landed at -14.6 to -15.0; EP71 landed at -15.2 and failed QC.
+# So the maker mixes the SOUND ALONE first, measures it, and turns the WHOLE mix up by what
+# is missing, in front of the limiter. Voice, music and ducking keep their balance, and the
+# ceiling does not move. The cap stops it squashing a mix that has a different fault.
+LEVEL_CLOSE_LU = 0.3         # near enough: stop adjusting
+MIX_GAIN_MAX_DB = 3.0        # never push harder than this into the limiter
+
+
+def next_gain(gain: float, measured: float) -> float:
+    """The next whole-mix gain in dB, from what the last one measured."""
+    return round(max(-MIX_GAIN_MAX_DB, min(MIX_GAIN_MAX_DB,
+                                           gain + TARGET_LUFS - measured)), 2)
+
+
 DUCK_THRESHOLD_REF = 0.015   # the sidechain threshold at MIX_REF_LUFS

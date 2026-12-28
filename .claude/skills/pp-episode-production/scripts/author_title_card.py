@@ -103,9 +103,10 @@ span{font-family:'Anton',sans-serif;font-weight:400;font-size:100px;
 <span id="p"></span>"""
 
 
-DEFAULT_SCRIM = ('linear-gradient(78deg, rgba(15,15,15,0.90) 0%, rgba(15,15,15,0.66) 42%, rgba(15,15,15,0.20) 78%, rgba(15,15,15,0.05) 100%)')
-"""The single-presenter wash: steep on the left where the type sits, nearly clear on
-the right so the photograph is still a photograph."""
+DEFAULT_SCRIM = ('linear-gradient(105deg, rgba(6,28,62,0.80) 0%, rgba(6,28,62,0.68) 22%, rgba(6,28,62,0.40) 40%, rgba(6,28,62,0.10) 55%, rgba(6,28,62,0) 64%)')
+"""The single-presenter wash: navy on the left where the type sits, gone by two thirds
+across. It was black and reached the right edge until Jodie's sunny-sky ruling of 28 Dec
+2026 (EP70 and EP71): the black was much of why a blue sky looked grey."""
 
 DEFAULT_TYPE_TOP = 'top:0;bottom:0;justify-content:center;'
 """Vertically centred, which is where the type has sat since EP11."""

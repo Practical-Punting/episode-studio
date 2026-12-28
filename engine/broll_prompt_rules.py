@@ -176,16 +176,24 @@ ORIENTATION_NEEDS = [r"upright orientation", r"horizon level", r"sky at the top"
 # model cannot draw "not dark": it has to choose an exposure, and told nothing it chooses
 # the safe middle, which prints murky. The line says what the light IS, and names the
 # indoor case explicitly because "golden hour" means nothing at a desk.
-LIGHTING_OUTDOOR = ("Warm golden-hour light from a low late-afternoon sun, bright and "
-                    "generously exposed")
+# ☀️ BRIGHT BLUE SKY, NOT GOLDEN HOUR (Jodie, 28 Dec 2026, EP70 and EP71). Her words: every
+# horse episode's cover, title card and thumbnail, and every outdoor racing clip, needs a
+# clear, bright blue sunny sky, never grey, dull or hazy. This REPLACES the golden-hour
+# rule of 15 Aug: a low sun drew a pale, greyish sky. Greyhound and harness prompts keep
+# the old line — she ruled that theirs stay as they are.
+LIGHTING_OUTDOOR = ("Bright, clear midday sunshine under a vivid, clear blue sky, crisp true "
+                    "colours, generously exposed")
+LIGHTING_SUB_SERIES = ("Warm golden-hour light from a low late-afternoon sun, bright and "
+                       "generously exposed")
+SUB_SERIES_WORDS = re.compile(r"\b(greyhounds?|harness (?:rac\w+|horses?)|pacers?|trotters?|"
+                              r"standardbreds?|sulky|sulkies)\b", re.I)
 LIGHTING_INDOOR = ("Warmly and generously lit, warm sunlight through a window and lamp-warm "
                    "highlights, the subject bright and clearly visible")
 # 🔴 TWO VARIANTS, NEVER BOTH. (Jodie, 5 Oct 2026, EP55.) This used to be ONE sentence
 # carrying the golden-hour sun AND the indoor window-and-lamp case, so every outdoor clip
 # was told about a desk and every desk about a sunset, at 330 characters. The fact is
 # the same — say what the light IS — and the shot decides which half it needs.
-# Golden hour is Jodie's 15 Aug rule and it stands: "Bright overcast daylight" was never
-# a ruling; it crept into EP49's prompts.
+# (Golden hour was Jodie's 15 Aug rule until 28 Dec 2026; see LIGHTING_OUTDOOR.)
 LIGHTING = LIGHTING_OUTDOOR
 INDOOR_WORDS = re.compile(
     r"\b(indoors?|kitchen|desk|office|room|study|lounge|interior|weighing room|"
@@ -196,7 +204,48 @@ two gallops ("clear on the inside", "along the inside of the rail") were lit as 
 
 def lighting_for(text: str) -> str:
     """The lighting line in the form THIS shot can be — indoor or outdoor, never both."""
-    return LIGHTING_INDOOR if _affirms(INDOOR_WORDS, text or "") else LIGHTING_OUTDOOR
+    if _affirms(INDOOR_WORDS, text or ""):
+        return LIGHTING_INDOOR
+    return LIGHTING_SUB_SERIES if SUB_SERIES_WORDS.search(text or "") else LIGHTING_OUTDOOR
+
+
+def wants_a_blue_sky(prompt: str) -> bool:
+    """An outdoor picture for a horse episode: the 28 Dec 2026 sky rule applies to it."""
+    return lighting_for(prompt) is LIGHTING_OUTDOOR
+
+
+# The old light, in the wordings writers actually used. Replaced, not added to: a prompt
+# asking for a low sun AND a midday blue sky is a contradiction the model settles its own way.
+_ADJ = r"(?:(?:long|warm|bright|soft|low|dramatic|rich|strong|gentle|late),?\s+(?:and\s+)?)*"
+_LOW_SUN = (r"(?:\s*(?:from|of|with|under|and)\s+(?:a|the)?\s*" + _ADJ
+            + r"(?:golden[- ]hour|late[- ]afternoon|afternoon|evening|setting|golden)?\s*sun)?")
+OLD_OUTDOOR_LIGHT = re.compile(
+    r"\b" + _ADJ + r"(?:golden[- ]hour|golden|sunset|dusk|late[- ]afternoon|evening)\s+"
+    r"(?:light|sunlight|sunshine|sun|glow|backlight)\b" + _LOW_SUN
+    + r"|\b(?:at |in |during )?(?:the )?golden[- ]hour\b"
+    r"|\b" + _ADJ + r"overcast (?:daylight|light|afternoon|morning|day)\b", re.I)
+GREY_SKY = re.compile(r"\b(?:(?:pale|soft|dull|dark|heavy|moody|dramatic|light),?\s+)*"
+                      r"(?:gr[ea]y|overcast|cloudy|hazy|misty|stormy|leaden|dull|white|pale)"
+                      r"\s+(sky|skies)\b", re.I)
+SUNNY_APPLIED = "the old low-sun or grey-sky wording became bright, clear sunshine"
+
+
+def sunny_light(prompt: str) -> tuple[str, bool]:
+    """Turn old light and grey skies into clear sunshine. Outdoor horse prompts only."""
+    if not prompt or not wants_a_blue_sky(prompt):
+        return prompt, False
+    def swap(m):
+        return "Bright, clear sunshine" if m.group(0)[0].isupper() else "bright, clear sunshine"
+    new = GREY_SKY.sub(lambda m: "clear blue " + m.group(1).lower(), prompt)
+    new = OLD_OUTDOOR_LIGHT.sub(swap, new)
+    return new, new != prompt
+
+
+BLUE_SKY_NEEDS = [r"\bblue[ -]sk(?:y|ies)\b"]
+
+
+def lighting_needs(prompt: str) -> list[str]:
+    return BLUE_SKY_NEEDS if wants_a_blue_sky(prompt) else LIGHTING_NEEDS
 # Any ONE of these says the fact. "Bright natural daylight" is deliberately NOT enough:
 # it is what the cover brief already said while EP26 came back dim, and a pattern that
 # the failing prompts already match is a rule that changes nothing.
@@ -643,8 +692,9 @@ RULES = [
 UNIVERSAL = [
     dict(
         key="lighting",
-        name="bright, warm, generously exposed light",
+        name="bright, generously exposed light, and a clear blue sky outdoors",
         needs=LIGHTING_NEEDS,
+        needs_for=lighting_needs,
         why=("EP26's images came back too DARK (Jodie, 15 Aug 2026) and a 'man at a "
              "desk' card was discarded for nothing but being dim and murky. A model "
              "cannot draw 'not dark' — told nothing it picks the safe middle, which "
@@ -1130,7 +1180,8 @@ def apply_rules(prompt: str) -> tuple[str, list[str], list[str]]:
     nobody checks.
     """
     prompt, spread = spread_out(prompt)          # EP60 — before the gaps are read
-    pre = [SPREAD_APPLIED] if spread else []
+    prompt, sunny = sunny_light(prompt)          # 28 Dec 2026 - before the gaps too
+    pre = ([SPREAD_APPLIED] if spread else []) + ([SUNNY_APPLIED] if sunny else [])
     gaps = {g["key"] for g in check_prompt(prompt)}
     if not gaps:
         return prompt, pre, []
@@ -1274,7 +1325,8 @@ def apply_frame_rules(prompt: str) -> tuple[str, list[str]]:
     # EP60: the cover heroes read the same PP-STANDARDS line, so the same translation —
     # one definition, both doors (A22).
     prompt, spread = spread_out(prompt)
-    pre = [SPREAD_APPLIED] if spread else []
+    prompt, sunny = sunny_light(prompt)          # 28 Dec 2026 - before the gaps too
+    pre = ([SPREAD_APPLIED] if spread else []) + ([SUNNY_APPLIED] if sunny else [])
     gaps = {g["key"] for g in check_prompt(prompt or "")} & set(FRAME_KEYS)
     if not gaps:
         return prompt, pre
@@ -1400,6 +1452,8 @@ def commission_brief() -> str:
         "horse.\n"
         "  - JOCKEY HEADGEAR: '" + headgear_for("one jockey") + "' (use 'her' for a "
         "woman rider). Never 'safety helmet', never 'no peak'.\n"
-        "  - Light is warm golden hour outdoors, warm window and lamp light indoors.\n"
+        "  - OUTDOORS IS ALWAYS a clear, bright blue sunny sky, generously exposed: write '"
+        + LIGHTING_OUTDOOR + "'. Never golden hour, a low or late sun, sunset, overcast, "
+        "grey, pale or hazy. Indoors is warm window and lamp light.\n"
         "  - Subject first; keep each prompt short — a prompt is a description of a "
         "photograph, not a list of requirements.\n\n")

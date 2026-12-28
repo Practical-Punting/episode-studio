@@ -176,14 +176,14 @@ check("CONTROL: a rail with nowhere to stand still gets one", "stands behind" in
 
 print("\n-- 7. lighting: OUTDOOR or INDOOR, never both --")
 o = R.apply_rules(GALLOP)[0]
-check("an outdoor shot gets golden hour and no window or lamp",
-      "golden-hour" in o and "window" not in o and "lamp" not in o, o[-200:])
+check("an outdoor shot gets a bright blue sky (28 Dec 2026) and no window or lamp",
+      "clear blue sky" in o and "golden" not in o and "window" not in o and "lamp" not in o, o[-200:])
 i = R.apply_rules(GALLOP + " One horse is clear on the inside of the rail.")[0]
 check("'the inside' of the rail is a racing word, not a room — still outdoor",
-      "golden-hour" in i and "window" not in i, i[-200:])
+      "clear blue sky" in i and "window" not in i, i[-200:])
 d = R.apply_rules("Photoreal close shot of a man's hands at a kitchen table, a ring binder open.")[0]
 check("an indoor shot gets window and lamp and no sunset",
-      "window" in d and "golden-hour" not in d and "sunset" not in d, d[-200:])
+      "window" in d and "blue sky" not in d and "sunset" not in d, d[-200:])
 
 print("\n-- 8. jockey headgear (Jodie, 5 Oct 2026) --")
 o = R.apply_rules(GALLOP)[0].lower()

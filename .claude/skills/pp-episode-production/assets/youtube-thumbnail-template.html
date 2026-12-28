@@ -22,9 +22,9 @@
          before the nearest horse; narrow it (or drop a few px) if it collides.
        - SCRIM = full-bleed ANGLED linear gradient only. NEVER a part-height or
          part-width band (hard edges) or a radial (visible oval) — the banner
-         lesson. Dial its opacity to the hero: bright sky/turf → strong (0.9ish
-         at the dark corner); an already-dark stormy sky → lighter (~0.8) so you
-         don't crush the drama. Rotate the angle (118-128deg) toward the text.
+         lesson. NAVY AND LIGHT, never near-black (Jodie, 28 Dec 2026): the sky must
+         still look bright blue. If a word is hard to read, strengthen the glow
+         behind that word, not the shade over the whole picture.
        - Headline BIG and bold so it reads on a phone. Real brand fonts only
          (Anton headline, Barlow elsewhere); render_still.py waits for webfonts.
        - Spare heroes live in  PP Videos/assets/thumbnail-heroes/  (descriptive
@@ -39,21 +39,24 @@
   .hero{position:absolute;inset:0;width:1280px;height:720px;object-fit:cover;object-position:center;display:block}
   /* Full-bleed angled scrim: darkest at the top-left where the title sits,
      fading to clear across the subject. Tune the % stops / opacities per hero. */
-  .scrim{position:absolute;inset:0;background:linear-gradient(123deg,
-    rgba(8,10,14,0.94) 0%,
-    rgba(8,10,14,0.88) 20%,
-    rgba(8,10,14,0.64) 38%,
-    rgba(8,10,14,0.28) 52%,
-    rgba(8,10,14,0.07) 66%,
-    rgba(8,10,14,0) 78%)}
+  /* LIGHT NAVY, NOT BLACK (Jodie, 28 Dec 2026): the black shade was much of why a blue
+     sky looked grey. It covers the words' side only; the sky beyond stays clear. */
+  .scrim{position:absolute;inset:0;background:linear-gradient(105deg,
+    rgba(6,28,62,0.80) 0%,
+    rgba(6,28,62,0.66) 18%,
+    rgba(6,28,62,0.34) 33%,
+    rgba(6,28,62,0.08) 46%,
+    rgba(6,28,62,0) 54%)}
   /* gentle bottom weight so the logo sits on something */
   .scrim-b{position:absolute;inset:0;background:linear-gradient(to top,
-    rgba(8,10,14,0.55) 0%, rgba(8,10,14,0) 24%)}
+    rgba(8,10,14,0.30) 0%, rgba(8,10,14,0) 20%)}
 
   .copy{position:absolute;left:56px;top:52px;width:660px}
   .eyebrow{font-family:'Barlow',sans-serif;font-weight:800;font-size:29px;
     letter-spacing:0.20em;text-transform:uppercase;color:#DA532C;margin-bottom:18px;
-    text-shadow:0 2px 10px rgba(0,0,0,0.7)}
+    /* the smallest words run out past the shade, so they carry their own dark glow */
+    text-shadow:0 0 2px rgba(4,16,38,1),0 0 4px rgba(4,16,38,1),0 0 8px rgba(4,16,38,.95),
+      0 0 14px rgba(4,16,38,.9),0 0 24px rgba(4,16,38,.8),0 0 40px rgba(4,16,38,.6)}
   .l1,.l2,.part{font-family:'Anton','Barlow',sans-serif;font-weight:400;color:#FFFFFF;
     text-transform:uppercase;line-height:0.88;letter-spacing:0.006em;
     text-shadow:0 6px 30px rgba(0,0,0,0.8)}
