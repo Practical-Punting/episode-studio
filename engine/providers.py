@@ -2369,6 +2369,9 @@ class MockProvider:
     def grey_racing_clips(self, ep) -> list[str]:
         return []                          # the mock's clips are not pictures
 
+    def cards_ready_for_the_film(self, ep) -> None:
+        self._work()                       # the mock commissions nobody
+
     def regenerate_covers(self, ep, note: str = "", rejected=()):
         self._work()
         f = ep_folder(ep)
@@ -3528,6 +3531,8 @@ class RealProvider:
         # 3b. …and somebody has LOOKED at each one, sound off (EP66 on). Before the clips,
         #     so a card that fails is changed before it costs a render.
         self.assert_stills_reviewed(ep, d, make=True)
+        import card_review                                             # noqa: PLC0415
+        card_review.set_label("Rendering the motion cards")      # the check is over; say so
         # 4. render every page to a clip — and every card is judged AS IT IS CAPTURED
         #    (card_guard.py, Jodie 23 Dec 2026 after EP64): its words really drawn in
         #    their own fonts, nothing spilling out of its panel. A card that fails is
@@ -3561,16 +3566,53 @@ class RealProvider:
         left = owed()
         if not left:
             return
-        if make:
-            with heavy_turn(ep, "card stills"):
-                self.run([sys.executable, REPO_DIR / "engine/stills_review.py", "make", d],
-                         cwd=d, timeout=600)
-        print("    stills review owed: " + "; ".join(left))
-        raise EngineFlag(
-            f"{len(left)} of this episode's cards still need a look with the sound off "
-            "before the film is made. Ask Claude Code to do the stills review for this "
-            "episode, then clear this flag.\n"
-            "Retrying will not change this until each card has its verdict.", blockers=left)
+        print("    card check owed: " + "; ".join(left))
+        if not make:
+            # The last door before the film. Nothing here can pass a card.
+            raise EngineFlag(
+                f"{_count(len(left), 'card')} still waiting for the card check, so the film has "
+                "not been made. Clear this flag and the engine checks the cards again.",
+                blockers=left)
+        import card_review                                             # noqa: PLC0415
+        try:
+            return card_review.run(d, card_review.Tools(self, ep, d),
+                                   lambda: [x.split(":", 1)[0] for x in owed()])["fixed"]
+        except card_review.CardsNotRight as e:
+            raise EngineFlag(card_review.not_right_text(e), blockers=owed()) from None
+        except card_review.ReviewStopped as e:
+            print(f"    the card check stopped: {e}")
+            raise EngineFlag(card_review.STOPPED_TEXT, blockers=owed()) from None
+
+    def cards_ready_for_the_film(self, ep) -> None:
+        """The card check's second door, just before the film (Jodie, 28 Dec 2026).
+
+        A card changed since its look gets a fresh one and a fresh clip, and now that
+        Gordon's video has been timed, the set is measured: no long gap, nothing on screen
+        at the same time. Called OUTSIDE the machine's turn, because a look is a wait."""
+        import card_review                                             # noqa: PLC0415
+        d = self.dir(ep)
+        stale = {x.split(":", 1)[0] for x in
+                 stills_review.owed(d, self.epjson(ep), ep.get("ep_number"), ep.get("status"))}
+        if stale:
+            if self.assert_stills_reviewed(ep, d, make=True):
+                print(f"    {derive_timings(d)}")     # a new layout may be held longer
+            card_review.set_label("")
+            pages = [c["page"] for c in self.epjson(ep)["cards"] if c["id"] in stale]
+            with heavy_turn(ep, "card render"):
+                self.py("render_cards_batch.py", d / "overlay/export", d / "overlay/clips",
+                        *pages, cwd=d, tail=4000)
+        if not stills_review.applies(ep.get("ep_number"), ep.get("status")):
+            return
+        epj = self.epjson(ep)
+        bad = (card_review.overlap_faults(d, epj)
+               + card_review.gap_faults(d, epj, card_review.GAP_MEASURED_S))
+        if bad:
+            bad = [re.sub(r"\bC(\d+)\b", r"card \1", b) for b in bad]       # a name, not an id
+            raise EngineFlag(
+                "The cards are not spaced properly against Gordon's video, so the film has not "
+                "been made:\n" + "\n".join(f"• {b[0].upper()}{b[1:]}." for b in bad) + "\n"
+                "The one thing to do: ask Claude Code to fix the spacing, then clear this flag.",
+                blockers=bad)
 
     def title_placement_review_for(self, ep, url=None):
         """Raise the placement review for this episode, if it has a title card."""

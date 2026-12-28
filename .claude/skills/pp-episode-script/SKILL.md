@@ -503,8 +503,12 @@ a card. That is a quota, and it produced cards that were Gordon's sentence in a 
 - **Reach for a picture block first** — the blocks marked `look: picture` (columns, tracks, places,
   divide, scale, pour, formlines, gauge, stakes, swapslots, tilefield, coins, standout, combos, areas, podium, sum, fills, trade, gatefill, anchors, payshape, hits, runs, pricesteps, factors). They fill the frame,
   and their lengths, counts and positions are worked out from the traced figure.
-- **Every finished card is LOOKED AT before the final render (EP66 on).** The build stops until each
-  has a recorded sound-off verdict (`engine/stills_review.py`).
+- **Every finished card is LOOKED AT before the final render (EP66 on).** The engine does it itself
+  (`engine/card_review.py`, 28 Dec 2026): sizes and empty space are measured, a fresh session reads
+  each picture cold, another compares it with the script, and a card that fails is remade. **Write
+  cards that pass first time:** main numbers 90px or more, any other number 42px or more, no empty
+  block over 22% of the frame, every number says what it is a number OF, and a card at least every
+  two minutes.
 - **Dual-code:** show the figure, speak its *meaning*; **animate** the reveal (count up, grow a bar,
   fill a track) rather than a static slide; reveal complex data step-by-step in sync with narration.
 - **Form:** a **MIX** of full-screen and Panel-Push (Gordon glides aside, graphic in the freed third;

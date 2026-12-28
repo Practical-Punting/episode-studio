@@ -728,6 +728,24 @@ surfaced, and the run is recorded in the episode's run log.**
 - 🔴 **EVERY FINISHED CARD IS LOOKED AT, SOUND OFF, BEFORE THE FINAL RENDER (Jodie, 24 Dec 2026; EP66 on, single
   and two-way).** The build stops until each card has a recorded verdict (`engine/stills_review.py`). Published
   episodes are left alone.
+- 🔴 **THE ENGINE DOES THAT LOOK ITSELF, AND REMAKES WHAT FAILS (Jodie, 28 Dec 2026 — RULED, single presenter):** *"It
+  should automatically review its work, check that they're all good. And then keep going once it's happy. And if it's
+  not happy, then remake them."* `engine/card_review.py`:
+  - **Measured, never judged by eye:** a main number is at least **90px** type and any other number **42px** on the
+    1920-wide frame; no empty block over **22%** of the frame and no empty band over **240px**; the small top line
+    stays on one line.
+  - **Looked at twice, by fresh headless sessions that did not make the cards:** the first sees only the pictures and
+    writes what each one says; the second compares that with the approved script and the article.
+  - **A card that fails is remade by a separate fixer and looked at afresh, up to three times.** A fix may never change
+    a fact, what a number means, or the script.
+  - **A person is asked only when a card is still wrong after three tries, or the check cannot run.** A crash, a
+    timeout or a missing answer is never a pass, and no unreviewed or changed card goes into a film.
+  - **Across the set:** no stretch over about two minutes without a card (from EP72: estimated while the cards are
+    written, measured before the film), and no card on screen with another card, a clip or the like and subscribe
+    graphic.
+  - What was seen, what was wrong and what was changed is kept in the episode's `docs/card-review/`.
+- **"PAUSED" ON THE BOARD MEANS STOPPED AND NEEDING A PERSON (Jodie, 28 Dec 2026).** A question asked while the engine
+  keeps working is not a pause, and an episode waiting its turn says who for: "Waiting for EP71 to finish".
 - **A MIX of full-screen AND partial-screen "Panel-Push"** (centred Gordon glides right; left-third panel shows the graphic; push far enough that no panel ever touches him — overlap = QC fail). Do NOT make every card full-screen.
 - Style: 16:9 charcoal, rounded corners, orange rule + eyebrow, Anton headlines, orange payoff figures, PP logo BR. One idea per card, real animation, numerals on cards (spoken track says them as words).
 - Standing cards reused: TITLE, END CARD (real e-book cover + free-e-book link line; NO responsible-gambling elements here), WARRANTY (identical, sober near-black).
