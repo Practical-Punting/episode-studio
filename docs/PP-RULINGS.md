@@ -1312,3 +1312,46 @@ thumbnail and e-book must still carry the episode's own name.
 
 **Does NOT cover:** a repeat in any other episode, or a hand-set YouTube title for any episode
 she has not named. The nine-episode window (`MIDROLL_WINDOW`) has not moved.
+
+## A35 · 28 Dec 2026 — 🎙️ FROM "START" TO GORDON'S VIDEO WITH NO STOPS, FROM EP72 · **Jodie**
+
+> *"Go from me saying, 'Yep, start a new episode,' to you being able to write the script, you
+> approve the script, or we would just remove that approval step. And then the script and the title
+> get put into HeyGen. HeyGen starts rendering. And then the first time I check it is once the HeyGen
+> render is finished, I have to listen to it before it gets made into the full video with the motion
+> graphics."* — Jodie, 28 Dec 2026.
+
+**Covers:** single-presenter episodes from EP72. For those it REPLACES A33's press and the script
+approval gate. EP71 and earlier, and every two-person episode, are exactly as they were.
+
+1. **Start is her go** for the script AND for ONE HeyGen video. The button says so. It needs the
+   article link, title, hook, byline and script notes first.
+2. The engine writes the script. **A separate automatic check** goes over it: Python settles what can
+   be settled exactly, a fresh session that did not write it judges the rest. Up to three corrections.
+3. It passes, and the script and its fingerprint are locked, recorded as **"checked automatically"**.
+   **Never as her approval; none of her ticks is ever set.** Change a word and it is checked again.
+4. The title and script go to HeyGen by themselves, **once**, on plan credits, never the paid API.
+5. **Her first check is the listen.** Nothing is put together before it.
+
+**A crash, a timeout or a missing answer is never a pass.** Still wrong after three tries, a mistake
+in the article, or a check that can't run: it stops and shows her the lines. Nothing goes to HeyGen.
+If she has edited the script herself, the check still runs but never changes her words.
+
+**Never twice.** The "sending" marker is written before the send, on the board and on this machine. A
+lost answer is looked up by title and never sent again. **A second video of the same episode, or any
+other HeyGen render, needs her yes first.**
+
+**If the automatic way can't be used** (template changed, too few credits, HeyGen not reachable, a
+script too short to split) the old copy and paste steps come up, with one line saying why.
+
+**Enforced:** `engine/auto_start.py` (who, and is it cleared), `rail.claim_next`,
+`engine.assert_script_gate`, `script_review.py`, `heygen_send.py`, and `heygen_guard.py`, the hook
+that refuses any request that is not letter for letter the one Python built. Proved with no HeyGen
+videos made: `test_auto_start.py`, `test_script_review.py`, `test_heygen_send.py`,
+`test_trim_lead_in.py`, `test_board_auto_start.mjs`. The HeyGen ids live in
+`PP Videos\docs\heygen-send-settings.json`, because this repository is public.
+
+**Not proven until EP72:** a full-length script through the template. The test video was 33 seconds.
+
+**Does NOT cover:** the cover pick, the title card look, the thumbnail, the listen, the four
+approvals or publishing. All still hers.

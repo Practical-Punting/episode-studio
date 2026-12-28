@@ -65,7 +65,56 @@ const STALE_MS = 3 * 60 * 1000;   // the engine beats every 30s and renews a 3-m
  * Starting a render is a chore and may be automated. Automation eats chores,
  * never decisions. */
 function gatePassed(ep) {
+  // A35: an episode she started passes on the automatic check. Her ticks are never set for her.
+  if (autoStarted(ep)) return !!autoRecord(ep);
   return !!(ep.title_approved && ep.script_read);
+}
+
+/* ── FROM "START" TO GORDON'S VIDEO (ruling A35, Jodie, 28 Dec 2026) ──────────────────────
+ * From EP72, single presenter: she fills in five boxes and presses start. That is her go for
+ * the script and for ONE HeyGen video. The engine writes the script, a separate check goes
+ * over it, and it goes to HeyGen once. Her first check is listening to Gordon.
+ * The same questions are asked in engine/auto_start.py; a test holds the two together. */
+const AUTO_FIRST_EP = 72;
+const AUTO_NEEDS = [["source_url", "the article link"], ["title", "the title"],
+                    ["hook", "the hook"], ["byline", "the byline"],
+                    ["script_notes", "the script notes"]];
+function isAuto(ep) {
+  return !!ep && !isTwoWay(ep) && Number(ep.ep_number || 0) >= AUTO_FIRST_EP;
+}
+function autoStarted(ep) {
+  return isAuto(ep) && !!(ep.build_state || {}).auto_start;
+}
+function autoRecord(ep) {
+  return autoStarted(ep) ? ((ep.build_state || {}).auto_script || null) : null;
+}
+function autoToStart(ep) {
+  // One she has already approved the old way is left on the old way.
+  return isAuto(ep) && ep.status === "queued" && !autoStarted(ep) &&
+         !(ep.title_approved && ep.script_read);
+}
+function heygenState(ep) {
+  return autoStarted(ep) ? ((ep.build_state || {}).heygen || {}) : {};
+}
+/* Does she have to paste it into HeyGen herself? Always, before A35. After it, only when the
+ * automatic way could not be used, and then the card says why. */
+function pasteNeeded(ep) {
+  if (ep.render_started_at) return false;
+  if (autoStarted(ep) && heygenState(ep).status !== "manual") return false;
+  return ep.status === "awaiting_render" || (ep.status === "building" && !!ep.heygen_name);
+}
+function askingToListen(ep) {
+  return autoStarted(ep) && !!ep.needs_look && (ep.build_state || {}).flag_step === "listen_check";
+}
+/* What is really happening with Gordon's video, or null when that is not the news. */
+function autoLine(ep) {
+  if (!autoStarted(ep)) return null;
+  const step = ((ep.build_state || {}).current || {}).step;
+  if (step === "listen_check") return "Gordon's video is ready";
+  if (step === "render_gate" && heygenState(ep).status !== "manual") return "Sending to HeyGen";
+  if (step === "heygen_download" || ep.status === "awaiting_render")
+    return pasteNeeded(ep) ? null : "HeyGen is making Gordon's video";
+  return null;
 }
 
 /* ── TWO-WAY EPISODES (migration 009, 13 Nov 2026) ───────────────────────────
@@ -183,7 +232,7 @@ function hasWordsToRead(ep) {
   return !!((ep.script_snapshot || "").trim() || (ep.script_doc_url || "").trim());
 }
 function wordsGatePending(ep) {
-  return !isTwoWay(ep) && ep.status === "queued" && !gatePassed(ep) && hasWordsToRead(ep);
+  return !isAuto(ep) && !isTwoWay(ep) && ep.status === "queued" && !gatePassed(ep) && hasWordsToRead(ep);
 }
 /* Queued, ungated, and nothing written yet — the machine's turn, not hers.
  *
@@ -198,6 +247,7 @@ function wordsGatePending(ep) {
  * behavioural case in test_board_words_chip instead, so a future refactor of either
  * layer still has to keep it true. */
 function studioIsWriting(ep) {
+  if (isAuto(ep)) return autoStarted(ep) && ep.status === "queued" && !gatePassed(ep);
   // ...and NOT while it is waiting on her hook and byline. The engine's drafting pass
   // will not commission a wordless episode, so without this clause the card would say
   // "Writing the script…" about a pass that has already decided it cannot start.
@@ -250,6 +300,7 @@ function wordMissing(ep, name) {
  * script and no byline, and without this clause the entry card replaced the editor
  * and the "edit script" button vanished from the board. */
 function packagingEntryPending(ep) {
+  if (isAuto(ep)) return autoToStart(ep);
   return !isTwoWay(ep) && ep.status === "queued" && !gatePassed(ep) && !hasWordsToRead(ep) &&
          (wordMissing(ep, "hook") || wordMissing(ep, "byline"));
 }
@@ -569,6 +620,7 @@ function stageLine(ep) {
     return doing + (early === "thumbnail" ? " — the thumbnail is ready for your look"
                                           : " — there is a question for you below");
   }
+  if (askingToListen(ep)) return "Gordon's video is ready — waiting for you to listen";
   if (ep.needs_look) {
     return "Paused — needs a look" +
       (ss && STEP_LABELS[ss.step] ? " (" + STEP_LABELS[ss.step] + ")" : "");
@@ -592,6 +644,9 @@ function stageLine(ep) {
    * stopped stepping. The flag and the dead-engine checks stay ABOVE, because both
    * outrank a finished status and both are derived too. */
   if (DONE_STATUSES.indexOf(ep.status) !== -1) return st.label;
+  const auto = autoLine(ep);
+  if (auto) return auto;
+  if (studioIsWriting(ep)) return ep.progress_step || "Writing the script";
   // THE ENGINE'S OWN SENTENCE WINS OVER THE STEP NAME. `label` is set by the engine
   // when it knows something the step name cannot say — "a writer is working, this
   // normally takes 15-25 minutes" beats "Checking the inputs", which is what the card
@@ -805,6 +860,9 @@ async function scVersion(author, reason) {
  * "send it back a stage" control — that touches every card and means something
  * different at each stage, and it is its own later piece with its own design. */
 function scLocked(ep) {
+  // Once the engine has it, the words Gordon was given are the words. Before that, a change is
+  // hers to make, and it simply gets checked again.
+  if (autoStarted(ep)) return ep.status !== "queued";
   return !!(ep && ep.title_approved && ep.script_read);
 }
 
@@ -834,7 +892,7 @@ function scApplyLock() {
   const ta = $("sc-text");
   ta.readOnly = locked;
   $("sc-revert").hidden = locked;
-  $("sc-unlock").hidden = !locked;
+  $("sc-unlock").hidden = !locked || autoStarted(SC_EP);
   $("sc-lockmsg").hidden = !locked;
   ta.classList.toggle("sc-readonly", locked);
 }
@@ -1340,17 +1398,20 @@ function yourTurns(ep) {
   const o = bs.order || {};
   if (ep.needs_look) {
     const step = bs.flag_step || (bs.current || {}).step;
+    if (askingToListen(ep)) return [{ ep, what: "listen to Gordon's video", since: bs.flag_since || null }];
     return [{ ep, what: FLAG_ASKS[step] || "have a look — something needs you",
               since: bs.flag_since || null }];
   }
   if (engineStopped(ep)) return [];          // the card says so; nothing for her to click
+  if (autoToStart(ep)) return [{ ep, what: autoMissing(ep).length ? "fill in the boxes, then start it"
+                                                                  : "press start when you're ready",
+                                 since: ep.created_at || null }];
   if (packagingEntryPending(ep)) return [{ ep, what: "write the hook and byline",
                                            since: ep.created_at || null }];
   if (wordsGatePending(ep)) return [{ ep, what: "read and approve the script",
                                       since: ep.updated_at || null }];
   const out = [];
-  if (ep.status === "awaiting_render" ||
-      (ep.status === "building" && ep.heygen_name && !ep.render_started_at)) {
+  if (pasteNeeded(ep)) {
     out.push({ ep, what: "start Gordon's render in HeyGen",
                since: o.render_offered_at || null });
   }
@@ -1609,6 +1670,8 @@ function cardFor(ep) {
         cls: "work", pct: 2 }
     // BEFORE the words gate, because this one comes first in time: the hook and byline
     // are wanted before anything is drafted, and the words gate needs a script to read.
+    : autoToStart(ep)
+    ? { label: "Your turn — start it", cls: "need", pct: 2 }
     : packagingEntryPending(ep)
     ? { label: "Your turn — the words", cls: "need", pct: 2 }
     : wordsGatePending(ep)
@@ -1635,7 +1698,7 @@ function cardFor(ep) {
   h += '<div class="toprow"><h3><span class="epnum">' + esc(num) + "</span> " +
        esc(ep.title || "Untitled") + "</h3>" +
        '<span class="pill ' + (nl ? "alert" : st.cls) + '">' +
-       (nl ? "Needs a look" : esc(st.label)) + "</span></div>";
+       (askingToListen(ep) ? "Your turn — listen" : nl ? "Needs a look" : esc(st.label)) + "</span></div>";
 
   // THE HEYGEN NAME MUST BE COPYABLE, not just readable. It has to be typed into
   // HeyGen character-for-character — the engine matches on it to find the finished
@@ -1667,7 +1730,9 @@ function cardFor(ep) {
       "</div></div>";
   }
 
-  if (nl) {
+  if (askingToListen(ep)) {
+    h += listenGate(ep);
+  } else if (nl) {
     h += '<div class="needlook"><div class="nl-t">⚠ Needs a look</div>' +
          '<div class="nl-m">' + esc(nl.msg) + "</div>";
     // SHOW THE PICTURE, don't name a file path. A flag that says "have a look at
@@ -1689,6 +1754,7 @@ function cardFor(ep) {
   }
 
   h += scriptDriftNote(ep);
+  h += checkedNote(ep);
   h += gateFor(ep);
   h += metaFor(ep);
   h += threadFor(ep);
@@ -1791,16 +1857,78 @@ function scriptPanel(ep, idPrefix) {
  * reading surface without anyone remembering to add it here. */
 function showsScript(ep) {
   if (!(ep.script_snapshot || "").trim()) return false;
-  if (wordsGatePending(ep)) return true;
-  if (ep.status === "awaiting_render") return true;
-  return ep.status === "building" && !!ep.heygen_name && !ep.render_started_at;
+  if (wordsGatePending(ep) || askingToListen(ep)) return true;
+  return pasteNeeded(ep);
+}
+
+/* ── the start card, the script she can read any time, and the listen (A35) ── */
+function autoMissing(ep) {
+  return AUTO_NEEDS.filter(([f]) => !String(ep[f] || "").trim()).map(([, words]) => words);
+}
+
+function gateStart(ep) {
+  const box = (name, label, what, value) =>
+    '<label class="wf"><span>' + esc(label) + "</span>" +
+    '<input type="text" id="st-' + name + "-" + ep.id + '" value="' + esc(value || "") + '">' +
+    '<i class="pe-what">' + esc(what) + "</i></label>";
+  return '<div class="gate"><h4>Your turn — start this episode</h4>' +
+    '<p class="g-hint">Pressing start writes the script, checks it, and has HeyGen make ' +
+    "Gordon’s video, <b>once</b>. That uses HeyGen credits. The next thing you’ll be asked is " +
+    "to listen to it. All five boxes are needed first.</p>" +
+    '<div class="wordsform">' +
+    box("source_url", "Article link", "the page on practicalpunting.com.au", ep.source_url) +
+    box("title", "Title", "the title card, cover and thumbnail all use this", ep.title) +
+    box("hook", "Hook — Gordon's first spoken line",
+        "Hugh's approved opening; Gordon says exactly this, first", ep.hook) +
+    box("byline", "Byline — the small line under the title", "the one-line promise", ep.byline) +
+    '<label class="wf"><span>Script notes</span><textarea id="st-script_notes-' + ep.id +
+    '" rows="6">' + esc(ep.script_notes || "") + "</textarea>" +
+    '<i class="pe-what">One instruction per line. To cut a paragraph, start the line with ' +
+    "Leave out: and quote the paragraph's first several words. If there is nothing special, " +
+    "write: No added lines beyond the article and the standard furniture.</i></label></div>" +
+    '<div class="g-act"><button class="btn" data-act="auto-start" data-ep="' + ep.id +
+    '">Start: write the script and make Gordon’s video</button> ' +
+    '<button class="ghost" data-act="auto-save" data-ep="' + ep.id +
+    '">Save the words, don’t start yet</button></div></div>';
+}
+
+/* She can read it whenever she likes, and nothing waits for her to. */
+function checkedNote(ep) {
+  if (!autoStarted(ep) || !(ep.script_snapshot || "").trim() || showsScript(ep)) return "";
+  const rec = autoRecord(ep);
+  const when = rec && rec.at ? new Date(rec.at).toLocaleString("en-AU",
+    { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "";
+  return '<details class="autoscript"><summary>Read the script' +
+    (rec ? " (checked automatically" + (when ? ", " + esc(when) : "") + ")"
+         : " (not checked yet)") + "</summary>" +
+    (rec && rec.checked ? '<p class="g-hint">Checked: ' + esc(rec.checked.join("; ")) + ".</p>" : "") +
+    scriptPanel(ep, "a-script-") + "</details>";
+}
+
+function listenGate(ep) {
+  const told = /^Something is wrong with Gordon's video/.test(ep.needs_look_message || "");
+  let h = '<div class="gate"><h4>Your turn — listen to Gordon</h4>' +
+    '<p class="g-hint">' + esc(ep.needs_look_message || "").replace(/\n/g, "<br>") + "</p>";
+  if (ep.heygen_video_id) {
+    h += '<p><a class="doclink" target="_blank" rel="noopener" href="https://app.heygen.com/videos/' +
+         encodeURIComponent(ep.heygen_video_id) + '">▶ Watch Gordon’s video &nearr;</a></p>';
+  }
+  h += '<div class="g-act"><button class="btn" data-act="clear-look" data-ep="' + ep.id + '">' +
+    (told ? "It sounds right after all" : "It sounds right") + "</button></div>" +
+    '<label class="wf"><span>Or, something is wrong. What did you hear?</span>' +
+    '<textarea id="lw-' + ep.id + '" rows="3"></textarea></label>' +
+    '<div class="g-act"><button class="ghost" data-act="listen-wrong" data-ep="' + ep.id +
+    '">Something is wrong</button></div>' +
+    scriptPanel(ep, "l-script-");
+  return h + "</div>";
 }
 
 function gateFor(ep) {
+  if (autoToStart(ep)) return gateStart(ep);
   if (packagingEntryPending(ep)) return gatePackagingEntry(ep);
   if (wordsGatePending(ep)) return gateWords(ep);
   switch (ep.status) {
-    case "awaiting_render":   return gateRender(ep);
+    case "awaiting_render":   return pasteNeeded(ep) ? gateRender(ep) : "";
     case "awaiting_cover":    return gateCover(ep);
     case "awaiting_approval": return gateApprove(ep);
     case "ready":             return gatePublish(ep);
@@ -1808,7 +1936,7 @@ function gateFor(ep) {
       // THE LOCKED ORDER (26 Jul 2026): human turns 2 and 3 both live here, on
       // top of each other, while the engine works — the render starts early and
       // the cover pick lands during the render window, not after it.
-      return (ep.heygen_name && !ep.render_started_at ? gateRender(ep) : "") +
+      return (pasteNeeded(ep) ? gateRender(ep) : "") +
              (coverPickOpen(ep) ? gateCover(ep) : "");
     case "rendering":
       // Fallback path: covers can still be answered here (an episode that came
@@ -2022,7 +2150,9 @@ function gateRender(ep) {
   const parallel = ep.status === "building"
     ? " I’m generating the pictures right now — don’t wait for me, the render is the slow part."
     : "";
+  const why = autoStarted(ep) ? heygenState(ep).why : "";
   let h = '<div class="gate"><h4>Your turn — start the render</h4>' +
+    (why ? '<p class="g-warn"><b>This one needs you to copy and paste:</b> ' + esc(why) + ".</p>" : "") +
     '<p class="g-hint">Open HeyGen, make the project <b>' + esc(name) +
     "</b>, paste the script below into it and hit render. Then tell the board it’s going." +
     parallel + "</p>" +
@@ -2796,6 +2926,61 @@ $("lanes").addEventListener("click", async (e) => {
       // Clipboard access can be refused (no https, no permission). Say so instead
       // of failing silently, and leave the name selectable on the card either way.
       toast("toast", "Couldn't copy automatically — select the name and copy it.", false);
+    }
+    return;
+  }
+
+  if (act === "auto-start" || act === "auto-save") {
+    if (!autoToStart(ep)) return;
+    const patch = {};
+    for (const [f] of AUTO_NEEDS) patch[f] = ($("st-" + f + "-" + id)?.value || "").trim();
+    const need = autoMissing(patch);
+    const go = act === "auto-start";
+    if (go && need.length) {
+      toast("toast", "Not started yet. Still needed: " + need.join(", ") + ".", false);
+      return;
+    }
+    const url = patch.source_url && safeUrl(patch.source_url);
+    if (patch.source_url && !url) { toast("toast", "That article link isn’t a full web address.", false); return; }
+    // An empty box must stay "never supplied", or the board would read it as answered.
+    for (const [f] of AUTO_NEEDS) if (!patch[f]) delete patch[f];
+    if (go) patch.build_state = { ...(ep.build_state || {}),
+      auto_start: { at: new Date().toISOString(), by: senderFor(SESSION?.user?.email) } };
+    const k = id + ":auto-start";
+    if (inflight.has(k)) return;                 // a double click is one start
+    inflight.add(k); btn.disabled = true;
+    // Lands only on a row that is still waiting and has not moved since it was drawn.
+    let q = db.from("episodes").update({ ...patch, updated_at: new Date().toISOString() })
+      .eq("id", id).eq("status", "queued");
+    q = ep.updated_at ? q.eq("updated_at", ep.updated_at) : q.is("updated_at", null);
+    const { data, error } = await q.select("id");
+    inflight.delete(k); btn.disabled = false;
+    if (error) { toast("toast", "Could not save: " + error.message, false); return; }
+    if (!data || !data.length) {
+      toast("toast", "This card had changed, so nothing was saved. Check the boxes and press it again.", false);
+      await loadAll();
+      return;
+    }
+    for (const [f] of AUTO_NEEDS) fieldSaved("st-" + f + "-" + id);
+    await loadAll();
+    toast("toast", go ? "Started. The script is being written; next you’ll be asked to listen to Gordon."
+                      : "Saved. Nothing has started.", true);
+    return;
+  }
+
+  if (act === "listen-wrong") {
+    const heard = ($("lw-" + id)?.value || "").trim();
+    if (!heard) { toast("toast", "Type what you heard first.", false); return; }
+    // The flag STAYS UP: nothing is built, and no other video is made, until she says so.
+    if (await writeEpisode(id, { needs_look: true, needs_look_message:
+        "Something is wrong with Gordon's video. You said: “" + heard + "”\n" +
+        "Nothing has been put together, and no other video will be made without your yes. " +
+        "Claude Code will look at it and come back to you." }, id + ":listen", btn)) {
+      await db.from("messages").insert({ episode_id: id, sender: senderFor(SESSION?.user?.email),
+                                         kind: "change_request", body: "Gordon's video: " + heard });
+      fieldSaved("lw-" + id);
+      await loadAll();
+      toast("toast", "Thank you. It’s stopped until this is sorted.", true);
     }
     return;
   }

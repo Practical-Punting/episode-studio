@@ -182,7 +182,7 @@ with tempfile.TemporaryDirectory() as _td:
     os.environ["TMPDIR_PE"] = _td
     os.environ["ENGINE_COMMISSION"] = "1"
 
-    wordless = [{"id": "a", "ep_number": 90, "status": "queued", "title": "A Title",
+    wordless = [{"id": "a", "ep_number": 50, "status": "queued", "title": "A Title",
                  "hook": None, "byline": None, "needs_look": False,
                  "script_snapshot": None, "script_doc_url": None, "claimed_by": None,
                  "source_url": "https://example.invalid/x"}]
@@ -196,7 +196,7 @@ with tempfile.TemporaryDirectory() as _td:
 
     # CONTROL: THE SAME EPISODE WITH ITS WORDS MUST STILL BE DRAFTED. Without this
     # the guard could be "never commission anything" and every case above would pass.
-    worded = [dict(wordless[0], hook="A hook", byline="A byline", ep_number=91)]
+    worded = [dict(wordless[0], hook="A hook", byline="A byline", ep_number=51)]
     out2 = _draft_watch_spy(worded)
     case("CONTROL: an episode WITH its words still reaches the writer",
          any(k == "COMMISSION" for k, _ in out2) or any(k == "RAISED" for k, _ in out2),

@@ -245,6 +245,13 @@ on three assets. Never again. **The words come first; every visual uses the lock
 - Changing the words AFTER the gate = a deliberate revise (Phase 3 change-request), not a tweak.
 
 ## 🔒 SCRIPT GATE — a human reads the script before anything is built (Jodie, 26 Jul 2026)
+> ### 🔴 AMENDED 28 DECEMBER 2026 — FROM EP72, SINGLE PRESENTER, START IS THE GO. `PP-RULINGS.md` A35.
+> For those episodes Jodie does not read or approve the script. She presses start, a separate
+> automatic check takes the place of her read, and the script goes to HeyGen once by itself. Her
+> first check is listening to Gordon. The gate is still there and still has no override: it opens on
+> a pass of that check, for exactly those words, and is recorded as "checked automatically", never
+> as her approval. **Everything below still holds for EP71 and earlier and for two-person episodes.**
+
 **Approving the script is a DECISION, and decisions stay human — forever, including after HeyGen
 auto-render lands. Starting a render is a CHORE and may be automated. Automation eats chores,
 never decisions.**
@@ -387,6 +394,7 @@ surfaced, and the run is recorded in the episode's run log.**
 - **Timing:** Claude Code **generates its own timing (WhisperX forced-alignment on the master)** — HeyGen's API returns **no SRT**, so do NOT put "pull the SRT" in a brief or wait for one. Cowork gives clean spoken-words (one paragraph per beat, body + outro) and the beat map in `episode.json`.
 - Claude Code downloads the **~189 kbps master via the API `video_url`** (NEVER the web "Download" button, ~123 kbps robotic; QC fails < 180 kbps). `template_id` is a named, stored input — never hard-guessed.
 - **Auto-pickup — no manual video_id hand-off.** Once the human render is kicked off, Claude Code does NOT wait idle and does NOT ask anyone for a video_id. It runs the parallel build, then **polls HeyGen for the render BY PROJECT NAME** (`PP-EPxx — <Title>`) via the HeyGen MCP: **first check ~25 minutes after the render started, then every 2 minutes** until it shows complete, then downloads the master itself and continues to assembly.
+- 🎙️ **FROM EP72, SINGLE PRESENTER (Jodie, 28 Dec 2026 — `PP-RULINGS.md` A35; replaces the press below for those episodes).** The engine sends the title and script itself, once, through the connector and the approved TEMPLATE, which is what keeps the racecourse window. It reads back what HeyGen was given before using the video, and picks it up by its saved id, never by name. A second video needs her yes. The manual paste comes up only if that way can't be used, with the reason.
 - 🎬 **THE CONNECTOR ROUTE (Jodie, 18 Nov 2026 — `PP-RULINGS.md` A33; REPLACES "the API path stays closed").** A render MAY be sent through the claude.ai HeyGen connector (plan credits, not the API wallet) — **but ONLY when Jodie presses "Send to HeyGen" on the board. That press IS her click for that one render.** Nothing else sends: no automatic retries, no re-rolls, no test renders without her say-so. At most once per episode, marker on the rail BEFORE the send; Script Gate first; `listen_check` stays. **The manual paste below stays as the backup.** (Not built yet — findings: `PP Videos\docs\PLAN-heygen-connector.md`.)
 - *(Superseded 18 Nov 2026, kept for the record: "API automation (optional, not yet on): HeyGen's API is a separate pay-as-you-go wallet ($0.00 now); web-plan credits don't cross over." That is still true of the REST API with a key — the connector is a different door onto the PLAN credits.)*
 
