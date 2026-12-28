@@ -27,16 +27,23 @@ the scene**, and exposes a **text slot** for the script. Because the avatar and
 voice are baked in, the wrong-voice / wrong-avatar mistakes (e.g. the EP04
 ElevenLabs → US-accent bug) **cannot recur** — you only drop in the script.
 
+> ## ✅ PASTING BY HAND? OPEN JODIE'S OWN **"Kohler template"**, id **`dd25b13b781e42718835bff519f1613c`**.
+> Jodie, 28 Dec 2026. Name and id read off HeyGen the same day, by looking only: Patrick's voice,
+> Australian English, Avatar IV. **Never change this template.** It opens with sample words in it: replace them.
+> ⚠️ **HeyGen has TWO templates called "Kohler template".** The right one was made in December 2026. The
+> other, `2eea7985…`, is from August and is an old two-way one: don't use it. If unsure, the id is in the
+> web address when the template is open.
+>
 > ## 🔴 THE PRESENTER WAS REBUILT AGAIN, 20 Aug 2026. THIS TABLE IS THE ONE HOME.
 > **20 Aug: a new avatar and a NEW TEMPLATE. The voice id did not change.**
 > The 19 Aug rebuild is one day old and already superseded, so **read the date on any
 > template id you meet elsewhere before using it.**
 >
-> | | **NOW — 20 Aug 2026** | was (19 Aug) | was (23 Jul) |
-> |---|---|---|---|
-> | **template** | **`ac627c3ae2e9443bbbdf520215dbead8`** | `d98c9195befa419290ef955f6149e861` ("PP Template v3 Peter") | `5f4b2ed0e33a4351ae4debfbf804d7f2` ("PP Videos template v2") |
-> | **voice** | **`7e157ec62c9c45f1adca12faae72c86f`** | `7e157ec62c9c45f1adca12faae72c86f` — unchanged | the voice baked into v2 |
-> | **avatar** | rebuilt 20 Aug — **id not given, do not invent one** | "Peter" | "Floyd" `de774dd2f3ef4a52bc31dee6fc91f118` |
+> | | **NOW — 28 Dec 2026** | was (20 Aug) | was (19 Aug) | was (23 Jul) |
+> |---|---|---|---|---|
+> | **template** | **`dd25b13b781e42718835bff519f1613c`** ("Kohler template") | `ac627c3ae2e9443bbbdf520215dbead8` ("Luke Template") | `d98c9195befa419290ef955f6149e861` ("PP Template v3 Peter") | `5f4b2ed0e33a4351ae4debfbf804d7f2` ("PP Videos template v2") |
+> | **voice** | **`7e157ec62c9c45f1adca12faae72c86f`** (Patrick) | the same id was recorded | `7e157ec62c9c45f1adca12faae72c86f` — unchanged | the voice baked into v2 |
+> | **avatar** | baked into the template | rebuilt 20 Aug, id not given | "Peter" | "Floyd" `de774dd2f3ef4a52bc31dee6fc91f118` |
 >
 > ### 🔴 THE RULE THE REBUILD PRODUCED — WHY THE BACKGROUND ARTEFACTS HAPPENED
 > **A PRESENTER AVATAR IS BUILT AGAINST A PLAIN EMPTY WALL, NEVER AGAINST A SCENE.**
@@ -80,8 +87,8 @@ ElevenLabs → US-accent bug) **cannot recur** — you only drop in the script.
 - **What it locks (so nobody re-picks it):** the **avatar**, the approved **Australian
   voice** (never ElevenLabs), and the **backdrop**. Only the **script text**
   changes per episode.
-- **▶ TEMPLATE ID:** `ac627c3ae2e9443bbbdf520215dbead8` (rebuilt 20 Aug 2026).
-  *(Superseded: `d98c9195befa419290ef955f6149e861` "PP Template v3 Peter" 19 Aug 2026;
+- **▶ TEMPLATE ID:** `dd25b13b781e42718835bff519f1613c`, "Kohler template" (28 Dec 2026).
+  *(Superseded: `ac627c3ae2e9443bbbdf520215dbead8` "Luke Template" 20 Aug 2026; `d98c9195befa419290ef955f6149e861` "PP Template v3 Peter" 19 Aug 2026;
   `5f4b2ed0e33a4351ae4debfbf804d7f2` "PP Videos template v2" 2026-07-23.)* — once the template is built, give the
   `template_id` to Claude. (Or just say *"list my HeyGen templates"* and Claude will
   fetch it **for free** via `GET /v3/templates` — a metadata call, no render, no cost.)
@@ -255,8 +262,8 @@ than assumed** — read the doc back and count. Useful whichever mechanism is in
 > ⛔ **SUPERSEDED IN PART 18 Nov 2026 — `PP-RULINGS.md` A33.** The claude.ai HeyGen CONNECTOR
 > spends PLAN credits (measured: 4 premium credits for a 13.3 s test), so the "MCP = pay-as-you-go"
 > line below is wrong for it. A render may go through the connector ONLY on Jodie's press of
-> "Send to HeyGen". ⚠️ And the template id above (`ac627c3a…`) is NOT what Gordon's episodes use:
-> read live it is "Luke Template" (ElevenLabs engine). EP60's real settings are in
+> "Send to HeyGen". *(The wrong template id this page used to give, "Luke Template", was corrected
+> 28 Dec 2026.)* EP60's real settings are in
 > `PP Videos\docs\PLAN-heygen-connector.md`.
 - **Web-app render = plan credits** (already included in the subscription → effectively free per episode).
 - **API / MCP render = pay-as-you-go**, roughly **$0.05/sec ≈ ~$30 per 10-minute episode**, on top of the subscription.

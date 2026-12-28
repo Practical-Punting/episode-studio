@@ -223,7 +223,7 @@ it itself at `audit_inputs`, so a normal build needs nothing done by hand.
   the presenter in the web app from the locked TEMPLATE** — she opens the template (avatar + voice + grandstand backdrop all
   baked in, so nothing to pick or mis-pick), pastes the spoken-words script,
   captions OFF, clicks Generate, then says "it's rendered"; WE then download the
-  master via the API `video_url`. Template — **the id lives in `docs/HEYGEN-HUMAN-STEP.md`, not here** (20 Aug 2026: `ac627c3ae2e9443bbbdf520215dbead8`; this line used to name the July id `5f4b2ed0e33a4351ae4debfbf804d7f2`) — record it
+  master via the API `video_url`. Template — **the id lives in `docs/HEYGEN-HUMAN-STEP.md`, not here** — record it
   here + in the `heygen-api-setup` memory once Jodie provides it (or fetch it FREE
   via `GET /v3/templates`, a metadata call — no render credits). Prep the script and
   give her the exact click list. **Then DON'T wait idle or ask for a video_id —

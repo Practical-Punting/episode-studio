@@ -392,7 +392,7 @@ surfaced, and the run is recorded in the episode's run log.**
 
 ## Host, voice & render
 - **Host** "Gordon". 🔴 **THE AVATAR CHANGED AGAIN 20 Aug 2026** — the presenter was
-  rebuilt a second time, in template **`ac627c3ae2e9443bbbdf520215dbead8`**, voice
+  rebuilt a second time, voice
   `7e157ec62c9c45f1adca12faae72c86f` (unchanged).
   🔴 **A PRESENTER AVATAR IS BUILT AGAINST A PLAIN EMPTY WALL, NEVER AGAINST A SCENE** —
   an avatar trained against a scene carries fragments of it into every render as
@@ -410,7 +410,7 @@ surfaced, and the run is recorded in the episode's run log.**
 ## ⏸ HeyGen — sent by the engine from EP72; by hand for two-person episodes and as the backup
 - **Which way applies:** single presenter from EP72, the engine sends it (the 🎙️ bullet below). **Everything else in this section is for two-person episodes and the backup.**
 - By hand, presenter generation is a **human step** (Jodie, HeyGen web app, free-plan credits — or, from 18 Nov 2026, her press of "Send to HeyGen", see the connector bullet below). The pipeline **pauses and waits**; it does **NOT** auto-generate.
-- **Standing template — see `docs/HEYGEN-HUMAN-STEP.md`, which is the ONE home for the id** (20 Aug 2026: `ac627c3ae2e9443bbbdf520215dbead8`). It bakes in avatar + voice + backdrop. Only actions: **paste the script → paste the video name in the Title field (top-right) → Captions OFF → Generate.** Nothing to mis-pick. ⚠️ **This line used to restate `5f4b2ed0e33a4351ae4debfbf804d7f2` as "the standing template" — a July id still being called current on 20 Aug, two rebuilds later, six lines below the line that had already superseded it.** The id is not repeated here any more, because a value with two homes drifts (fault #2).
+- **Standing template — see `docs/HEYGEN-HUMAN-STEP.md`, which is the ONE home for its name and id.** It bakes in avatar + voice + backdrop. Only actions: **paste the script → paste the video name in the Title field (top-right) → Captions OFF → Generate.** Nothing to mis-pick. ⚠️ **This line used to restate `5f4b2ed0e33a4351ae4debfbf804d7f2` as "the standing template" — a July id still being called current on 20 Aug, two rebuilds later, six lines below the line that had already superseded it.** The id is not repeated here any more, because a value with two homes drifts (fault #2).
 - **Give Jodie the exact video NAME to paste into the Generate dialog's Title field** (top-right corner) — she types it herself (programmatic set won't stick). Convention: **`PP-EPxx — <Episode Title>`** (e.g. `PP-EP06 — Early Pace Power Factors`). The runner/Cowork must surface this name at the human-step, not just the script.
 - Do NOT automate the HeyGen create-v4 editor (screenshots come back blank; the rich script box rejects synthetic typing — it only accepts a synthetic `paste` event into an EMPTY box; the title field won't take programmatic text). Avoid all of that by using the template + human step.
 - Captions must be **OFF** at generate (the toggle is unreliable).
