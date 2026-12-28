@@ -456,6 +456,36 @@ function creditsFor(ep) {
  */
 const DONE_STATUSES = ["published", "ready"];
 
+/* 🔴 A QUESTION ASKED EARLY IS NOT A PAUSE. (Jodie, 28 Dec 2026: the board "sometimes says
+ * paused when it isn't".) The engine puts the thumbnail question up WHILE it makes the film,
+ * and keeps working. That raises needs_look, and every line below read needs_look as
+ * "stopped". The engine records which it is: `early_ask` names the question, and `current`
+ * is still on another step. Once the engine reaches the step itself it really is waiting. */
+function askedEarly(ep) {
+  const bs = ep.build_state || {}, f = bs.flag_step, cur = bs.current;
+  if (!ep.needs_look || !f || !(bs.early_ask || {})[f]) return null;
+  if (((bs.steps || {})[f] || {}).done) return null;
+  return cur && cur.started_at && cur.step !== f ? f : null;
+}
+
+/* "PP-EP71 assembly (pass B)" -> "Waiting for EP71 to finish". */
+function waitingFor(who) {
+  const m = /^PP-(EP\d+)\b/.exec(who || "");
+  return "Waiting for " + (m ? m[1] : who) + " to finish";
+}
+
+/* The engine carries this many episodes at once (engine/capacity.json; a test holds the two
+ * together). An approved episode past that is waiting its turn, not started and not paused. */
+const EPISODES_AT_ONCE = 2;
+function queuedBehind(ep, all) {
+  if (ep.status !== "queued" || isTwoWay(ep) || !gatePassed(ep)) return null;
+  const busy = (all || []).filter((e) => !isTwoWay(e) && e.claimed_by &&
+    ["building", "awaiting_render", "rendering", "awaiting_cover", "assembling", "revising"]
+      .indexOf(e.status) !== -1).map((e) => "EP" + e.ep_number).sort();
+  if (busy.length < EPISODES_AT_ONCE) return null;
+  return "Waiting for " + busy.slice(0, -1).join(", ") + " or " + busy[busy.length - 1] + " to finish";
+}
+
 function stepState(ep) {
   const cur = (ep.build_state || {}).current;
   if (!cur || !cur.started_at) return null;          // nothing in flight to judge
@@ -484,7 +514,7 @@ function stepState(ep) {
   // A finished episode is never stuck, whatever marker was left behind.
   if (DONE_STATUSES.indexOf(ep.status) !== -1) return { ...out, state: "working" };
   // A raised flag IS the answer to "who is it waiting on". Days are fine.
-  if (ep.needs_look) return { ...out, state: "waiting", who: "you" };
+  if (ep.needs_look && !askedEarly(ep)) return { ...out, state: "waiting", who: "you" };
   // No budget = the step waits on a human by design (the HeyGen render, a cover pick).
   if (cur.budget_s == null) return { ...out, state: "waiting", who: "a human step" };
   // Blocked RIGHT NOW on something that is not a person. Legitimate, and it ends by
@@ -532,6 +562,13 @@ function stageLine(ep) {
   if (ss && ss.state === "stuck") {
     return "Stuck — " + (STEP_LABELS[ss.step] || ss.step);
   }
+  const early = askedEarly(ep);
+  if (early) {
+    const doing = ss && ss.waitingOn ? waitingFor(ss.waitingOn)
+      : (ss && (ss.label || STEP_LABELS[ss.step])) || st.label;
+    return doing + (early === "thumbnail" ? " — the thumbnail is ready for your look"
+                                          : " — there is a question for you below");
+  }
   if (ep.needs_look) {
     return "Paused — needs a look" +
       (ss && STEP_LABELS[ss.step] ? " (" + STEP_LABELS[ss.step] + ")" : "");
@@ -541,7 +578,7 @@ function stageLine(ep) {
    * "Assembling…" for fifty minutes is the sentence that makes somebody intervene.
    * Naming the thing is the whole of CLAUDE.md #3 — anything that waits must say it
    * is waiting, and say WHO it is waiting on. */
-  if (ss && ss.waitingOn) return "Queued for the machine — waiting for " + ss.waitingOn;
+  if (ss && ss.waitingOn) return waitingFor(ss.waitingOn);
   /* 🔴 A FINISHED EPISODE IS NOT DESCRIBED BY THE LAST STEP THAT RAN. (16 Aug 2026,
    * the third sighting of C2 in one day.) EP28 sat at `ready` with all four
    * approvals TRUE while the rail advertised "Waiting on you — four approvals", and
@@ -562,7 +599,7 @@ function stageLine(ep) {
   // STEP_LABELS whenever a step sets none, so no step regresses.
   if (ss && ss.state === "working" && ss.label) return ss.label;
   if (ss && STEP_LABELS[ss.step]) return STEP_LABELS[ss.step];
-  return st.label;
+  return queuedBehind(ep, EPISODES) || st.label;
 }
 
 function needsLook(ep) {

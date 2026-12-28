@@ -144,6 +144,14 @@ def _pixels_match_the_shipped_card():
     import numpy as np
     from PIL import Image
     d = scratch()
+    # EP13 was made with the black shade. The standard one is a light navy since 28 Dec 2026,
+    # so the old shade is asked for by name: this case compares the DESIGN, not the shade.
+    ej = d / "docs/episode.json"
+    e = json.loads(ej.read_text(encoding="utf-8"))
+    e.setdefault("title_card", {})["scrim"] = (
+        "linear-gradient(78deg, rgba(15,15,15,0.90) 0%, rgba(15,15,15,0.66) 42%, "
+        "rgba(15,15,15,0.20) 78%, rgba(15,15,15,0.05) 100%)")
+    ej.write_text(json.dumps(e), encoding="utf-8")
     page = build_page(d)
     mine = d / "authored.png"
     theirs = d / "shipped.png"

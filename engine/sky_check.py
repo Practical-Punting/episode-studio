@@ -1,0 +1,83 @@
+"""IS THE SKY BLUE? — the measured half of Jodie's sunny-sky rule (28 Dec 2026).
+
+Every horse episode's cover, title card and thumbnail, and every outdoor racing clip, needs
+a clear, bright blue sunny sky, never grey, dull or hazy. The prompt asks for it
+(`broll_prompt_rules.LIGHTING_OUTDOOR`); this looks at what came back.
+
+HOW. The sky is what you reach coming DOWN FROM THE TOP EDGE through bright, smooth pixels
+that are not green. No sky in view is NOT a pass or a fail: many good racing clips are shot
+down onto the turf, and there is nothing to judge.
+
+THE NUMBERS ARE MEASURED (28 Dec 2026), blue minus red, 0-255:
+    the two covers Jodie approved .............. 131 and 137
+    genuinely blue covers, EP60 B and EP63 A ... 63 and 76
+    the two covers she sent back, EP70 / EP71 .. 46 and 22
+It never decides anything about greyhound or harness pictures: callers ask
+`broll_prompt_rules.wants_a_blue_sky(prompt)` first.
+"""
+from __future__ import annotations
+
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+BLUE_LIFT_MIN = 55       # median blue-minus-red across the sky
+SKY_BRIGHT_MIN = 0.55    # darker than this is a tree line or a stand, not a sunny sky
+SKY_IN_VIEW = 0.04       # share of the whole frame, below which there is no sky to judge
+
+
+def measure(im: Image.Image) -> dict:
+    """{'share': how much of the frame is sky, 'lift': how blue it is}."""
+    im = im.convert("RGB")
+    im.thumbnail((320, 320))
+    a = np.asarray(im).astype(float)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    grey = a.mean(2)
+    step = np.abs(np.diff(grey, axis=0, prepend=grey[:1]))
+    ok = (a.max(2) / 255 > SKY_BRIGHT_MIN) & (step < 12) & ~((g > b + 6) & (g >= r))
+    sky = np.logical_and.accumulate(ok, axis=0)
+    share = float(sky.mean())
+    return {"share": round(share, 3),
+            "lift": round(float(np.median((b - r)[sky]))) if sky.any() else 0}
+
+
+def verdict(m: dict) -> str | None:
+    """None when it is fine or there is no sky in view; otherwise what is wrong."""
+    if m["share"] < SKY_IN_VIEW or m["lift"] >= BLUE_LIFT_MIN:
+        return None
+    return (f"the sky is grey, pale or hazy, not bright blue (blueness {m['lift']}, "
+            f"needs {BLUE_LIFT_MIN})")
+
+
+def picture(path) -> str | None:
+    with Image.open(path) as im:
+        return verdict(measure(im))
+
+
+def clip(path, at=(0.5, 2.0, 4.0)) -> str | None:
+    """The worst of a few frames. A clip that cannot be read RAISES: never a pass."""
+    seen, worst = 0, None
+    with tempfile.TemporaryDirectory() as t:
+        for i, s in enumerate(at):
+            f = Path(t) / f"{i}.png"
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(s), "-i", str(path),
+                            "-frames:v", "1", "-vf", "scale=320:-1", str(f)],
+                           capture_output=True, timeout=120)
+            if not f.is_file():
+                continue                     # the clip is shorter than this
+            seen += 1
+            with Image.open(f) as im:
+                worst = worst or verdict(measure(im))
+    if not seen:
+        raise RuntimeError(f"no picture could be read from {Path(path).name}")
+    return worst
+
+
+if __name__ == "__main__":
+    for p in sys.argv[1:]:
+        bad = clip(p) if p.lower().endswith(".mp4") else picture(p)
+        print(("GREY  " if bad else "ok    ") + p + (f" — {bad}" if bad else ""))

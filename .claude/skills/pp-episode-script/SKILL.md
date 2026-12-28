@@ -503,8 +503,12 @@ a card. That is a quota, and it produced cards that were Gordon's sentence in a 
 - **Reach for a picture block first** — the blocks marked `look: picture` (columns, tracks, places,
   divide, scale, pour, formlines, gauge, stakes, swapslots, tilefield, coins, standout, combos, areas, podium, sum, fills, trade, gatefill, anchors, payshape, hits, runs, pricesteps, factors). They fill the frame,
   and their lengths, counts and positions are worked out from the traced figure.
-- **Every finished card is LOOKED AT before the final render (EP66 on).** The build stops until each
-  has a recorded sound-off verdict (`engine/stills_review.py`).
+- **Every finished card is LOOKED AT before the final render (EP66 on).** The engine does it itself
+  (`engine/card_review.py`, 28 Dec 2026): sizes and empty space are measured, a fresh session reads
+  each picture cold, another compares it with the script, and a card that fails is remade. **Write
+  cards that pass first time:** main numbers 90px or more, any other number 42px or more, no empty
+  block over 22% of the frame, every number says what it is a number OF, and a card at least every
+  two minutes.
 - **Dual-code:** show the figure, speak its *meaning*; **animate** the reveal (count up, grow a bar,
   fill a track) rather than a static slide; reveal complex data step-by-step in sync with narration.
 - **Form:** a **MIX** of full-screen and Panel-Push (Gordon glides aside, graphic in the freed third;
@@ -574,7 +578,7 @@ point to the source sentence, it does not ship"* finally became something a mach
   jockey appears only at a gallop or canter; **the rail stands behind the horses**; **plain
   saddlecloths, no numbers**; and **each jockey wears a racing skull cap covered by a silk cap in
   the same colours as his silks, with a short peak, goggles pushed up on the cap** — never "safety
-  helmet", never "no peak". Light: warm golden hour outdoors, window and lamp light indoors.
+  helmet", never "no peak". Light: bright, clear sunshine and a vivid blue sky outdoors (Jodie, 28 Dec 2026; never golden hour, grey or hazy), window and lamp light indoors.
 - **Everyone fully and appropriately dressed; no AI anatomy/artifact weirdness** (no rider-detached
   horses, no object-through-body, no extra/missing/fused limbs). "Invisible at speed" is **not** the
   bar — these get caught and rejected. (Engine exports a 6-up contact sheet for a human glance.)

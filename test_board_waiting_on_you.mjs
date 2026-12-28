@@ -156,7 +156,7 @@ check("an empty strip says so plainly", () => {
 // ── 3. the card's stage line names a wait for the machine ─────────────────────────
 check("a card queued behind another episode's heavy job says so, and names it", () => {
   const s = run("stageLine(__R.ep67)");
-  assert(/Queued for the machine/.test(s) && /PP-EP65/.test(s), s);
+  assert(s === "Waiting for EP65 to finish", s);
 });
 
 console.log(`\n${pass} passed, ${fails.length} failed`);

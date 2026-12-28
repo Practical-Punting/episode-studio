@@ -569,7 +569,8 @@ def cli_path() -> Path | None:
     return fallback if fallback.is_file() else None
 
 
-def build_argv(cli: Path, prompt: str, add_dirs, tools, budget_usd, model) -> list[str]:
+def build_argv(cli: Path, prompt: str, add_dirs, tools, budget_usd, model,
+               sealed: bool = False) -> list[str]:
     """The exact command line, built in one place so a test can assert the scope.
 
     Separated from commission() precisely so the PLACE-and-TIME claim is
@@ -590,7 +591,7 @@ def build_argv(cli: Path, prompt: str, add_dirs, tools, budget_usd, model) -> li
             # action is denied unless something allows it, so the commission
             # could READ its sources and could not WRITE its artefact.
             # The two flags are different questions and both must be answered.
-            "--allowedTools", " ".join(tools),
+            "--allowedTools", *(sealed_tools(tools) if sealed else [" ".join(tools)]),
             "--permission-mode", "dontAsk",     # hard-coded, see the docstring
             "--strict-mcp-config",              # no MCP servers, so no side doors
             "--max-budget-usd", str(budget_usd)]
@@ -598,7 +599,19 @@ def build_argv(cli: Path, prompt: str, add_dirs, tools, budget_usd, model) -> li
         argv += ["--add-dir", str(d)]
     if model:
         argv += ["--model", model]
+    if sealed:
+        argv.append("--safe-mode")          # no CLAUDE.md, no memory, no hooks, no plugins
     return argv
+
+
+def sealed_tools(tools) -> list[str]:
+    """Each file tool, allowed inside the job's own folder and nowhere else.
+
+    A REVIEWER MUST NOT BE ABLE TO LOOK UP THE ANSWER (28 Dec 2026). The memory hook alone
+    hands every session the notes on which cards were at fault. Proved live: with these and
+    --safe-mode, a file one folder up is refused and no CLAUDE.md or memory arrives.
+    """
+    return [f"{t}(./**)" for t in tools]
 
 
 def strip_prompt_from_argv(argv: list[str], prompt: str) -> list[str]:
@@ -851,7 +864,7 @@ def _artefact_or_halt(find, started: float, what: str) -> Path:
 def commission(*, prompt: str, place: Path, find_artefact, what: str,
                add_dirs=(), tools=DEFAULT_TOOLS, budget_usd: float = 5.0,
                timeout: int = 900, model: str | None = None,
-               runner=subprocess.run, log=print, on_start=None) -> dict:
+               runner=subprocess.run, log=print, on_start=None, sealed: bool = False) -> dict:
     """Take a WRITER TURN (capacity.json writers_at_once), then commission.
 
     🔴 23 Nov 2026 — several episodes now commission from one engine at once (the
@@ -862,7 +875,7 @@ def commission(*, prompt: str, place: Path, find_artefact, what: str,
     """
     kw = dict(prompt=prompt, place=place, find_artefact=find_artefact, what=what,
               add_dirs=add_dirs, tools=tools, budget_usd=budget_usd, timeout=timeout,
-              model=model, runner=runner, log=log, on_start=on_start)
+              model=model, runner=runner, log=log, on_start=on_start, sealed=sealed)
     if runner is not subprocess.run:
         return _commission(**kw)
     import heavy_slot                                                  # noqa: PLC0415
@@ -873,7 +886,8 @@ def commission(*, prompt: str, place: Path, find_artefact, what: str,
 def _commission(*, prompt: str, place: Path, find_artefact, what: str,
                 add_dirs=(), tools=DEFAULT_TOOLS, budget_usd: float = 5.0,
                 timeout: int = 900, model: str | None = None,
-                runner=subprocess.run, log=print, on_start=None) -> dict:
+                runner=subprocess.run, log=print, on_start=None,
+                sealed: bool = False) -> dict:
     """Commission an author. Return the verdict; raise CommissionHalt otherwise.
 
     `find_artefact` is a zero-argument callable returning the produced file (or
@@ -900,7 +914,7 @@ def _commission(*, prompt: str, place: Path, find_artefact, what: str,
     assert_subscription_wallet(cli, child_env, runner=runner, log=log)
 
     argv = strip_prompt_from_argv(
-        build_argv(cli, prompt, add_dirs, tools, budget_usd, model), prompt)
+        build_argv(cli, prompt, add_dirs, tools, budget_usd, model, sealed), prompt)
     started = time.time()
     # ANYTHING THAT WAITS MUST SAY IT IS WAITING (CLAUDE.md fault #3): the START
     # of the work, not only its finish, and who it is waiting on.

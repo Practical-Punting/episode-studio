@@ -77,7 +77,7 @@ GOOD = ("Photoreal cinematic wide shot of four racehorses galloping on lush gree
         "bright racing silks, actively riding, plain saddlecloths, no numbers. " + HEADGEAR + "Natural daylight, horizon level and near "
         "the middle with sky at the top and turf at the bottom, horses upright. The rail "
         "is one clean unbroken line, evenly spaced upright posts and a level top rail. "
-        "Warm golden-hour light, generously exposed.")
+        "Bright, clear sunshine under a blue sky, generously exposed.")
 
 print("\n-- a prompt that states everything is quiet --")
 check("the fully-specified racing shot raises nothing", keys(GOOD) == set(), keys(GOOD))
@@ -349,7 +349,7 @@ bare = ("Photoreal cinematic wide shot of four racehorses galloping on lush gree
         "different points in their stride, legs out of phase across the field, "
         "anatomically correct with four legs and one head. Mounted jockeys crouched in "
         "bright racing silks, actively riding, plain saddlecloths, no numbers. " + HEADGEAR + "The rail is one clean unbroken line, "
-        "evenly spaced upright posts and a level top rail. Warm golden-hour light, "
+        "evenly spaced upright posts and a level top rail. Bright, clear sunshine under a blue sky, "
         "generously exposed.")
 check("a racing b-roll prompt with everything BUT orientation is not clean",
       keys(bare) == {"orientation"}, keys(bare))
@@ -496,7 +496,7 @@ EP27_SHAPE = ("Photoreal cinematic wide side-on shot of four racehorses "
               "turf infield beyond it and no horses on the far side. The white running "
               "rail is one clean unbroken line that follows the track in a single smooth "
               "even sweeping curve, evenly spaced upright posts and a level top rail. "
-              "Warm golden-hour light, generously exposed.")
+              "Bright, clear sunshine under a blue sky, generously exposed.")
 check("EP27's shape is a bend shot carrying a dead-straight claim",
       bool(R.BEND_WORDS.search(EP27_SHAPE)) and bool(R.STRAIGHT_RAIL.search(EP27_SHAPE)))
 e_fixed, e_applied, e_unfix = R.apply_rules(EP27_SHAPE)
@@ -515,7 +515,7 @@ check("  nothing is left failing", not keys(e_fixed), keys(e_fixed))
 BENDY = ("Wide shot of four racehorses rounding the home turn on lush green turf, "
          "the whole field on ONE side of a single white running rail, open green turf "
          "infield beyond it, jockeys in silks at different points of stride, "
-         "anatomically correct, horizon level and sky at the top, warm golden-hour light.")
+         "anatomically correct, horizon level and sky at the top, bright, clear sunshine under a blue sky.")
 for _variant in ("dead straight and perfectly level", "DEAD STRAIGHT, PERFECTLY LEVEL",
                  "Dead Straight and Perfectly Level", "dead-straight", "straight and true",
                  "perfectly level", "ruler-straight", "perfectly straight"):

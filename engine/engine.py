@@ -770,6 +770,24 @@ def _preflight_cards(ctx) -> list[str]:
 EPJSON_ATTEMPTS = 3
 
 
+def _preflight_card_gaps(ctx) -> list[str]:
+    """No stretch over about two minutes without a card, asked while a writer can still add
+    one (Jodie, 28 Dec 2026). Estimated from the word count; measured again before the film."""
+    if ctx.mock or int(ctx.ep.get("ep_number") or 0) < CARD_GAPS_FROM_EP:
+        return ["card gaps: skipped"]
+    import card_review
+    d = ctx.provider.dir(ctx.ep)
+    epj = json.loads((d / "docs/episode.json").read_text(encoding="utf-8"))
+    bad = card_review.gap_faults(d, epj, card_review.GAP_WRITING_S)
+    if bad:
+        raise EngineFlag("There are not enough cards in part of this episode.",
+                         blockers=[f"{b}. Add a card there, or move one" for b in bad])
+    return ["card gaps: none over two minutes"]
+
+
+CARD_GAPS_FROM_EP = 72
+
+
 def _epjson_gate(ctx) -> list[str]:
     """Run the build's OWN two gates and return their blocker lines. [] = pass.
 
@@ -801,7 +819,7 @@ def _epjson_gate(ctx) -> list[str]:
             log(f"   {line}")
     except EngineFlag as f:
         return list(getattr(f, "blockers", None) or [str(f)])
-    for fn in (_preflight_config, _preflight_cards):
+    for fn in (_preflight_config, _preflight_cards, _preflight_card_gaps):
         try:
             for line in fn(ctx):
                 log(f"   {line}")
@@ -1046,6 +1064,19 @@ def step_broll_collect(ctx):
             log(f"   b-roll contact sheet -> {sheet}")
         except Exception as e:
             log(f"   contact sheet skipped ({e})")
+    # ☀️ A GREY SKY IS TURNED DOWN HERE, before anything is built on the clip (Jodie, 28 Dec
+    # 2026). Asked ONCE: a remake costs real credits, so it is a person's call, and clearing
+    # the flag keeps the clip.
+    if not ctx.state.get("sky_asked"):
+        grey = ctx.provider.grey_racing_clips(ctx.ep)
+        ctx.state["sky_asked"] = True
+        ctx.save()
+        if grey:
+            names = ", ".join(g.removeprefix("broll-").replace("-", " ") for g in grey)
+            raise EngineFlag(
+                f"These racing clips have a grey or pale sky instead of a bright blue one: "
+                f"{names}. To keep them, clear this flag. To have them made again, which "
+                f"uses Higgsfield credits, ask Claude Code before you clear it.")
     return {"spent_credits": spent, "generated": generated}
 
 
@@ -1307,6 +1338,19 @@ def set_step_label(ctx, text: str):
     ctx.save()
 
 
+def note_card_check(ctx, text: str) -> None:
+    """The card check's own sentence, and the time it is allowed.
+
+    The check can run for card_review.DEADLINE_S, inside a step whose ordinary budget is far
+    shorter. The longer budget is put on only once the check has actually started, so the
+    stuck alarm on an ordinary run is as sharp as it was."""
+    import card_review
+    cur = ctx.state.get("current")
+    if cur and cur.get("budget_s"):
+        cur["budget_s"] = max(cur["budget_s"], card_review.DEADLINE_S + STEP_BUDGET_S["cards_render"])
+    set_step_label(ctx, text)
+
+
 def clear_step_started(ctx):
     """A finished step is not in flight. Left behind, it reads as stuck forever."""
     if ctx.state.pop("current", None) is not None:
@@ -1541,6 +1585,7 @@ def render_lock_held(ctx, what: str):
 
 
 def step_assemble_passA(ctx):
+    ctx.provider.cards_ready_for_the_film(ctx.ep)     # before the machine is taken
     with render_lock_held(ctx, f"{ep_folder(ctx.ep)} assembly (pass A)"):
         return {"passA": ctx.provider.assemble_passA(ctx.ep)}
 
@@ -1801,9 +1846,12 @@ def run_step(ctx, name):
             heavy_slot.set_hooks(
                 on_wait=lambda who, s: _quietly(note_step_waiting, ctx, who, s),
                 on_granted=lambda: _quietly(clear_step_waiting, ctx))
+            import card_review
+            card_review.set_label_hook(lambda t: _quietly(note_card_check, ctx, t))
             try:
                 meta = STEP_FNS[name](ctx)
             finally:
+                card_review.set_label_hook(None)
                 heavy_slot.clear_hooks()
             ctx.state["steps"][name] = {
                 "done": True, "at": datetime.now(timezone.utc).isoformat(),
