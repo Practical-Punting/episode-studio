@@ -400,6 +400,8 @@ def test_the_words_gate_breaks_out_of_its_lane_when_there_is_a_script():
     s = APP.split("function showsScript(ep)")[1].split("\nfunction ")[0]
     assert "script_snapshot" in s, "showsScript does not check there IS a script"
     assert "wordsGatePending(ep)" in s, "showsScript misses the words gate"
+    assert "pasteNeeded(ep)" in s, "showsScript misses the render gate"
+    s = APP.split("function pasteNeeded(ep)")[1].split("\nfunction ")[0]
     assert "awaiting_render" in s, "showsScript misses the render gate"
     assert "heygen_name" in s and "render_started_at" in s, \
         "showsScript misses the render gate as it appears DURING the build, which is " \

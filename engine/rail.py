@@ -39,6 +39,8 @@ import http.client
 import os, sys, json, ssl, time, urllib.request, urllib.error, urllib.parse
 from datetime import datetime, timezone
 
+import auto_start
+
 TABLE = "episodes"
 
 
@@ -343,6 +345,36 @@ def seat_script_if_empty(id, text):
     return rows[0] if rows else None
 
 
+def start_auto(ep, stamp):
+    """Record "start" on a queued episode. Lands only if nothing on the row has moved since."""
+    state = {**(ep.get("build_state") or {}), "auto_start": stamp}
+    rows = _request("PATCH", f"?id=eq.{_q(ep['id'])}&status=eq.queued" + _unmoved(ep),
+                    {"build_state": state, "updated_at": _now()}, write=True)
+    return rows[0] if rows else None
+
+
+def _unmoved(ep):
+    return (f"&updated_at=eq.{_ts(ep['updated_at'])}" if ep.get("updated_at")
+            else "&updated_at=is.null")
+
+
+def seat_checked_script(ep, text, record):
+    """Put the script that PASSED, and the record of its check, on the row in one statement.
+    Lands only if the row is exactly the one that was read: a word she changed meanwhile wins."""
+    state = {**(ep.get("build_state") or {}), "auto_script": record}
+    rows = _request("PATCH", f"?id=eq.{_q(ep['id'])}" + _unmoved(ep),
+                    {"script_snapshot": text, "build_state": state, "updated_at": _now()},
+                    write=True)
+    return rows[0] if rows else None
+
+
+def mark_sending(id, build_state):
+    """The "sending" marker (A35). Lands ONLY if this episode has no video and none was begun."""
+    rows = _request("PATCH", f"?id=eq.{_q(id)}&heygen_video_id=is.null&render_started_at=is.null",
+                    {"build_state": build_state, "updated_at": _now()}, write=True)
+    return rows[0] if rows else None
+
+
 def insert(fields):
     """Create a ticket (admin/testing). Returns the new ticket."""
     rows = _request("POST", "", fields, write=True)
@@ -390,12 +422,17 @@ def claim_next(worker, lease_secs=180):
     or None if nothing is claimable.
     """
     for ep in list_queued():
-        if not (ep.get("title_approved") and ep.get("script_read")):
+        if auto_start.passed(ep) and not ep.get("needs_look"):
+            # A35: EP72 on, single presenter, started by her. The script passed its check and
+            # not a word of it, or of hers, has moved: the row must still be the one just read.
+            gate = _unmoved(ep)
+        elif ep.get("title_approved") and ep.get("script_read") and not auto_start.started(ep):
+            gate = "&title_approved=is.true&script_read=is.true"
+        else:
             continue                       # gate not passed — not claimable
         rows = _request(
             "PATCH",
-            f"?id=eq.{_q(ep['id'])}&status=eq.queued&title_approved=is.true"
-            f"&script_read=is.true" + SINGLE_ONLY +
+            f"?id=eq.{_q(ep['id'])}&status=eq.queued" + gate + SINGLE_ONLY +
             f"&or=(claimed_by.is.null,lease_until.lt.{_ts(_now())})",
             {"status": "building", "claimed_by": worker,
              "lease_until": _now_plus(lease_secs),
@@ -464,7 +501,21 @@ def reclaim_stale(worker, lease_secs=180):
         {"claimed_by": worker, "lease_until": _now_plus(lease_secs),
          "heartbeat_at": _now(), "updated_at": _now()},
         write=True)
-    return rows[0] if rows else None
+    if rows:
+        return rows[0]
+    # A35's second door. An episode she started has no ticks to filter on, so it is read and
+    # judged here, and taken only if its lease is still the dead one.
+    for ep in _request("GET", f"?select=*&status=in.({stat})&claimed_by=not.is.null"
+                              f"&claimed_by=neq.{_q(worker)}&lease_until=lt.{_ts(_now())}"
+                              f"{NOT_A_TEST}{SINGLE_ONLY}"):
+        if auto_start.started(ep) and (ep.get("build_state") or {}).get("auto_script"):
+            rows = _request(
+                "PATCH", f"?id=eq.{_q(ep['id'])}&status=in.({stat})&lease_until=lt.{_ts(_now())}",
+                {"claimed_by": worker, "lease_until": _now_plus(lease_secs),
+                 "heartbeat_at": _now(), "updated_at": _now()}, write=True)
+            if rows:
+                return rows[0]
+    return None
 
 
 # The statuses that mean "this worker still has to come back to it". WORKING is the

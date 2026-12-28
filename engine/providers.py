@@ -606,7 +606,16 @@ def answer_pending_gates(ep_dir: Path) -> list[str]:
     return done
 
 
-def listen_to_the_master(ep_dir: Path, master: Path):
+LISTEN_FIRST = (
+    "Gordon's video is ready. Please listen to it before anything is put together. The script is "
+    "just below, so you can follow along.\n"
+    "This is your first check on this episode, and nothing has been made with the video yet.\n"
+    "Then choose one: it sounds right, or something is wrong.")
+"""A35: from EP72 this is the first thing Jodie is asked. The board gives the link to the video,
+the script and the two buttons (app.js, listenGate)."""
+
+
+def listen_to_the_master(ep_dir: Path, master: Path, message: str | None = None):
     """🔊 THE ONE MINUTE THAT WOULD HAVE SAVED EP20. (Jodie, 11 Aug 2026.)
 
     EP20's HeyGen render came back with a bad voice. She had listened to the PREVIEW
@@ -636,7 +645,7 @@ def listen_to_the_master(ep_dir: Path, master: Path):
     ask_once(
         ep_dir / "renders", stem,
         legacy=ep_dir / "renders" / f".{stem}",       # pre-C3 marker: already answered
-        message=(
+        message=message or (
         "Listen to Gordon's downloaded render and confirm the voice sounds right "
         "before we build.\n"
         f"  {master}\n"
@@ -801,6 +810,9 @@ HEAD_BREATH = 0.4          # silence left before the first word, in seconds
 LEAD_SANITY = 20.0         # a lead-in longer than this is not a lead-in
 
 
+LEAD_FROM_S = 0.05
+
+
 def trim_master_lead_in(master: Path) -> str:
     """Cut the HeyGen master's silent head at INGEST, leaving HEAD_BREATH of air.
 
@@ -832,7 +844,10 @@ def trim_master_lead_in(master: Path) -> str:
         capture_output=True, text=True, encoding="utf-8", errors="replace").stderr
     starts = [float(x) for x in re.findall(r"silence_start: ([\d.]+)", out)]
     ends = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", out)]
-    if not (starts and ends and starts[0] < 0.5):
+    # SILENT FROM THE FIRST INSTANT, or there is no lead-in. A video made from the HeyGen
+    # template speaks at 0.00s (27 Dec 2026). With a looser test, a short first word and the
+    # pause after it read as a lead-in, and the word was cut off. Real lead-ins start at 0.
+    if not (starts and ends and starts[0] <= LEAD_FROM_S):
         return "master lead-in: none to trim (speech starts immediately)"
     lead = ends[0]
     if lead > LEAD_SANITY:
@@ -886,7 +901,7 @@ def trim_master_lead_in(master: Path) -> str:
         capture_output=True, text=True, encoding="utf-8", errors="replace").stderr
     s2 = [float(x) for x in re.findall(r"silence_start: ([\d.]+)", after)]
     e2 = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", after)]
-    now = e2[0] if (s2 and e2 and s2[0] < 0.5) else 0.0
+    now = e2[0] if (s2 and e2 and s2[0] <= LEAD_FROM_S) else 0.0
     if now > HEAD_BREATH + 0.35:
         raise EngineFlag(
             f"The presenter master was trimmed by {cut:.2f}s but still starts with "
@@ -2265,6 +2280,10 @@ class MockProvider:
             raise RuntimeError(f"{Path(str(args[1])).name} exited {r.returncode}: "
                                f"…{(r.stderr or r.stdout or '').strip()[-tail:]}")
         return r
+
+    def collect_master(self, ep, url):
+        return self._artifact(ep_folder(ep), "renders/presenter-master.mp4",
+                              f"HeyGen master for {ep.get('heygen_name')}")
 
     def poll_heygen(self, ep, polls_so_far):
         self.maybe_fail("heygen_download")
@@ -3800,6 +3819,13 @@ class RealProvider:
             raise RuntimeError("HeyGen render found but no video_url yet")
         self._download_exact(url, master)
 
+    def collect_master(self, ep, url: str) -> None:
+        """The finished video from the address the connector gave (A35)."""
+        master = self.dir(ep) / "renders/presenter-master.mp4"
+        if not master.is_file():
+            master.parent.mkdir(parents=True, exist_ok=True)
+            self._download_exact(url, master)
+
     @staticmethod
     def _download_exact(url: str, dest: Path, attempts: int = 3):
         """Download, and refuse to promote a short file to THE MASTER. (E22)
@@ -4503,7 +4529,8 @@ class RealProvider:
         master = d / "renders/presenter-master.mp4"
         if not master.is_file():
             return                      # nothing landed; the caller has bigger problems
-        listen_to_the_master(d, master)
+        import auto_start                                              # noqa: PLC0415
+        listen_to_the_master(d, master, LISTEN_FIRST if auto_start.started(ep) else None)
 
     def append_end_frame(self, final) -> str:
         """The plain branded tail YouTube's end screens sit on. Additive; never fails
