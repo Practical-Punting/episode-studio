@@ -1,0 +1,49 @@
+<!--@schema
+{
+  "precedent": [
+    "EP70"
+  ],
+  "look": "picture",
+  "note": "How many more things count, large and orange, beside the things themselves on big tiles. For a short list the article itself numbers.",
+  "required": [
+    "count",
+    "say"
+  ],
+  "optional": [],
+  "lists": {
+    "items": {
+      "min": 4,
+      "max": 6,
+      "fields": null
+    }
+  },
+  "anim": {
+    "items": {
+      "base": 640,
+      "step": 270
+    }
+  }
+}
+-->
+<!--@css-->
+.fc .big{position:absolute;left:0;top:0;width:430px;text-align:center;}
+.fc .big .num{font-size:430px;color:var(--hot);}
+.fc .big .say{font-size:68px;font-weight:800;line-height:1.08;margin-top:24px;}
+.fc .gr{position:absolute;left:490px;top:0;width:1210px;height:630px;display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.fc .it{background:var(--track);border-left:12px solid var(--bar);border-radius:14px;display:flex;align-items:center;padding:0 24px 0 32px;font-size:64px;font-weight:700;line-height:1.08;}
+<!--@print-->
+
+<!--@markup-->
+  <div class="pic fc">
+    <div class="big" id="big"><div class="num">{{count}}</div><div class="say">{{say}}</div></div>
+    <div class="gr">
+<!--@each items-->
+      <div class="it" id="it{{I}}"><span>{{ITEM}}</span></div>
+<!--@endeach-->
+    </div>
+  </div>
+<!--@anim-->
+ {"sel":"#big","kf":[{"opacity": 0, "transform": "scale(1.18)"}, {"opacity": 1, "transform": "scale(1)"}],"opts":{"duration":340,"delay":360,"easing":"cubic-bezier(0.2,0,0,1)"}},
+<!--@each items-->
+ {"sel":"#it{{I}}","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":{{DELAY}},"easing":"cubic-bezier(0.2,0,0,1)"}},
+<!--@endeach-->

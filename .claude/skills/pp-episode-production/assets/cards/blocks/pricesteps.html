@@ -1,0 +1,56 @@
+<!--@schema
+{
+  "precedent": [
+    "EP70"
+  ],
+  "look": "picture",
+  "note": "Price ranges as a staircase, shortest to longest. The steps are an ORDER, evenly spaced, not a measurement.",
+  "required": [],
+  "optional": [
+    "src"
+  ],
+  "lists": {
+    "steps": {
+      "min": 4,
+      "max": 7,
+      "fields": [
+        "label",
+        "sub",
+        "tone"
+      ],
+      "enum": {
+        "tone": [
+          "hi",
+          ""
+        ]
+      }
+    }
+  },
+  "anim": {
+    "steps": {
+      "base": 400,
+      "step": 260
+    }
+  }
+}
+-->
+<!--@css-->
+.pst{display:flex;gap:14px;align-items:flex-end;}
+.pst .p{flex:1;height:calc(210px + (var(--i) - 1)*70px);background:#4B4F4E;border-top:14px solid var(--bar);border-radius:12px 12px 0 0;box-sizing:border-box;padding-top:26px;text-align:center;}
+.pst .p .num{font-size:74px;}
+.pst .p .sub{font-size:46px;font-weight:700;margin-top:16px;white-space:nowrap;}
+.pst .p.hi{background:var(--hot);border-top-color:var(--hot);}
+<!--@print-->
+
+<!--@markup-->
+  <div class="pic pst">
+<!--@each steps-->
+    <div class="p {{ITEM.tone}}" id="p{{I}}" style="--i:{{I}}"><div class="num">{{ITEM.label}}</div><div class="sub">{{ITEM.sub}}</div></div>
+<!--@endeach-->
+  </div>
+  <div class="src" id="src">{{src}}</div>
+<!--@anim-->
+<!--@each steps-->
+ {"sel":"#p{{I}}","kf":[{"clipPath": "inset(100% 0 0 0)"}, {"clipPath": "inset(0% 0 0 0)"}],"opts":{"duration":380,"delay":{{DELAY}},"easing":"cubic-bezier(0.2,0,0,1)"}},
+<!--@endeach-->
+ {"sel":"#src","kf":[{"opacity": 0}, {"opacity": 1}],"opts":{"duration":260,"delay":2150,"easing":"cubic-bezier(0.2,0,0,1)"}}

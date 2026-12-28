@@ -1,0 +1,78 @@
+<!--@schema
+{
+  "precedent": [
+    "EP71"
+  ],
+  "look": "picture",
+  "note": "One tile per runner or race, counted out from the traced number, with the winners lit. One row fills the frame; two stack. The orange row is the payoff.",
+  "required": [],
+  "optional": [
+    "src"
+  ],
+  "lists": {
+    "rows": {
+      "min": 1,
+      "max": 2,
+      "fields": [
+        "label",
+        "total",
+        "lit",
+        "show",
+        "tone"
+      ],
+      "enum": {
+        "tone": [
+          "hi",
+          ""
+        ]
+      },
+      "numeric": [
+        "total",
+        "lit"
+      ],
+      "times": {
+        "field": "total",
+        "per": 1
+      }
+    }
+  },
+  "anim": {
+    "rows": {
+      "base": 640,
+      "step": 700,
+      "base2": 1100,
+      "step2": 700
+    }
+  }
+}
+-->
+<!--@css-->
+.hs .hr{height:300px;margin-bottom:24px;--on:var(--ink);}
+.hs .hr.hi{--on:var(--hot);}
+.hs .hd{display:flex;justify-content:space-between;align-items:flex-end;height:150px;padding-bottom:18px;box-sizing:border-box;}
+.hs .lb{font-size:92px;text-transform:uppercase;}
+.hs .v{font-size:132px;}
+.hs .hi .v{color:var(--hot);}
+.hs .tl{display:flex;flex-wrap:wrap;gap:12px;}
+.hs .tl i{width:202px;height:118px;border-radius:12px;background:var(--bar);}
+.hs .tl:has(i:nth-child(13)){gap:6px;}
+.hs .tl:has(i:nth-child(13)) i{width:50px;height:30px;border-radius:5px;}
+.hs .hr:only-child{height:630px;}
+.hs .hr:only-child .hd{height:250px;padding-bottom:30px;}
+.hs .hr:only-child .lb{font-size:110px;}
+.hs .hr:only-child .v{font-size:220px;}
+<!--@print-->
+
+<!--@markup-->
+  <div class="pic hs">
+<!--@each rows-->
+    <div class="hr {{ITEM.tone}}" id="r{{I}}"><style>#g{{I}} i:nth-child(-n+{{ITEM.lit}}){background:var(--on);}</style><div class="hd"><div class="num lb">{{ITEM.label}}</div><div class="num v" id="v{{I}}">{{ITEM.show}}</div></div><div class="tl" id="g{{I}}"><!--@times--><i></i><!--@endtimes--></div></div>
+<!--@endeach-->
+  </div>
+  <div class="src" id="src">{{src}}</div>
+<!--@anim-->
+<!--@each rows-->
+ {"sel":"#g{{I}}","kf":[{"clipPath": "inset(0 100% 0 0)"}, {"clipPath": "inset(0 0% 0 0)"}],"opts":{"duration":700,"delay":{{DELAY}},"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#v{{I}}","kf":[{"opacity": 0, "transform": "scale(1.18)"}, {"opacity": 1, "transform": "scale(1)"}],"opts":{"duration":340,"delay":{{DELAY2}},"easing":"cubic-bezier(0.2,0,0,1)"}},
+<!--@endeach-->
+ {"sel":"#src","kf":[{"opacity": 0}, {"opacity": 1}],"opts":{"duration":260,"delay":2150,"easing":"cubic-bezier(0.2,0,0,1)"}}

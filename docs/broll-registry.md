@@ -685,3 +685,13 @@ saddlecloths with no numbers"*. The prompt wording is not stopping it. Detail: `
 - The three rejected clips sit in `PP-EP56-…\broll\_rejected\` (moved, not deleted).
 - Engine: `twoway_beats.broll_floor_s` — a library re-use (`library_from`) may play at its own length (Jodie, 12 Nov:
   "The clips from the library can be 5s.").
+
+#### ♻️ EP70 / EP71 — FOUR RACING CLIPS SWAPPED FOR LIBRARY ONES (28 Dec 2026, Jodie: "swap in a clean clip from our own library")
+All four generated clips had readable numbers on the saddlecloths at full size (three also had lettering or marks on the riders' breeches). They stay in each `broll/` folder, unused.
+| Episode, beat | Out | In (5.04s, byte-identical copy) | From |
+|---|---|---|---|
+| EP70, 13 "weed out the no-hopers" | broll-four-horses-up-the-straight-with-a-tiring-bay-dropping-off-the-other-three | broll-two-horses-clear-and-two-more-chasing-third-seen-from-high-in-the-stand | PP-EP68 |
+| EP70, 22 "62 winners from 300 horses" | broll-a-chestnut-a-grey-and-a-dark-brown-horse-racing-past-from-a-low-side-view | broll-four-horses-tracked-from-behind-into-the-home-straight | PP-EP65 |
+| EP71, 5 Melbourne Cup | broll-four-stayers-galloping-past-the-stand-on-cup-day-seen-from-a-raised-camera | broll-the-field-going-away-up-the-straight-seen-from-directly-behind | PP-EP44 |
+| EP71, 17 "the first two selections" | broll-a-dark-bay-and-a-chestnut-drawing-away-from-the-rest-in-front-three-quarter-view | broll-a-bay-and-a-grey-neck-and-neck-tracked-from-behind-up-the-straight | PP-EP69 |
+- Checked at full size on several frames each: green turf, runners on one side of the rail, no readable number or word.

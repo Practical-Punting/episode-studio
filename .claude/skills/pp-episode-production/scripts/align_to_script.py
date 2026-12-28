@@ -227,6 +227,18 @@ def spoken_form(text: str, grammar: bool = False) -> str:
 _COMPOUND = re.compile(r"\b(" + "|".join(_TENS[2:]) + r") (" + "|".join(_ONES[1:10]) + r")\b")
 
 
+def say_figures(text):
+    """A transcript's figures as they are SAID: years in pairs, decimals with "point"."""
+    def year(m):
+        a, b = divmod(int(m.group(0)), 100)
+        return int_words(a) + " " + ("hundred" if b == 0 else ("oh " if b < 10 else "") + int_words(b))
+    text = re.sub(r"(?<![\d$,.])(?:1[89]\d\d|20[1-9]\d)(?![\d%]|[.,]\d)", year, text)
+    text = re.sub(r"(?<!\$)\b(\d[\d,]*)\.(\d+)\b", lambda m: (
+        m.group(1) + " point " + " ".join(int_words(int(c)) for c in m.group(2))), text)
+    text = re.sub(r"(point (?:[a-z]+ ?)+?)\s*%", r"\1 per cent", text)
+    return spoken_form(text)
+
+
 def parse_srt(path):
     raw = Path(path).read_text(encoding="utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
     out = []

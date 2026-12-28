@@ -133,6 +133,22 @@ def main():
     check("a tail-clustered miss is called out as an early-stopping master",
           "stops early" in msg2)
 
+    # EP70/EP71, 28 Dec 2026: the alignment model cannot time a digit, so align_srt spells every
+    # figure out first. A digit left behind is a word with no length, and its cards come in early.
+    print("\n-- figures are spelled out before they are timed --")
+    for wrote, said in (("won 26.5% of races", "won twenty six point five per cent of races"),
+                        ("$3.00 to $3.95", "three dollars to three dollars ninety five"),
+                        ("$20.50 upwards", "twenty dollars fifty upwards"),
+                        ("in 1993 and 1986", "in nineteen ninety three and nineteen eighty six"),
+                        ("in 1905 and 2004", "in nineteen oh five and two thousand four"),
+                        ("300 horses", "three hundred horses"),
+                        ("$1,993", "one thousand nine hundred and ninety three dollars")):
+        got = A.say_figures(wrote)
+        check(f"{wrote!r} is timed as it is said", got == said, got)
+    src = Path(A.__file__).with_name("align_srt.py").read_text(encoding="utf-8")
+    call, step = src.find('seg["text"] = say_figures(seg["text"])'), src.find("whisperx.align(")
+    check("align_srt spells them out BEFORE it aligns", 0 < call < step)
+
     print(f"\n{len(PASS)}/{len(PASS) + len(FAIL)} green")
     if FAIL:
         for f in FAIL:

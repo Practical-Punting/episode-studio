@@ -1,0 +1,44 @@
+<!--@schema
+{
+  "precedent": [
+    "EP71"
+  ],
+  "look": "picture",
+  "note": "Run lengths on one line that ends just past 16 (0 to 18): the usual range as an orange stretch at its true place, the longest as a bar ending at its own number, each label at the number it names.",
+  "required": [
+    "lo",
+    "hi",
+    "usual",
+    "usual_say",
+    "longest",
+    "longest_say"
+  ],
+  "optional": [],
+  "lists": {}
+}
+-->
+<!--@css-->
+.rn{--u:94.4px;}
+.rn .ax{position:absolute;left:0;top:262px;width:1700px;height:200px;background:var(--track);border-radius:12px;}
+.rn .lg{position:absolute;left:0;top:262px;width:calc(var(--n)*var(--u));height:52px;background:var(--ink);border-radius:12px 0 0 0;}
+.rn .us{position:absolute;left:calc(var(--a)*var(--u));top:326px;width:calc((var(--b) - var(--a))*var(--u));height:136px;background:var(--hot);}
+.rn .lt{position:absolute;left:0;top:0;width:calc(var(--n)*var(--u));text-align:right;}
+.rn .lt .num{font-size:150px;}
+.rn .say{font-size:64px;font-weight:700;line-height:1.1;margin-top:8px;}
+.rn .ut{position:absolute;left:calc(var(--a)*var(--u));top:478px;display:flex;align-items:baseline;gap:36px;}
+.rn .ut .num{font-size:150px;text-transform:uppercase;color:var(--hot);}
+<!--@print-->
+
+<!--@markup-->
+  <div class="pic rn">
+    <div class="ax"></div>
+    <div class="lg" id="lg" style="--n:{{longest}}"></div>
+    <div class="us" id="us" style="--a:{{lo}};--b:{{hi}}"></div>
+    <div class="ut" id="ut" style="--a:{{lo}}"><div class="num">{{usual}}</div><div class="say">{{usual_say}}</div></div>
+    <div class="lt" id="lt" style="--n:{{longest}}"><div class="num">{{longest}}</div><div class="say">{{longest_say}}</div></div>
+  </div>
+<!--@anim-->
+ {"sel":"#us","kf":[{"clipPath": "inset(0 100% 0 0)"}, {"clipPath": "inset(0 0% 0 0)"}],"opts":{"duration":600,"delay":640,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#ut","kf":[{"opacity": 0, "transform": "scale(1.18)"}, {"opacity": 1, "transform": "scale(1)"}],"opts":{"duration":340,"delay":960,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#lg","kf":[{"clipPath": "inset(0 100% 0 0)"}, {"clipPath": "inset(0 0% 0 0)"}],"opts":{"duration":700,"delay":1300,"easing":"cubic-bezier(0.2,0,0,1)"}},
+ {"sel":"#lt","kf":[{"opacity": 0, "transform": "translateY(20px)"}, {"opacity": 1, "transform": "translateY(0)"}],"opts":{"duration":260,"delay":1900,"easing":"cubic-bezier(0.2,0,0,1)"}}

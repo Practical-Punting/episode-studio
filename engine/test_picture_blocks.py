@@ -177,6 +177,12 @@ with tempfile.TemporaryDirectory() as tmp:
             if b == "combos":
                 n = pg.evaluate("[...document.querySelectorAll('.tl')].map(e => e.querySelectorAll('i').length)")
                 check("  one tile per combination", n == [12, 90], n)
+            if b == "hits":
+                n = pg.evaluate("[...document.querySelectorAll('.tl')].map(e => { const k = [...e.children].map(i => getComputedStyle(i).backgroundColor); return [k.length, k.filter(x => x === k[0]).length]; })")
+                check("  one tile per race, the winners lit", n == [[8, 4], [8, 3]], n)
+            if b == "runs":
+                n = pg.evaluate("[...document.querySelectorAll('.lg,.us')].map(e => [e.offsetLeft, e.offsetLeft + e.offsetWidth].map(x => Math.round(x / 94.4 * 10) / 10))")
+                check("  each run ends at its own number", n == [[0, 16], [2, 8]], n)
             if b == "areas":
                 n = pg.evaluate("[...document.querySelectorAll('.sq')].map(e => e.offsetWidth * e.offsetHeight)")
                 check("  the squares' areas keep the money's ratio", abs(n[1] / n[0] / (3140 / 44) - 1) < 0.03, n)

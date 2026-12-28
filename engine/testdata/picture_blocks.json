@@ -662,5 +662,137 @@
    "spike_say": "Well, it does to me anyway, because if you strike one now and again there’s an enormous thrill involved and usually quite a bit of money; the catch is to keep the whole thing in check and maintain a very close watch on exactly how much you are outlaying on what is essentially a glorified “intelligent lottery ticket”.",
    "spike": "And so I put to you the first proposition, which is that if you want to have a small first 4 wager and regard it as your weekend lotto adventure, it seems to make a whole lot of sense."
   }
+ },
+ "hits": {
+  "job": "relate",
+  "eyebrow": "Winners from eight races, one newspaper's consensus tips",
+  "headline_display": "Half at Randwick, fewer at Caulfield",
+  "content": {
+   "src": null,
+   "rows": [
+    {
+     "label": "Randwick",
+     "total": "8",
+     "lit": "4",
+     "show": "4 from 8",
+     "tone": "hi"
+    },
+    {
+     "label": "Caulfield",
+     "total": "8",
+     "lit": "3",
+     "show": "3 from 8",
+     "tone": ""
+    }
+   ]
+  },
+  "trace": {
+   "rows[1].total": "got 4 winners on the 8-race card (50 per cent).",
+   "rows[1].lit": "got 4 winners on the 8-race card (50 per cent).",
+   "rows[1].show": "got 4 winners on the 8-race card (50 per cent).",
+   "rows[2].total": "managed only 3 winners from 8 races.",
+   "rows[2].lit": "managed only 3 winners from 8 races.",
+   "rows[2].show": "managed only 3 winners from 8 races."
+  }
+ },
+ "runs": {
+  "job": "relate",
+  "eyebrow": "Losing races in a row when you follow the top tip",
+  "headline_display": "Eight straight losers is normal",
+  "content": {
+   "lo": "2",
+   "hi": "8",
+   "usual": "2 to 8",
+   "usual_say": "the usual run",
+   "longest": "16",
+   "longest_say": "about the longest"
+  },
+  "trace": {
+   "lo": "On average, they might go for anything from two to eight races.",
+   "hi": "On average, they might go for anything from two to eight races.",
+   "usual": "On average, they might go for anything from two to eight races.",
+   "longest": "The longest would be a couple of meetings (say 16) though in recent times I have counted only a couple of losing runs of some 13 losses."
+  }
+ },
+ "pricesteps": {
+  "job": "relate",
+  "eyebrow": "The seven tote price ranges, shortest to longest",
+  "headline_display": "Every horse sorted by price",
+  "content": {
+   "src": "In the original research",
+   "steps": [
+    {
+     "label": "$1",
+     "sub": "to $1.95",
+     "tone": ""
+    },
+    {
+     "label": "$2",
+     "sub": "to $2.95",
+     "tone": ""
+    },
+    {
+     "label": "$3",
+     "sub": "to $3.95",
+     "tone": ""
+    },
+    {
+     "label": "$4",
+     "sub": "to $4.95",
+     "tone": ""
+    },
+    {
+     "label": "$5",
+     "sub": "to $9.95",
+     "tone": ""
+    },
+    {
+     "label": "$10",
+     "sub": "to $19.95",
+     "tone": ""
+    },
+    {
+     "label": "$20.50",
+     "sub": "and up",
+     "tone": "hi"
+    }
+   ]
+  },
+  "trace": {
+   "steps[1].label": "(a) $1.00 to $1.95",
+   "steps[1].sub": "(a) $1.00 to $1.95",
+   "steps[2].label": "(b) $2.00 to $2.95",
+   "steps[2].sub": "(b) $2.00 to $2.95",
+   "steps[3].label": "(c) $3.00 to $3.95",
+   "steps[3].sub": "(c) $3.00 to $3.95",
+   "steps[4].label": "(d) $4.00 to $4.95",
+   "steps[4].sub": "(d) $4.00 to $4.95",
+   "steps[5].label": "(e) $5.00 to $9.95",
+   "steps[5].sub": "(e) $5.00 to $9.95",
+   "steps[6].label": "(f) $10.00 to $19.95",
+   "steps[6].sub": "(f) $10.00 to $19.95",
+   "steps[7].label": "(g) $20.50 upwards."
+  }
+ },
+ "factors": {
+  "job": "relate",
+  "eyebrow": "What else to check before you back a horse",
+  "headline_display": "Price is only the start",
+  "content": {
+   "count": "6",
+   "say": "other factors",
+   "items": [
+    "Barrier positions",
+    "Position on tipsters' polls",
+    "Finish position last start",
+    "Finish position previous 2 starts",
+    "Days since last start",
+    "TAB number"
+   ]
+  },
+  "trace": {
+   "count": "6. TAB number.",
+   "items[4]": "4. Finish position previous 2 starts"
+  }
  }
 }

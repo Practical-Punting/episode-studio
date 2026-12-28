@@ -117,6 +117,16 @@ try:
 except Exception as e:
     sys.exit(f"error: failed to load align model: {type(e).__name__}: {e}")
 
+# 🔴 FIGURES ARE SPELLED OUT BEFORE THEY ARE TIMED (EP70/EP71, 28 Dec 2026). The alignment model
+# only knows letters, so "26.5%" and "$1.95" came back with NO time and were given zero length: a
+# run of spoken figures collapsed (EP70's seven price ranges, about 18 seconds of speech, were
+# timed at 4.5) and the cards cued in it came in early. Said as words, they are timed like any other.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from align_to_script import say_figures  # noqa: E402
+
+for seg in result["segments"]:
+    seg["text"] = say_figures(seg["text"])
+
 print("aligning...")
 aligned = whisperx.align(
     result["segments"], model_a, metadata, audio, DEVICE,
