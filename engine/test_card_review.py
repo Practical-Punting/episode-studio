@@ -75,9 +75,17 @@ class Fake:
         S._write(self.d, rec)
         return {c["id"]: list(self.sizes.get(c["id"], [])) for c in self.epj()["cards"]}
 
-    def definition_gates(self):
-        self.pages()
-        return ["not a layout"] if any(c["block"] == "nonsense" for c in self.epj()["cards"]) else []
+    old_fault = []
+
+    def definition_faults(self):
+        return self.old_fault + (["not a layout"] if any(
+            c["block"] == "nonsense" for c in self.epj()["cards"]) else [])
+
+    def definition_gates(self, known=()):
+        new = [f for f in self.definition_faults() if f not in known]
+        if not new:
+            self.pages()
+        return new
 
     def page_gates(self):
         return list(self.gate or [])
@@ -196,6 +204,11 @@ ok("a fix that swaps a number is thrown away and tried again",
 f = Fake(fixes=("nonsense", "good"))
 r, _ = go(f)
 ok("a fix the studio refuses is put back, then tried again", r == {"fixed": ["C2"]}, r)
+
+f = Fake()
+f.old_fault = ["the title does not match the article's headline"]
+r, _ = go(f)
+ok("a fix is not refused for a fault that was there before it", r == {"fixed": ["C2"]}, r)
 
 print("the answers themselves")
 

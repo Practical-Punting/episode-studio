@@ -512,10 +512,9 @@ class Tools:
                         cwd=self.d, timeout=600)
         return json.loads((self.d / LOG / "measured.json").read_text(encoding="utf-8"))
 
-    def definition_gates(self) -> list[str]:
-        """The gates every card's definition passes before a page is written."""
+    def definition_faults(self) -> list[str]:
+        """What the studio's own pre-flight says about the definitions as they stand."""
         import subprocess
-        import providers as pv                                         # noqa: PLC0415
         tmp = self.d / LOG / "article-for-the-check.md"
         tmp.parent.mkdir(parents=True, exist_ok=True)
         tmp.write_text(self.texts()[1], encoding="utf-8")
@@ -524,8 +523,19 @@ class Tools:
                             str(self.d / "docs/spoken-words.txt"), str(tmp)],
                            capture_output=True, text=True,
                            encoding="utf-8", errors="replace", timeout=120)
-        if r.returncode:
-            return [(r.stdout + r.stderr).strip()[-1200:]]
+        if not r.returncode:
+            return []
+        out = r.stdout + r.stderr
+        return re.findall(r"^  x (.+)$", out, re.M) or [out.strip()[-1200:]]
+
+    def definition_gates(self, known=()) -> list[str]:
+        """The gates every card's definition passes before a page is written. `known` is what
+        was already said BEFORE the fix: a fix answers for what it breaks and nothing else.
+        (28 Dec 2026: three good fixes were refused over the episode's title.)"""
+        import providers as pv                                         # noqa: PLC0415
+        new = [f for f in self.definition_faults() if f not in known]
+        if new:
+            return new
         try:
             pv.author_missing_cards(self.d)
         except pv.EngineFlag as f:
@@ -658,7 +668,7 @@ def _fix_round(d, tools, bad, faults, tries, history, fixed) -> None:
             return e
     with cf.ThreadPoolExecutor(2) as ex:                # writers_at_once caps it again
         made = list(ex.map(one, bad))
-    applied = []
+    applied, known = [], tools.definition_faults()
     for old, new in zip(bad, made):
         cid, hist = old["id"], history.setdefault(old["id"], [])
         if isinstance(new, Exception):
@@ -671,10 +681,10 @@ def _fix_round(d, tools, bad, faults, tries, history, fixed) -> None:
             after["cards"] = [new if c["id"] == cid else c for c in after["cards"]]
             _keep_original(d)
             _write_epj(d, after)
-            why = tools.definition_gates()
+            why = tools.definition_gates(known)
             if why:
                 _write_epj(d, before)
-                tools.definition_gates()               # put the old page back
+                tools.definition_gates(known)               # put the old page back
         if why:
             hist.append("refused by the studio's own checks: " + "; ".join(why))
             print(f"    the fix for {cid} was refused: {com._safe(why[0])[:300]}", flush=True)
@@ -690,7 +700,7 @@ def _fix_round(d, tools, bad, faults, tries, history, fixed) -> None:
         back = {o["id"]: o for o, _ in applied}
         epj["cards"] = [back.get(c["id"], c) for c in epj["cards"]]
         _write_epj(d, epj)
-        tools.definition_gates()
+        tools.definition_gates(known)
         tools.page_gates()
         for o, _ in applied:
             history[o["id"]][-1] = "refused by the page check: " + "; ".join(why)
