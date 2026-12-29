@@ -99,6 +99,9 @@ it takes effect. Clearing the red flag alone will NOT rebuild anything.**
    on the hook and the byline; the YouTube txt carries the locked YouTube title; the cover
    carries the locked e-book title. `qc_episode.py --episode` **HARD-FAILS any asset showing
    a STALE value** (the EP08 rework bug) with a plain-English flag naming the mismatch.
+   🔒 **A series' YouTube title, from EP73 (A40):** `Profit Hunt Part 3: Last-Start Clues | Horse Racing
+   Statistics`. Name and part, colon, subtitle, then Hugh's search words from the start card. Missing
+   words are asked for, never made up.
 1a. **🔒 THE EPISODE TAKES THE SOURCE PAGE'S OWN HEADLINE. A SERIES IS EXPRESSED ONLY
    BY THE PART LINE.** *(Jodie, 5 August 2026, evening — with Hugh.)*
    > ### "As a general rule we do need to stick with the article headlines.
@@ -783,9 +786,16 @@ surfaced, and the run is recorded in the episode's run log.**
 - **Dependency:** the END CARD composites the **real e-book cover**, so the cover (and its Higgsfield cover hero) must be built **before final video assembly** — the assembly gates on the cover, not just on the presenter master, b-roll and cards.
 
 ## B-roll & all generated imagery with people
+- 🎨 🔒 **NOT SAMEY (Jodie, 29 Dec 2026, from EP73; single presenter; A41, A42).** Covers A and B are two
+  different kinds of scene, unlike the last 4 covers. No two clips in an episode are the same kind, and none
+  repeats the last few episodes. The scenes to choose from, and the checks: `engine/scene_variety.py`.
+- 🔎 🔒 **NOTHING READABLE (Jodie, 29 Dec 2026, from EP73; single presenter; A43).** The engine looks at every
+  cover and clip full size for words, letters and saddlecloth numbers. A catch gets a clean spare or one
+  remake inside the 110 credits; a person is asked only if that fails. `engine/words_check.py`.
 - ☀️ 🔒 **BRIGHT BLUE SUNNY SKY, ALWAYS (Jodie, 28 Dec 2026 — RULED, from EP72).** Every horse
   episode's cover, title card and thumbnail, and every outdoor racing clip, needs a clear, bright
-  blue sunny sky, **never grey, dull or hazy**. This REPLACES the golden-hour, "low late-afternoon
+  blue sunny sky, **never grey, cloudy, dull or hazy**. **A clear, sunny, PALE blue sky passes** (Jodie,
+  29 Dec 2026, A38). This REPLACES the golden-hour, "low late-afternoon
   sun" wording of 15 Aug 2026. **Greyhound and harness rules stay as they are.**
   - **In the instructions:** *"Bright, clear midday sunshine under a vivid, clear blue sky, crisp
     true colours, generously exposed."* `broll_prompt_rules` adds it, and turns old low-sun or
@@ -1125,6 +1135,10 @@ not, the episode carries no byline.** The test is what the page says, not a hous
   person for work that may not be theirs.
 
 ## E-book
+- 📕 🔒 **THE HEADING ON PAGE 2 IS THE BOARD TITLE, from EP73 (Jodie, 29 Dec 2026, A36):** `PROFIT HUNT (Part
+  4)`, never the old article's headline. The build reads it back from the finished PDF and stops if it is wrong.
+- ✏️ **CLEAR TYPING SLIPS ARE FIXED AND LISTED, from EP73 (A37):** missing hyphens, stray quote marks, unclosed
+  brackets, scanning errors. Never the wording, never a figure. This is the one exception to "no normalising" below.
 - **"verify" markers are REVIEW-ONLY (locked 25 Jul 2026):** a cell whose source was unreadable renders as a highlighted "verify" during review, and MUST resolve to a real number or the standard insufficient-data dash before approval/publish. `qc_episode.py --episode` HARD-FAILS any build whose e-book source still contains a verify marker.
 - **Cover layout (locked 25 Jul 2026):** built from the canonical `assets/ebook-cover-template.html` — the white band is a FLOW layout (subtitle → byline → footer stack; overlap impossible by construction), and `cover_check.py` auto-FAILS any overlapping or clipped cover text (the EP09 collision). Never position band text with absolute pixel offsets.
 - **📚 SERIES PART TREATMENT (Jodie, 26 Jul 2026).** How "Part N" is set depends on the

@@ -3,6 +3,11 @@
 
 ## Title formula
 
+> ### 🔴 A SERIES EPISODE, FROM EP73, HAS ITS OWN FORM (Jodie, 29 Dec 2026, `PP-RULINGS.md` A40)
+> `Profit Hunt Part 3: Last-Start Clues | Horse Racing Statistics`: name and part, colon, subtitle, then
+> **Hugh's search words**, typed on the start card. Missing words are asked for, never made up. Everything
+> below is for an episode with no part.
+
 > ## ⭐ THE TITLE IS DERIVED, NOT INVENTED, AND THE FILE CARRIES ONE OF THEM
 > ### `youtube_title = episode.json -> title + " | How to Win at Horse Racing"`
 > **VERBATIM. No re-casing.** The episode name is already cased the way it ships on the
