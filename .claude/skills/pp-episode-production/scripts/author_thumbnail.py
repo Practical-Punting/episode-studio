@@ -155,7 +155,7 @@ def check(ep, th):
                        f"deliberately empty; a missing key halts on purpose, because "
                        f"absence records nothing.")
     for k in ("l1", "l2"):
-        if not th.get(k):
+        if not th.get(k) and not (k == "l2" and pg.one_word(pack.get("hook"))):
             raise Halt(f"episode.json -> thumbnail.{k} must have a value.")
     if not pack.get("byline"):
         raise Halt("episode.json -> packaging.byline is empty, and it IS the thumbnail's "
@@ -255,6 +255,12 @@ def type_sizes(th) -> dict:
     return {k: float(want[k]) for k in TYPE_PX}
 
 
+def sizes_for(th) -> dict:
+    """`type_sizes`, with a one-word name set at the big word's size: it IS the headline."""
+    base = type_sizes(th)
+    return base if th.get("l2") else {**base, "l1": max(base["l1"], base["l2"])}
+
+
 def _with_sizes(src: str, sizes: dict) -> str:
     css = f"{FIT_MARK}\n" + " ".join(f".{sel}{{font-size:{px:.1f}px !important}}"
                                      for sel, px in sizes.items())
@@ -281,7 +287,9 @@ def fit_copy(path: str, base: dict | None = None) -> str:
       const r = s => { const e = document.querySelector(s);
                        if (!e) return null; const b = e.getBoundingClientRect();
                        return {t: b.top, b: b.bottom}; };
-      return {part: r('.part'), strap: r('.strap'), logo: r('.logo'), l2: r('.l2')};
+      const one = !document.querySelector('.l2') && document.querySelector('.l1');
+      return {part: r('.part'), strap: r('.strap'), logo: r('.logo'), l2: r('.l2'),
+              wide: !!one && one.scrollWidth > one.clientWidth};
     }"""
     with sync_playwright() as pw:
         br = pw.chromium.launch(headless=True, args=["--hide-scrollbars"])
@@ -299,7 +307,7 @@ def fit_copy(path: str, base: dict | None = None) -> str:
                 # The strapline shares the logo's x-range, so the whole block sits ABOVE
                 # the chip; the part line is checked too for the case with no strap.
                 bottom = max(x["b"] for x in (m["part"], m["strap"]) if x)
-                if bottom <= m["logo"]["t"] - FIT_GAP:
+                if bottom <= m["logo"]["t"] - FIT_GAP and not m["wide"]:
                     break
                 nxt = k * FIT_STEP
                 if nxt < FIT_FLOOR:
@@ -354,7 +362,7 @@ def main():
                          f"exactly this. -->\n{MARKER}"),
         SLOT_HERO_POS: f"object-position:{focus};display:block}}",
         SLOT_L1: f'<div class="l1">{esc(th["l1"])}</div>',
-        SLOT_L2: f'<div class="l2">{esc(th["l2"])}</div>',
+        SLOT_L2: f'<div class="l2">{esc(th["l2"])}</div>' if th["l2"] else "",
         SLOT_PART: (f'<div class="part">{esc(th["part"])}</div>' if th.get("part") else ""),
         SLOT_STRAP: f'<div class="strap">{strap_html(ep, th)}</div>',
     }
@@ -416,7 +424,7 @@ def main():
     tmp = os.path.join(a.out_dir, ".pp-copyfit.html")
     open(tmp, "w", encoding="utf-8", newline="\n").write(page)
     try:
-        report = fit_copy(tmp, type_sizes(th))
+        report = fit_copy(tmp, sizes_for(th))
         page = open(tmp, encoding="utf-8").read()
     except BaseException:
         # A halt here means the words genuinely do not fit. Leave no half-fitted page

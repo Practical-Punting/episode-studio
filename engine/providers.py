@@ -1136,6 +1136,88 @@ def _rail_packaging(ep) -> tuple[str, str | None, str]:
     return name, part, byline or line
 
 
+# ── THE BOARD'S NAMES, FROM EP73 (A44, Jodie, 29 Dec 2026) ───────────────────────
+# EP73 and EP74's settings were written by a writer who was never shown the board, so it named
+# them itself ("The Distance Element"). `board_names` is the ONE statement of what the names are:
+# the writer's brief prints it, the seating writes it, and `name_differences` compares with it.
+NAMES_FROM_EP = 73
+
+
+def _names_apply(ep) -> bool:
+    return int((ep or {}).get("ep_number") or 0) >= NAMES_FROM_EP
+
+
+def board_names(ep, epj: dict | None = None) -> dict:
+    """{(block, key): words} exactly as episode.json must carry them; block "" is the top level."""
+    title = (ep.get("title") or "").strip()
+    name, part, byline = _rail_packaging(ep)
+    import youtube_title as _yt                     # on the path: _split_part put it there
+    full = f"{name.rstrip(' ,;:-')} {part}: {byline}" if part and byline else title
+    on_board = (ep.get("youtube_title") or "").strip()
+    if epj and _yt.set_by_hand(epj):
+        want_yt = on_board or _yt.decided(epj)
+    elif _yt.search_words(on_board):
+        want_yt = on_board
+    elif part and byline and ep.get("format") != "two-way":
+        want_yt = full                              # Hugh's search words are still to come (A40)
+    else:
+        want_yt = _yt.derive(title)
+    want = {("", "title"): title, ("packaging", "hook"): name, ("packaging", "byline"): byline,
+            ("packaging", "ebook_title"): full, ("packaging", "youtube_title"): want_yt,
+            ("cover", "part"): part, ("thumbnail", "part"): part}
+    if (ep.get("hook") or "").strip():
+        want[("packaging", "opening_hook")] = ep["hook"].strip()
+    return want
+
+
+def name_differences(ep, epj: dict) -> list[str]:
+    """Every name in episode.json that is not the board's, in plain words. [] when all agree."""
+    if not _names_apply(ep):
+        return []
+    out = []
+    for (block, key), want in board_names(ep, epj).items():
+        got = (epj.get(block) or {} if block else epj).get(key)
+        if (got or None) != (want or None):
+            out.append(f"{block + '.' if block else ''}{key} is {got!r}. The board says {want!r}, "
+                       f"and the board's words are used exactly")
+    name = _rail_packaging(ep)[0]
+    for block, a, b in (("cover", "title_setup", "title_payoff"), ("thumbnail", "l1", "l2")):
+        blk = epj.get(block) or {}
+        got = " ".join(x for x in (blk.get(a), blk.get(b)) if x).strip()
+        if got.upper() != name.upper():
+            out.append(f"{block}.{a} and {b} together say {got!r}. They must say {name.upper()!r}")
+    return out
+
+
+def assert_names_are_the_boards(ep, ep_dir: Path) -> str:
+    """The build stops here if episode.json names the episode anything the board does not."""
+    if not _names_apply(ep):
+        return "names: before EP73, not checked here"
+    bad = name_differences(ep, json.loads((ep_dir / "docs/episode.json").read_text(encoding="utf-8")))
+    if bad:
+        raise EngineFlag("This episode's settings do not use the names on the board, so nothing "
+                         "has been made with them.\n" + "\n".join(f"  · {b}" for b in bad)
+                         + "\nThe board is right. Ask Claude Code to look at this one.", blockers=bad)
+    return "names: title, byline, hook, e-book title and YouTube title are the board's, word for word"
+
+
+def names_brief(ep) -> str:
+    """What the settings writer is told about the names. Empty before EP73."""
+    if not _names_apply(ep) or not (ep.get("title") or "").strip():
+        return ""
+    lines = "".join(f"  - {b + '.' if b else ''}{k}: {json.dumps(v, ensure_ascii=False)}\n"
+                    for (b, k), v in board_names(ep).items())
+    setup, payoff = _split_headline(_rail_packaging(ep)[0])
+    return ("THE NAMES ARE ALREADY DECIDED. They are on the board, and Jodie and Hugh chose them. "
+            "Copy these EXACTLY, to the letter, into docs/episode.json:\n" + lines
+            + f"  - cover.title_setup / cover.title_payoff, and thumbnail.l1 / thumbnail.l2, split "
+            f"packaging.hook in capitals, for example {setup!r} and {payoff!r}. A one-word name is "
+            f"not split: the word first, then \"\".\n"
+            "Do not name the episode after the article, the script or another episode. The article's "
+            "own headline belongs only where the article is credited (`source`). The file is compared "
+            "with the board and comes back to you if one word differs.\n\n")
+
+
 def _split_headline(title: str) -> tuple[str, str]:
     """Break a title into the WHITE setup and the ORANGE payoff.
 
@@ -1147,12 +1229,9 @@ def _split_headline(title: str) -> tuple[str, str]:
     """
     words = str(title or "").upper().split()
     if len(words) < 2:
-        raise EngineFlag(
-            f"the rail's title {title!r} is a single word, and the title card and "
-            f"thumbnail both split the headline into a white half and an orange half. "
-            f"Set cover.title_setup / cover.title_payoff (and thumbnail.l1 / l2) by "
-            f"hand — this is a layout choice on an unusual title, not something to "
-            f"guess at.")
+        # ONE WORD IS NOT SPLIT (Jodie, 29 Dec 2026, EP74 "DISTANCE"): white, on its own line,
+        # with the part in orange under it. It used to stop the build and ask for a split.
+        return " ".join(words), ""
     best, gap = 1, None
     for i in range(1, len(words)):
         d = abs(len(" ".join(words[:i])) - len(" ".join(words[i:])))
@@ -1209,6 +1288,14 @@ def seat_packaging_from_rail(ep, ep_dir: Path) -> str:
     if (part and eline and byline and ept == part and _pg.fold(en) == _pg.fold(name)
             and _pg.fold(eline) == _pg.fold(byline)):
         ebook_title, byline = pack["ebook_title"].strip(), eline
+    decided = board_names(ep, epj) if _names_apply(ep) else {}
+    if decided:                      # from EP73: name, part and line, letter for letter (A44)
+        ebook_title, byline = decided[("packaging", "ebook_title")], decided[("packaging", "byline")]
+        for block, key in (("packaging", "opening_hook"), ("thumbnail", "part")):
+            want = decided.get((block, key))
+            if (epj[block].get(key) or None) != (want or None):
+                changed.append(f"{block}.{key} {str(epj[block].get(key))[:40]!r} -> {want!r}")
+                epj[block][key] = want
     if (pack.get("hook") or "").strip() != name:
         changed.append(f"packaging.hook {pack.get('hook')!r} -> {name!r}")
         pack["hook"] = name
@@ -1263,6 +1350,13 @@ def seat_packaging_from_rail(ep, ep_dir: Path) -> str:
         # the board yet it is the name alone, and save_youtube_copy asks for them.
         on_board = (ep.get("youtube_title") or "").strip()
         want_yt = on_board if _yt.search_words(on_board) else _yt.series_head(epj)
+    if decided:
+        want_yt = decided[("packaging", "youtube_title")]
+        # The board's own ending on an episode with no part: say whose it is, or the check on the
+        # finished YouTube file would ask for the standing line (A34).
+        if (_yt.search_words(want_yt) and not _yt.series_head(epj) and not _yt.set_by_hand(epj)):
+            pack["youtube_title_set_by"] = "the board"
+            changed.append("packaging.youtube_title_set_by -> 'the board'")
     if (pack.get("youtube_title") or "").strip() != want_yt:
         changed.append(f"packaging.youtube_title {str(pack.get('youtube_title'))[:40]!r} "
                        f"-> {want_yt!r}")
@@ -3557,6 +3651,7 @@ class RealProvider:
         # got the rail's words. EP21 built a cover carrying an invented strapline
         # while its title card and thumbnail were correct (12 Aug 2026).
         print(f"    {seat_packaging_from_rail(ep, d)}")
+        print(f"    {assert_names_are_the_boards(ep, d)}")
         # Author the page if it is missing. This is the halt that stopped EP12
         # first and the second of the four Hugh could not clear: it used to say
         # "stage one, then clear this flag" to a browser operator.
@@ -3597,6 +3692,7 @@ class RealProvider:
         #     as its headline and an invented sentence beneath it, and every existing
         #     check passed because all of them lived inside episode.json.
         print(f"    {seat_packaging_from_rail(ep, d)}")
+        print(f"    {assert_names_are_the_boards(ep, d)}")
         # 2. author whatever is missing; hand-authored pages are left alone
         author_missing_cards(d)
         # 2a. and the TITLE card, which used to be hand-made on every episode and
@@ -4809,6 +4905,7 @@ class RealProvider:
         # THE WORDS COME FROM THE RAIL. Seated before authoring, graded after — see
         # seat_packaging_from_rail for what EP20 shipped without this.
         print(f"    {seat_packaging_from_rail(ep, d)}")
+        print(f"    {assert_names_are_the_boards(ep, d)}")
         # Author it if it is missing — the third of the four halts Hugh could not
         # clear. It used to say "stage it, then clear this flag" to a browser.
         author_missing_thumbnail(d)
@@ -5077,6 +5174,7 @@ class RealProvider:
             "paragraphs, in order, and every card cue must be a literal substring "
             "of it.\n\n"
             f"WRITE the settings to docs/episode.json\n\n"
+            + names_brief(ep)
             + _card_craft_note()
             + _card_vocabulary_note()
             + broll_prompt_rules.commission_brief()
@@ -5469,6 +5567,7 @@ class RealProvider:
         import youtube_title as _yt
         if (epj.get("packaging") or {}).get("youtube_title_set_by") or _yt.series_head(epj):
             print(f"    {seat_packaging_from_rail(ep, d)}")
+            print(f"    {assert_names_are_the_boards(ep, d)}")
             epj = self.epjson(ep)
             if _yt.series_head(epj) and not _yt.set_by_hand(epj) \
                     and not _yt.search_words(epj["packaging"].get("youtube_title")):

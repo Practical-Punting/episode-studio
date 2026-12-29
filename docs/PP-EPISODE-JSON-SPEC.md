@@ -175,7 +175,10 @@ layout that made EP09's overlap impossible by construction — is copied untouch
   the same split the in-video title card and the thumbnail use. **They are checked against
   `packaging.hook`** — if `setup + " " + payoff` does not equal the approved hook, the build
   halts. The words were locked at the words gate and the cover does not get to differ from
-  them (the EP08 rework lesson).
+  them (the EP08 rework lesson). **A one-word name is not split:** the word in `title_setup` (and
+  `thumbnail.l1`), and `""` in `title_payoff` (and `l2`).
+- **From EP73 every name is the board's, word for word (A44):** `title`, `packaging.hook` (the name without
+  its part), `byline`, `youtube_title`, `ebook_title`, and `opening_hook` (the board's hook, Gordon's first line).
 - **`part`** is `"Part 2"` or `null`. If set, it **must appear in `packaging.ebook_title`**.
 - **`part_inline`** records the SERIES PART TREATMENT as a decision rather than inferring it
   from title length: `false` drops the em dash and sets Part N on its own line at about half

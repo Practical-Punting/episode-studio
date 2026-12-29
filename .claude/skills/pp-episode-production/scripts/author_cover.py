@@ -90,7 +90,7 @@ def build_title(cover) -> str:
     a stray mark.
     """
     setup, payoff = esc(cover["title_setup"]), esc(cover["title_payoff"])
-    out = f'<span class="w">{setup}</span> {payoff}' if setup else payoff
+    out = f'<span class="w">{setup}</span> {payoff}'.rstrip() if setup else payoff
     part = cover.get("part")
     if part:
         out += (f"<br>&mdash; {esc(part)}" if cover.get("part_inline")
@@ -111,7 +111,7 @@ def check(ep, cover):
                        f"deliberately empty (as `part` is on a non-series episode); a "
                        f"missing key halts on purpose, because absence records nothing.")
     for k in ("title_setup", "title_payoff", "byline"):
-        if not cover.get(k):
+        if not cover.get(k) and not (k == "title_payoff" and pg.one_word(pack.get("hook"))):
             raise Halt(f"episode.json -> cover.{k} must have a value.")
     if not pack.get("byline"):
         raise Halt("episode.json -> packaging.byline is empty, and it IS the cover's "

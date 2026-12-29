@@ -338,6 +338,12 @@ def _part_at_the_end(title: str):
     return (title or "")[:m.start()].strip(), f"Part {m.group(1)}"
 
 
+def one_word(hook: str) -> bool:
+    """A name of a single word, part aside. It is set whole, in white, with nothing in orange but the
+    part under it (Jodie, 29 Dec 2026, EP74 "DISTANCE"). Any longer name still needs both halves."""
+    return len(strip_part(hook or "")[0].split()) == 1
+
+
 def _words(s: str) -> list[str]:
     return re.findall(r"[a-z0-9']+", fold(s))
 
