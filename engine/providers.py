@@ -4420,6 +4420,9 @@ class RealProvider:
             if any(" seconds in" in w for w in why):
                 again += (" Every tool, object and person is in the picture from the first moment to the last, "
                           "and nothing new appears.")
+            if any("on the spot" in w for w in why):
+                again += (" The horses cover ground with every stride, the turf streaming under them, and are clearly "
+                          "closer to the camera at the end than at the start.")
             self._save_broll_prompt(ep, clip, again)
             print(f"    {clip}: no clean spare, so it is being made again once")
             return self.submit_broll(ep, clip)

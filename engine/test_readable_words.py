@@ -124,6 +124,9 @@ def both(odd, things=None):
 
 
 g = W.look({"c": clip}, both([{"what": "a second file appears", "picture": "a-07.png"}]))["c"]
+spot = lambda says: lambda *a: (lambda r: [{**x, "running": says} for x in r] if r and "clip" in r[0] else r)(both([])(*a))
+ok("horses that gallop on the spot stop (A50, EP75's barrier clip)", list(W.look({"x": clip}, spot("on the spot"))["x"]) == ["the horses run on the spot and don't move forward"])
+ok("CONTROL: horses that move forward pass, and so does a clip with none", not W.look({"x": clip}, spot("moving"))["x"] and not W.look({"x": clip}, spot("none"))["x"])
 ok("a second file that appears from nowhere stops, and says when", list(g) == ["a second file appears, about 2.4 seconds in"], list(g))
 ok("  and is never painted: it is not on a saddlecloth", not g.cloth_only)
 ok("a clip where nothing appears goes through", not W.look({"c": clip}, both([]))["c"])
