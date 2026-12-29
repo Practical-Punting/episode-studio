@@ -113,6 +113,9 @@ function autoLine(ep) {
   if (step === "listen_check") return "Gordon's video is ready";
   if (step === "render_gate" && heygenState(ep).status !== "manual")
     return "Sending to HeyGen, nothing for you to do";
+  // Only downloading it? Then the engine says so itself (A46), and HeyGen is not making anything.
+  const doing = ((ep.build_state || {}).current || {}).label;
+  if (step === "heygen_download" && doing) return doing;
   if (step === "heygen_download" || ep.status === "awaiting_render")
     return pasteNeeded(ep) ? null : "HeyGen is making Gordon's video";
   return null;
@@ -442,7 +445,19 @@ function senderFor(email) {
  * The age of the heartbeat in small grey type was already on the card. It is not a
  * warning: it only means something to someone who already knows the rule, and Hugh
  * never will. So say it in words, in the chip, where the status normally goes. */
+/* PAUSED ON PURPOSE IS NOT STOPPED (Jodie, 29 Dec 2026, ruling A46). `engine/stop_engine.py` writes
+ * build_state.engine_paused = {since} on every unfinished episode when Claude Code pauses the engine, and
+ * takes it off again at the end. A check-in AFTER `since` means the engine has run again, so an old note
+ * can never hide a crash that came later. */
+const PAUSED_TEXT = "Paused for an update, nothing for you to do";
+function enginePaused(ep) {
+  const p = (ep.build_state || {}).engine_paused;
+  if (!p || !p.since || isTwoWay(ep) || !WORKING.has(ep.status)) return false;
+  return !ep.heartbeat_at || new Date(ep.heartbeat_at) <= new Date(p.since);
+}
+
 function engineStopped(ep) {
+  if (enginePaused(ep)) return null;
   // A two-way is driven by Claude Code, not the engine; nothing heartbeats it, so its
   // silence is not a dead machine (migration 009).
   if (isTwoWay(ep) || !WORKING.has(ep.status)) return null;
@@ -571,6 +586,7 @@ function stepState(ep) {
   if (cur.budget_s == null) return { ...out, state: "waiting", who: "a human step" };
   // Blocked RIGHT NOW on something that is not a person. Legitimate, and it ends by
   // itself — so it is never an alarm, however long it runs.
+  if (enginePaused(ep)) return { ...out, state: "waiting", who: "an update" };
   if (cur.waiting_on) return { ...out, state: "waiting", who: cur.waiting_on };
   if (working > cur.budget_s * 1000) return { ...out, state: "stuck" };
   return { ...out, state: "working" };
@@ -616,6 +632,7 @@ function stageLine(ep) {
   // stage line went back to "Assembling…" on an episode whose engine had stopped,
   // which is the exact fault C2b was built to end. Caught by its own test.
   if (engineStopped(ep)) return "ENGINE STOPPED — nothing is building";
+  if (enginePaused(ep) && !ep.needs_look) return PAUSED_TEXT;       // a question for her still shows
   const ss = stepState(ep);
   if (ss && ss.state === "stuck") {
     return "Stuck — " + (stepName(ep, ss.step) || ss.step);
@@ -1654,6 +1671,10 @@ function twoWayCard(ep) {
   return h;
 }
 
+/* Does pressing "It's sorted" keep a picture or a clip as it is? The engine's own flag says KEEP when it
+ * does (A46); a flag about anything else (a missing file, say) makes no such promise. */
+function keepsIt(msg) { return /\bKEEP\b/.test(msg || ""); }
+
 function cardFor(ep) {
   if (isTwoWay(ep)) return twoWayCard(ep);
   // THE CHIP MUST NOT SAY "Building…" WHEN NOTHING IS BUILDING. The status column
@@ -1662,6 +1683,8 @@ function cardFor(ep) {
   // nothing is running.
   const st = engineStopped(ep)
     ? { label: "ENGINE STOPPED", cls: "alert", pct: (ep.progress_pct || 0) }
+    : enginePaused(ep)
+    ? { label: "Paused for an update", cls: "wait", pct: (ep.progress_pct || 0) }
     // The machine's turn comes FIRST, so a script-less episode can never fall through
     // to "Your turn — words" (the Job-5 fault). `cls: "work"` on purpose: it reads as
     // the studio busy, not as her queue, and it is not the attention class.
@@ -1755,7 +1778,9 @@ function cardFor(ep) {
     }
     if (nl.flagged) {
       h += '<div class="nl-act"><button class="mini" data-act="clear-look" data-ep="' + ep.id +
-           '">It’s sorted — carry on</button></div>';
+           '">' + (keepsIt(nl.msg) ? "It’s sorted — keep it as it is" : "It’s sorted — carry on") + "</button></div>" +
+           (keepsIt(nl.msg) ? '<div class="nl-m">Pressing this keeps the picture or clip exactly as it is now. ' +
+                              "Nothing is made again and nothing is spent.</div>" : "");
     }
     h += "</div>";
   }
@@ -1782,6 +1807,7 @@ function elapsedLine(ep) {
     // something actively happening.
     const dead = engineStopped(ep);
     if (dead) return "ENGINE STOPPED — no check-in for " + ago(dead.since);
+    if (enginePaused(ep)) return "It carries on by itself when the update is finished";
     const base = ep.started_at ? "Working for " + ago(ep.started_at) : "Working";
     const beat = ep.heartbeat_at ? " · last check-in " + ago(ep.heartbeat_at) + " ago" : "";
     // The long pole runs in parallel — show it, so "Building…" never looks idle.
@@ -3040,8 +3066,9 @@ $("lanes").addEventListener("click", async (e) => {
   }
 
   if (act === "clear-look") {
+    const kept = keepsIt((EPISODES.find((e) => e.id === id) || {}).needs_look_message);
     if (await writeEpisode(id, { needs_look: false, needs_look_message: null }, id + ":look", btn)) {
-      toast("toast", "Cleared.", true);
+      toast("toast", kept ? "Kept as it is. The build carries on." : "Cleared.", true);
       /* 🔴 DROP THE CARD HERE, IN THE DOM — the same fault as the Script Gate tick
        * one screen up, and the same fix. The rail says the flag is gone; the SCREEN
        * kept showing "⚠ Needs a look" with its button until a re-render arrived, and

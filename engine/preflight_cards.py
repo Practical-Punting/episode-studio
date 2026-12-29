@@ -254,6 +254,7 @@ def rehearsal_faults(ac, card, blk) -> list[str]:
         frame = ac.load_frame(card.get("layout", "fullscreen"))
         page = ac.render_card(card, blk, frame)
         ac.assert_no_invented_text(page, card, frame, blk)
+        ac.assert_enum_not_visible(page, card, blk, frame)
         ac.assert_measured_items_show_a_figure(card, blk)
         # A17 (two-way): every point must name an element this block draws. WHEN each is
         # said cannot be known until the renders exist, but WHAT lands can — so a point
@@ -803,6 +804,19 @@ def capture_reference_faults(epj: dict, capture_text: str | None,
 
 
 # ------------------------------------------------------------------- the run
+def hero_zoom_faults(epj: dict) -> list[str]:
+    """The title card and the thumbnail may zoom their photograph. A zoom the page cannot draw halts when
+    the page is made; ask the page's own function now instead."""
+    import author_cards as ac                                          # noqa: PLC0415
+    out = []
+    for page in ("title_card", "thumbnail"):
+        try:
+            ac.hero_place("center", (epj.get(page) or {}).get("hero_zoom"))
+        except ac.Halt as e:
+            out.append(f"{page}: {e}")
+    return out
+
+
 def preflight_cards(epj: dict, *, script_text: str = "",
                     capture_text: str | None = None,
                     article_norm: str | None = None,
@@ -818,6 +832,7 @@ def preflight_cards(epj: dict, *, script_text: str = "",
     blockers += capture_faults(capture_text)
     blockers += name_faults(epj, capture_text)
     blockers += overfull_faults(epj)
+    blockers += hero_zoom_faults(epj)
     # A RECORDED OVERRIDE IS A NOTE, NEVER A WARNING AND NEVER SILENCE. Jodie's
     # 6 Aug ruling bans warnings from this module — "a warning that is wrong about
     # half the time trains people to stop reading warnings" — and this is not one:

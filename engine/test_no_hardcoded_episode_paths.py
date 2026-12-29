@@ -23,8 +23,10 @@ REAL filesystem**, so the lint is scoped to Python suites that reference the liv
 root, which is exactly the three that broke. A lint that cries wolf is a lint someone
 turns off.
 """
+import ast
 import re
 import sys
+import textwrap
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -40,6 +42,35 @@ for _s in (sys.stdout, sys.stderr):
 # whole folder. `PP-EP{n}*` (the glob in episode_dir) and `PP-EP14-youtube.txt` (a file
 # inside a folder, stem never renamed) are both legal and must not trip.
 LITERAL = re.compile(r"PP-EP\d+(?=[\\/\"'])")
+
+# 🔴 WHERE THE NAME IS USED AS A PATH, READ FROM THE SYNTAX TREE (29 Dec 2026). The lint fired on every
+# quoted "PP-EP46", and twenty-two lines were flagged for five faults: the rest were an expected answer
+# (`last.startswith("PP-EP46")`), a made-up record (`"library_from": "PP-EP37"`), a web address, a test's
+# own label. None can be broken by a rename. A name is a fuse when it is joined onto a folder with `/`,
+# handed to join()/Path()/open(), put in a variable, or written out inside a whole Drive path.
+BARE = re.compile(r"^PP-EP\d+(?:[\\/].*)?$")
+WHOLE = re.compile(r"PP Videos[\\/]+PP-EP\d+(?:[\\/]|$)")
+OPENERS = {"join", "Path", "PurePath", "open", "joinpath", "isfile", "isdir", "exists", "listdir"}
+
+
+def fuses(src):
+    """[(line, text)] for every string that names a real episode folder as a path."""
+    tree = ast.parse(textwrap.dedent(src))
+    up = {c: p for p in ast.walk(tree) for c in ast.iter_child_nodes(p)}
+    out = []
+    for n in ast.walk(tree):
+        if not (isinstance(n, ast.Constant) and isinstance(n.value, str)):
+            continue
+        p = up.get(n)
+        if isinstance(p, ast.Expr):
+            continue                                        # a docstring may quote one
+        called = p.func.attr if isinstance(p, ast.Call) and isinstance(p.func, ast.Attribute) else \
+            p.func.id if isinstance(p, ast.Call) and isinstance(p.func, ast.Name) else ""
+        used = (isinstance(p, ast.BinOp) and isinstance(p.op, ast.Div)) or called in OPENERS \
+            or (isinstance(p, (ast.Assign, ast.AnnAssign, ast.NamedExpr)) and p.value is n)
+        if WHOLE.search(n.value) or (used and BARE.match(n.value)):
+            out.append(n.lineno)
+    return sorted(set(out))
 
 PASS, FAIL = [], []
 
@@ -71,13 +102,9 @@ def scan(src, label="<source>"):
     fixed proves nothing at all."""
     if "PP Videos" not in src:
         return []                      # synthetic folders under a temp root — not a fuse
-    hits = []
-    for i, line in enumerate(src.splitlines(), 1):
-        if line.lstrip().startswith(("#", "//", "*")):
-            continue                                       # a docstring may quote one
-        if LITERAL.search(line) and not TEMP_ROOT.search(line):
-            hits.append(f"{label}:{i}  {line.strip()[:88]}")
-    return hits
+    lines = textwrap.dedent(src).splitlines()
+    return [f"{label}:{i}  {lines[i - 1].strip()[:88]}" for i in fuses(src)
+            if not TEMP_ROOT.search(lines[i - 1])]
 
 
 def _no_literal_folder_names():
@@ -111,11 +138,20 @@ def _the_lint_can_actually_fail():
                r'    ep = Path(tempfile.mkdtemp()) / "PP-EP23"',
                r'        bare = tmp / "PP-EP98"']
     for g in temp_ok:
-        assert scan(f'"PP Videos"\n{g}', "x") == [], \
+        assert scan(f'"PP Videos"\n{g.strip()}', "x") == [], \
             f"the lint still fires on a synthetic temp folder: {g}"
-    assert scan('"PP Videos"\n' + r'    ep = Path(r"G:\My Drive\PP Videos\PP-EP13")',
-                "x") != [], \
-        "the temp-root narrowing has gutted the lint — the real fuse no longer fires"
+    # every shape that really breaks still fires, the five found on 29 Dec 2026 among them
+    for g in (r'ep = Path(r"G:\My Drive\PP Videos\PP-EP13")', 'ep = PP / "PP-EP64" / "overlay"',
+              'lid = pick(os.path.join(REAL, "PP-EP56"))', 'NAME = "PP-EP60"', 'd = pp / "PP-EP60/docs/x.txt"',
+              r'open(r"G:\My Drive\PP Videos\PP-EP61\docs\spoken-words.txt")'):
+        assert scan(f'"PP Videos"\n{g}', "x") != [], f"a real fuse no longer fires: {g}"
+    # and a name that never reaches the disk does not
+    for g in ('ok = last.startswith("PP-EP46")', 'lib = {"library_from": "PP-EP37"}', 'ok = "PP-EP55" in win',
+              'url = "https://example.invalid/public/PP-EP52/PP-EP52-cover.jpg"', 'check("PP-EP5 is never EP57", x)'):
+        assert scan(f'"PP Videos"\n{g}', "x") == [], f"fires on a name that is not a path: {g}"
+    for g, want in (('PP.glob("PP-EP58-*")', True), ('PP.glob(f"PP-EP{n}*")', True),
+                    ('PP.glob("PP-EP*/docs/episode.json")', False), ('print("PP-EP58 is fine")', False)):
+        assert _finds_one_episode(g) is want, f"the resolver rule reads this wrongly: {g}"
     # the scope test, run over the REAL suites: at least one is in range, or the lint
     # is scanning nothing at all and its silence means nothing.
     in_range = [p.name for p in HERE.glob("test_*.py")
@@ -124,6 +160,20 @@ def _the_lint_can_actually_fail():
     assert len(in_range) >= 3, (
         f"the lint is only watching {in_range} — the three suites that broke "
         f"(hand_steps, title_card, youtube_title) must all be in scope")
+
+
+def _finds_one_episode(src):
+    """Does it look for ONE episode's real folder by itself: a path, or a glob for a single number?"""
+    if fuses(src):
+        return True
+    for n in ast.walk(ast.parse(src)):
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and "glob" in n.func.attr and n.args:
+            a = n.args[0]
+            head = a.values[0] if isinstance(a, ast.JoinedStr) and len(a.values) > 1 else a
+            text = head.value if isinstance(head, ast.Constant) and isinstance(head.value, str) else ""
+            if re.match(r"PP-EP\d+", text) or (head is not a and text == "PP-EP"):
+                return True
+    return False
 
 
 def _every_suite_that_needs_one_has_it():
@@ -151,11 +201,13 @@ def _every_suite_that_needs_one_has_it():
             continue
         if "PP Videos" not in src or not re.search(r"PP-EP", src):
             continue
+        if not _finds_one_episode(src):
+            continue               # it walks every episode, or only names one in words: nothing to go stale
         # IMPORTING THE SHARED RESOLVER SATISFIES THIS, and is BETTER than a local copy.
         # Demanding `def episode_dir(` in every suite mandates duplicating the one
         # rule this lint exists to protect -- the one-value-in-two-places fault that
         # card_hold.py's header describes. ep_paths.py holds it once.
-        assert ("def episode_dir(" in src or "import ep_paths" in src), \
+        assert ("def episode_dir(" in src or "import ep_paths" in src or "from ep_paths" in src), \
             f"{p.name} reaches into a PP Videos EPISODE FOLDER but has no " \
             "episode_dir() resolver"
 

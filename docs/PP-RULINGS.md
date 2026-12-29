@@ -1512,3 +1512,66 @@ Trip"). The writer of `episode.json` had never been given the board's names, so 
 
 **Enforced:** `providers.board_names` is the one statement of the names; the writer's brief, the copying and
 the check all read it. `engine/test_board_names.py`.
+
+---
+
+# 29 December 2026: the fixes before EP75 and EP76 · **Jodie**
+
+**A45, A47 and A48 cover single-presenter HORSE episodes from EP73 only**, like A36 to A43. Published and finished
+episodes are not touched. The way back is the tag `before-ep75-fixes-2026-12-29`.
+
+## A45 · 🐎 RACING CLIPS WITH NUMBERS ON THEM · **Jodie**
+
+EP74 used 96 of its 110 credits and EP73 used 81, mostly on remakes that came back marked again.
+
+1. **Plan clips that can't show a number:** head on, from behind, looking straight down from high above, hooves,
+   faces, stables, silks with no saddlecloth in view. They must still match the line being spoken. "From high
+   above" at an angle is NOT safe: EP74's home-turn clip was asked for that way and shows a soft 0.
+2. **Paint before paying.** A noticeable number on a saddlecloth gets a free paint-out first: the plain cloth colour
+   is found in each frame, the marks are filled from that cloth, and it is followed frame to frame. The result is
+   measured, then looked at by a fresh reader for smudges. The original is kept in `broll/_rejected/`. If it is not
+   clean, the order is as in A43: a clean spare, then ONE remake.
+3. **Jodie is only stopped by what a viewer would notice at normal speed.** A big number on a saddlecloth counts.
+   Tiny marks on breeches, girths, collars or helmets do not; they are written down and nothing waits.
+4. **Things that appear from nowhere are caught**, with a picture every 0.4 seconds. The remake is told that nothing
+   new may appear. The case: EP74's first farrier clip, where a second file appears about 2.4 seconds in.
+
+**CHANGES A43**, which stopped on any mark at all.
+**Proved on EP73 and EP74's own clips, 29 December:** the three bad ones are caught, the cleaned ones pass. The
+paint-out works on EP73's yellow cloth. **It is refused, correctly, on EP74's three horses**, where the numbers are
+bigger and cross each other, so a clip like that still goes to a spare or a remake.
+**Enforced:** `engine/cloth_clean.py`, `engine/words_check.py`, `scene_variety.could_show_a_number`.
+`engine/test_readable_words.py`, `engine/test_scene_variety.py`.
+
+## A46 · 🪧 THE BOARD DOES NOT CRY WOLF · **Jodie**
+
+1. Engine paused on purpose: "Paused for an update, nothing for you to do". A real crash or a hung step still shows
+   as a problem. `engine/stop_engine.py` tells the board when it holds the engine.
+2. Only downloading: "Fetching Gordon's finished video", not "HeyGen is making Gordon's video".
+3. Where a question is about a picture or clip, the button says it KEEPS it as it is, and that nothing is made again.
+
+**Enforced:** `app.js`, `engine/test_board_messages.py`. Covers every single-presenter episode.
+
+## A47 · 📕 BROKEN SENTENCES JOINED, "NEXT MONTH" LEFT OUT OF THE E-BOOK · **Jodie**
+
+The old web pages break some sentences across two paragraphs (EP74 page 4, "one way or the" / "other."). They are
+joined on the printed page. The magazine's "NEXT MONTH: ..." line is left off. Both are listed in the report with
+the typing slips. A sentence of the article that only begins "Next month, ..." stays, and is listed. The captured
+article and the body file are never changed.
+
+**Enforced:** `article_slips.tidy_page`. `engine/test_ebook_heading_and_slips.py`.
+
+## A48 · 🧢 NO WORD CROSSES A FACE, CAP OR HELMET · **Jodie**
+
+EP73's cover B had HUNT across a jockey's helmet and a person had to move it.
+
+1. A reader finds every head in the picked cover. The finished page is measured for where its words really are.
+2. If a word touches a head, or a person's head is cut off, the picture is moved, and made up to 30% bigger only if
+   moving is not enough. This covers the title card, the thumbnail and the e-book cover.
+3. A position that is already clear is not touched. A position a person changes afterwards stays changed.
+4. When a face is too big to clear, the best position is used and the question Jodie already gets says so.
+
+**It never stops a build**, and she still looks at the title card and thumbnail as before.
+**Proved on copies of EP73's and EP74's four covers:** EP73 cover B comes out clear on all three pieces by itself.
+EP74 cover B, one face filling the picture, cannot be cleared and says so.
+**Enforced:** `engine/head_clear.py`, `engine/test_head_clear.py`.

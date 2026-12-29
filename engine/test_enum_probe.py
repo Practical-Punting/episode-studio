@@ -26,6 +26,7 @@ import glob
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -89,6 +90,12 @@ check(why is not None and why.startswith("card C9:"), "  and the halt names the 
       (why or "")[:30])
 
 # 3 — every enum-bearing card on the Drive: same page, same verdict (bar the false alarm)
+# CONTROL — the OLD rule, written out: any enum value standing as a word on the page. (The code before the
+# fix was never committed, and "HEAD" stopped being the old code the day the fix landed.)
+on_screen = ac.visible_text(ac.render_card(C9, blk, frame)).lower()
+check(re.search(r"\bno\b", on_screen) is not None,
+      "CONTROL: the old rule, a style word anywhere on the page, would have halted EP51 C9", on_screen[:160])
+
 old_path = os.path.join(os.environ.get("TEMP", "."), "author_cards_head_for_test.py")
 head = subprocess.run(["git", "show", "HEAD:.claude/skills/pp-episode-production/scripts/"
                        "author_cards.py"], cwd=REPO, capture_output=True).stdout
@@ -134,8 +141,6 @@ if head and PATH == os.path.join(SCRIPTS, "author_cards.py"):
     check(not any(x.startswith("UNEXPECTED") for x in changed),
           "and every verdict is unchanged, except a cleared STYLE-TOKEN false alarm",
           changed)
-    check(any("PP-EP51" in x and "C9" in x for x in changed),
-          "  and EP51 C9 is among the cleared (the old code halted on it)", changed)
 
 print(f"\nenum probe: {'all passed' if not fails else f'{len(fails)} failed'}")
 sys.exit(1 if fails else 0)

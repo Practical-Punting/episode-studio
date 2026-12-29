@@ -14,6 +14,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / ".claude/skills/pp-episode-production/scripts"))
 import tempfile, shutil   # noqa: E402
 import twoway_split as ts  # noqa: E402
+from ep_paths import episode_dir  # noqa: E402
 import author_ebook as ae  # noqa: E402
 
 PP = pathlib.Path(os.environ.get("PP_VIDEOS_DIR", r"G:\My Drive\PP Videos"))
@@ -26,7 +27,7 @@ def check(label, ok, detail=""):
         fails.append(label)
 
 
-docs = next(PP.glob("PP-EP59-*")) / "docs"
+docs = episode_dir(59, PP) / "docs"
 subs = ts.load_substitutions(docs)
 turns = json.loads((docs / "turns.json").read_text(encoding="utf-8"))["turns"]
 table = next(s for s in subs if s.get("item") == 15)

@@ -32,9 +32,10 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import twoway_run as tr   # noqa: E402
+from ep_paths import episode_dir  # noqa: E402
 
 REAL = pathlib.Path(os.environ.get("PP_VIDEOS_DIR", r"G:\My Drive\PP Videos"))
-EP56 = next(REAL.glob("PP-EP56-*"))
+EP56 = episode_dir(56, REAL)
 URL56 = ("https://practicalpunting.com.au/pp-online/a-z-of-betting/form-analysis/"
          "range-of-form-analysis-techniques/class-improvement-and-bias-blues-part-3-20040108")
 fails = []

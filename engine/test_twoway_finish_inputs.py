@@ -19,6 +19,7 @@ import tempfile
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import ep_paths  # noqa: E402
 import twoway_render as tr  # noqa: E402
 
 fails = []
@@ -56,7 +57,7 @@ plain = tr.piece_path({"n": 3, "from_s": 10.0, "to_s": 20.0, "layout": "two-box"
 check(plain.name.count("-") == 3, "a segment with no clip keeps its old name (no cache moves)", plain.name)
 
 print("\n-- (a) REAL EP56 finish command --")
-EP = pathlib.Path(r"G:\My Drive\PP Videos\PP-EP56-Class-Improvement-and-Bias-Blues-Part-3")
+EP = ep_paths.episode_dir(56)
 if not (EP / "renders/assembly-plan.json").is_file():
     print("  SKIP  EP56 not on this machine")
 else:
@@ -67,15 +68,25 @@ else:
         if "-filter_complex" in cmd and "[lg]" in cmd[cmd.index("-filter_complex") + 1]:
             cap.append(list(cmd))
             return None
-        return orig(cmd, *a, **k)
+        pathlib.Path(cmd[-1]).write_bytes(b"stand-in")
+        return None
     tr.run = fake
     tr.assert_audio_in_step = lambda *a, **k: "skipped"
     tr.assert_logo_throughout = lambda *a, **k: "skipped"
-    try:
-        tr.finish(ta.build_plan(56, pathlib.Path(r"G:\My Drive\PP Videos")), EP, EP / "renders/_pieces",
-                  pathlib.Path(tempfile.gettempdir()) / "never-written.mp4")
-    finally:
-        tr.run = orig
+    tr.assert_picture_reaches = lambda *a, **k: 0.0
+    tr.build_audio = lambda tl, plan, work, out: out.write_bytes(b"stand-in")
+    # The question is only what the LAST command reads. EP56's rendered pieces are named by an older recipe
+    # and will never be made again, so stand-ins take their place, in a folder of our own: nothing is
+    # rendered and nothing is written into a published episode.
+    with tempfile.TemporaryDirectory() as td:
+        work = pathlib.Path(td)
+        plan = ta.build_plan(56, ep_paths.PP)
+        for s in plan["segments"]:
+            tr.final_piece_path(s, work).write_bytes(b"stand-in")
+        try:
+            tr.finish(plan, EP, work, work / "never-written.mp4")
+        finally:
+            tr.run = orig
     cmd = cap[0]
     loops = looped_inputs(cmd)
     check(loops and not any(on_drive(p) for p in loops), "no looped input is read from G:", loops)

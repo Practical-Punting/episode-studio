@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""test_long_list_card.py — a ten-item list FITS. It does not go bespoke.
+"""test_long_list_card.py — a list card resizes itself up to SEVEN items, and says so past that.
+
+📌 THE CAP CAME DOWN FROM TWELVE TO SEVEN on 27 Sep 2026, with card_check's limit of 2.5 seconds for a card to
+finish building: ten rows take 3.3 seconds. So EP27's ten questions, the story below, are now two cards. What
+this suite holds: up to seven fits and is clean, more is refused EARLY and in words that say how many it holds,
+and a ten-row page made anyway is still caught when it is measured. The history below is kept as written.
 
     python test_long_list_card.py
 
@@ -95,7 +100,11 @@ lifted = {"id": "C17", "block": "checklist", "job": "relate",
 ac.apply_lifts([lifted], CAP_TEXT)
 check("all ten arrive", len((lifted["content"] or {}).get("items") or []) == 10)
 ok, why = halts(lambda: ac.validate(lifted, BLK))
-check("🔴 TEN ITEMS VALIDATE — the cap of six is what sent C17 bespoke", not ok, why)
+check("🔴 TEN ON ONE CARD ARE REFUSED EARLY, and the message says how many it holds", ok and "7" in why, why)
+halves = [card(items=QUESTIONS[:5]), card(items=QUESTIONS[5:])]
+check("  the same ten, word for word, fit on two cards",
+      not any(halts(lambda c=c: ac.validate(c, BLK))[0] for c in halves)
+      and [q for c in halves for q in c["content"]["items"]] == QUESTIONS and len(QUESTIONS) == 10)
 check("  and the card declares a job the block can do", ac.check_job(lifted) == [], ac.check_job(lifted))
 
 page = ""
@@ -122,18 +131,19 @@ print("\n-- and the cap is a REAL limit, stated in the halt --")
 ok, why = halts(lambda: ac.validate(card(n=CAP_MAX + 1), BLK))
 check(f"  {CAP_MAX + 1} items halts", ok, "the cap does not exist")
 check("  and the halt says how many it can hold", str(CAP_MAX) in why, why)
-check("🔴 the cap is ABOVE the article's real lists, not below them", CAP_MAX >= 10,
-      f"cap is {CAP_MAX}; EP27's article prints ten questions, so a cap under ten "
-      f"sends the card straight back to bespoke")
+# The cap and the reading limit are one decision, so they are checked against each other below: a card at the
+# cap must measure clean, and the ten-row page must not.
+check("the cap is seven, the same as the ladder's and the steps'", CAP_MAX == 7 == max(
+      s["upto"] for s in BLK["schema"]["reflow"]["steps"]), CAP_MAX)
 
 # ══ 3. THE REFLOW: the block sizes ITSELF from the item count ════════════════
 print("\n-- the reflow is derived from the count, and carries numbers only --")
 css_small = ac.fit_css(card(n=4), BLK)
-css_big = ac.fit_css(card(n=10), BLK)
-check("a four-item card and a ten-item card are laid out differently",
+css_big = ac.fit_css(card(n=7), BLK)
+check("a four-item card and a seven-item card are laid out differently",
       css_small != css_big, f"{css_small!r} == {css_big!r}")
-check("  the long one goes to more than one column",
-      "column-count:2" in css_big.replace(" ", ""), css_big)
+check("  both read straight down, in one column",
+      "column-count:1" in css_big.replace(" ", ""), css_big)
 check("  the short one stays in a single column",
       "column-count:1" in css_small.replace(" ", ""), css_small)
 def biggest_type(css):
@@ -142,8 +152,8 @@ def biggest_type(css):
 
 check("  and the type steps down as the list grows",
       biggest_type(css_big) < biggest_type(css_small),
-      f"four items set {biggest_type(css_small)}px, ten items set "
-      f"{biggest_type(css_big)}px — ten must be the smaller")
+      f"four items set {biggest_type(css_small)}px, seven items set "
+      f"{biggest_type(css_big)}px — seven must be the smaller")
 check("🔴 EVERY VALUE THE REFLOW EMITS IS A BARE NUMBER — no text can enter here",
       not re.search(r":[^;{}]*[A-Za-z]", re.sub(r"font-size|line-height|margin-top|"
                                                 r"column-count|column-gap|letter-spacing|"
@@ -168,28 +178,28 @@ for key, (sel, prop) in {"item_size": (".q", "font-size"),
                        f"a six-item card would move")
 
 print("\n-- a human's own `fit` still wins over the automatic one --")
-mine = card(n=10, fit={"item_size": "29"})
+mine = card(n=7, fit={"item_size": "29"})
 css_mine = ac.fit_css(mine, BLK)
 check("the card's explicit fit overrides the reflow's choice",
       "font-size:29" in css_mine.replace(" ", ""), css_mine)
 check("  and the rest of the reflow survives beside it",
-      "column-count:2" in css_mine.replace(" ", ""), css_mine)
+      "column-count:1" in css_mine.replace(" ", "") and "26px" in css_mine, css_mine)
 
 print("\n-- and the reflow cannot be turned into a text channel --")
-bad = card(n=10, fit={"item_size": "48px solid red"})
+bad = card(n=7, fit={"item_size": "48px solid red"})
 ok, why = halts(lambda: ac.fit_css(bad, BLK))
 check("a non-numeric fit value still halts", ok, "text reached the stylesheet")
 
 # ══ 4. THE ARTEFACT — measured by the gate that stops the build ══════════════
-print("\n-- card_check MEASURES the finished pages at 7, 10 and 12 items --")
+print("\n-- card_check MEASURES the finished pages: 2, 5 real, and 7 items; and ten as the control --")
 tmp = tempfile.mkdtemp()
 shutil.copyfile(os.path.join(ASSETS, "pp-anim.js"), os.path.join(tmp, "pp-anim.js"))
 os.makedirs(os.path.join(tmp, "assets"), exist_ok=True)
 shutil.copyfile(os.path.join(ASSETS, "assets/logo.png"), os.path.join(tmp, "assets/logo.png"))
-# The real ten first, because it is the card that actually halted EP27.
-open(os.path.join(tmp, "ten-real.html"), "w", encoding="utf-8", newline="\n").write(
-    ac.render_card(lifted, BLK, FRAME))
-for n in (7, 10, 12):
+for i, c in enumerate(halves):
+    open(os.path.join(tmp, f"real-half-{i + 1}.html"), "w", encoding="utf-8", newline="\n").write(
+        ac.render_card(c, BLK, FRAME))
+for n in (2, 7):
     c = card(n=n)
     c["page"] = f"list-{n:02d}.html"
     open(os.path.join(tmp, c["page"]), "w", encoding="utf-8", newline="\n").write(
@@ -200,6 +210,16 @@ r = subprocess.run([sys.executable, os.path.join(HERE, "card_check.py"), tmp],
 out = (r.stdout or "") + (r.stderr or "")
 check("🔴 EVERY ONE OF THEM IS CLEAN — no collision, nothing clipped, nothing overflowing",
       r.returncode == 0, out[-1200:])
+# CONTROL: the ten-row page, made anyway, does not get through
+for f in os.listdir(tmp):
+    if f.endswith(".html"):
+        os.remove(os.path.join(tmp, f))
+open(os.path.join(tmp, "ten-real.html"), "w", encoding="utf-8", newline="\n").write(
+    ac.render_card(lifted, BLK, FRAME))
+r = subprocess.run([sys.executable, os.path.join(HERE, "card_check.py"), tmp],
+                   capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=400)
+check("CONTROL: ten rows on one card are caught when the page is measured",
+      r.returncode != 0 and "too much on the card" in (r.stdout or "") + (r.stderr or ""), (r.stdout or "")[-300:])
 print("    " + "\n    ".join(l for l in out.splitlines() if l.strip())[:1000])
 
 print(f"\nlong list card: {len(PASS)} passed, {len(FAIL)} failed")

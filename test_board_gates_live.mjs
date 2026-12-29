@@ -45,7 +45,8 @@ const sandbox = {
       get: () => () => undefined, apply: () => undefined }) }) },
   document: {
     getElementById: (id) => (id === "lanes" ? lanes : generic),
-    querySelector: (sel) => (sel in QS ? QS[sel] : null),
+    // a list of selectors ("a, b") finds whichever is on the page, as a browser does
+    querySelector: (sel) => QS[sel.split(/,\s*/).find((s) => s in QS)] ?? null,
     querySelectorAll: () => [],
     addEventListener: () => {}, body: generic,
   },

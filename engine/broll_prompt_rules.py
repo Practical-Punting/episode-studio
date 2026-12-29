@@ -533,8 +533,16 @@ SPREAD_APPLIED = ('"a spread field" said as "spread out" — the prompt already 
 SADDLECLOTH_WORDS = re.compile(r"\bsaddle\s?cloths?\b", re.I)
 
 
+# "No saddlecloth in view" means it (A45): the line that asks for plain ones would draw them in.
+NO_CLOTH_IN_VIEW = re.compile(
+    r"\bno (?:saddle or )?saddle\s?cloths?\b[^.,;]{0,20}\b(?:in (?:view|shot|frame|sight|the picture)|visible|showing|to be seen)\b"
+    r"|\bsaddle\s?cloths? (?:is |are |stays? |kept )?(?:well |completely )?(?:out of (?:view|shot|frame|sight|the picture)|hidden)\b", re.I)
+
+
 def shows_a_saddlecloth(prompt: str) -> bool:
     p = prompt or ""
+    if NO_CLOTH_IN_VIEW.search(p):
+        return False
     return _affirms(SADDLECLOTH_WORDS, p) or is_ridden(p)
 
 
@@ -1466,8 +1474,9 @@ def commission_brief() -> str:
         "produces a racing crouch whatever the horse is doing.\n"
         "  - THE RAIL STANDS BEHIND THE HORSES, never between the camera and them: no "
         "rail in the foreground, no shot through or over the rail.\n"
-        "  - SADDLECLOTHS ARE PLAIN: write 'plain saddlecloths, no numbers' on any ridden "
-        "horse.\n"
+        "  - KEEP SADDLECLOTHS OUT OF VIEW (A45): film horses head on, from behind, from high "
+        "above looking straight down, or so close on hooves, a face or silks that no saddlecloth is in the picture, and "
+        "say so. Where one could still be glimpsed, write 'plain saddlecloths, no numbers'.\n"
         "  - JOCKEY HEADGEAR: '" + headgear_for("one jockey") + "' (use 'her' for a "
         "woman rider). Never 'safety helmet', never 'no peak'.\n"
         "  - OUTDOORS IS ALWAYS a clear, bright blue sunny sky, generously exposed: write '"

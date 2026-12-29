@@ -93,6 +93,25 @@ with tempfile.TemporaryDirectory() as t:
     check(pg == "<p>A <b>last-start</b> win &amp; a last-start loss</p><table><tr><td>laststart</td></tr></table>" and len(fx) == 2,
           "tags and entities survive, the table is untouched, and each fix is listed")
 
+# ── broken sentences joined, and the magazine's NEXT MONTH line left out (A47) ──
+a, b = "<p>It will often provide a pointer one way or the</p>", "<p>other.</p>"
+WHOLE = "<p>It will often provide a pointer one way or the other.</p>"
+for what, page, want, n in (
+        ("EP74's broken sentence is one again", f"{a}\n\n{b}\n<p>Next.</p>", f"{WHOLE}\n<p>Next.</p>", (1, 0, 0)),
+        ("a picture between the halves goes after them", f'{a}\n<img src="f.png">\n{b}', f'{WHOLE}\n<img src="f.png">', (1, 0, 0)),
+        ("three pieces are not guessed at", "<p>Of the</p>\n<p>horses that</p>\n<p>won.</p>", "<p>Of the</p>\n<p>horses that</p>\n<p>won.</p>", (0, 0, 0)),
+        ("a list of short lines stays a list", "<p>Look at</p><p>weight</p><p>distance</p><p>barrier.</p>",
+         "<p>Look at</p><p>weight</p><p>distance</p><p>barrier.</p>", (0, 0, 0)),
+        ("two whole paragraphs stay two", "<p>He won.</p><p>eBay sells it.</p>", "<p>He won.</p><p>eBay sells it.</p>", (0, 0, 0)),
+        ("halves in different boxes are listed, not joined", f'<div class="avoid">{a}</div>{b}', f'<div class="avoid">{a}</div>{b}', (0, 0, 1)),
+        ("EP74's NEXT MONTH line goes", "<p>End.</p>\n<p>NEXT MONTH: The course specialists.</p>", "<p>End.</p>\n", (0, 1, 0)),
+        ("and its empty box, and EP53's and EP70's ways of writing it",
+         '<p>End.</p><div class="tip"><p><b>NEXT MONTH IN PPM:</b> More.</p></div><p>NEXT MONTH. How?</p>', "<p>End.</p>", (0, 2, 0)),
+        ("a sentence of the article that begins Next month stays, and is listed",
+         "<p>Next month, in the final article, I'll tell you.</p>", "<p>Next month, in the final article, I'll tell you.</p>", (0, 0, 1))):
+    got, *lists = sl.tidy_page(page)
+    check(got == want and tuple(map(len, lists)) == n, what + ("" if got == want else f"   GOT {got}"))
+
 # ── the engine, and a real finished PDF ──
 import providers                                                         # noqa: E402
 EP = {"ep_number": 73, "format": None, "title": "Profit Hunt (Part 3)"}
@@ -137,7 +156,10 @@ else:
         was = " ".join(" ".join(p.get_text() for p in fitz.open(old)).split())
         check("laststart" not in words and "laststart" in was and "cards))." in words and "the positive aspects" in words,
               "EP72's hyphens, bracket and stray quote mark are fixed in the finished PDF")
-        check(sl.digits(words) == sl.digits(was), f"every one of the book's {len(sl.digits(was))} figures is the same")
+        tease = was[was.index("NEXT MONTH"):]
+        tease = tease[:tease.index("layoff?") + 7]
+        check("NEXT MONTH" not in words and "MAGAZINE" in said, "EP72's NEXT MONTH line is off the page, and listed")
+        check(sl.digits(words) == sl.digits(was.replace(tease, "")), f"every other figure of the book's {len(sl.digits(was))} is the same")
         check("TYPING SLIPS FIXED IN THE E-BOOK: 4" in said and (d / "ebook/typing-slips.txt").is_file(), "all four are listed in the report")
         check(before == (d / "ebook/body.html").read_bytes(), "the body file is untouched")
         print(said[said.index("TYPING"):])

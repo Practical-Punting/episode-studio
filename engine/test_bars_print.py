@@ -19,6 +19,9 @@ import tempfile
 import numpy as np
 from PIL import Image
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import ep_paths  # noqa: E402
+
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 HERE = pathlib.Path(__file__).resolve().parent
 SCRIPTS = HERE.parent / ".claude/skills/pp-episode-production/scripts"
@@ -63,7 +66,7 @@ def orange_bars(page_dir: pathlib.Path, epj: dict, card: str) -> int:
 
 
 check("the bars block carries the print rule for the highlighted bar", RULE in BLOCK.read_text(encoding="utf-8"))
-ep = next(PP.glob("PP-EP58-*"), None)
+ep = ep_paths.episode_dir(58, PP) if ep_paths.have(58, "docs/episode.json", pp=PP) else None
 if ep is not None:
     epj = json.loads((ep / "docs/episode.json").read_text(encoding="utf-8"))
     export = ep / "overlay/export"

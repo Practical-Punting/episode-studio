@@ -17,11 +17,16 @@ import pathlib
 import subprocess
 import sys
 import time
+from datetime import datetime, timezone
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 ENGINE_DIR = pathlib.Path(__file__).resolve().parent
 MARKER = ENGINE_DIR / "engine.stopped"
 LOCK = ENGINE_DIR / "engine.lock"
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
 
 
 def alive(pid):
@@ -35,8 +40,30 @@ def alive(pid):
     return bool(ok) and code.value == 259
 
 
+def tell_the_board(since) -> None:
+    """Every unfinished episode's card says "Paused for an update" (since), or stops saying it (None).
+
+    Finished episodes are never written to, and a two-person episode is not this engine's. It is written
+    once the engine is down, so nothing else is writing build_state. The hold never depends on it."""
+    try:
+        import rail
+        rows = rail._request("GET", "?select=id,ep_number,build_state&status=not.in.(ready,published)"
+                             + rail.SINGLE_ONLY)
+        for r in rows:
+            state = dict(r.get("build_state") or {})
+            if since:
+                state["engine_paused"] = {"since": since}
+            elif state.pop("engine_paused", None) is None:
+                continue
+            rail._request("PATCH", f"?id=eq.{rail._q(r['id'])}", {"build_state": state}, write=True)
+            print(f"  board: EP{r.get('ep_number')} {'says it is paused for an update' if since else 'is back to normal'}")
+    except Exception as e:                                         # noqa: BLE001
+        print(f"⚠️ the board could not be told ({type(e).__name__}: {e}). The hold itself is unaffected.")
+
+
 def main(argv):
     if "--release" in argv:
+        tell_the_board(None)                        # first, while nothing else can be writing
         if MARKER.exists():
             was = MARKER.read_text(encoding="utf-8").strip()
             MARKER.unlink()
@@ -60,9 +87,11 @@ def main(argv):
         pid = int(LOCK.read_text().strip())
     except Exception:                                              # noqa: BLE001
         print("no engine.lock — nothing running to stop. The hold is in place.")
+        tell_the_board(now())
         return 0
     if not alive(pid):
         print(f"pid {pid} is not running. The hold is in place.")
+        tell_the_board(now())
         return 0
 
     subprocess.run(["taskkill", "/PID", str(pid), "/F"], capture_output=True, text=True)
@@ -71,6 +100,8 @@ def main(argv):
             break
         time.sleep(0.5)
     print(f"pid {pid} {'stopped' if not alive(pid) else 'is STILL RUNNING'}.")
+    if not alive(pid):
+        tell_the_board(now())
     print("⚠️ The engine will NOT be restarted until you run --release.")
     return 0
 

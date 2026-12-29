@@ -686,8 +686,13 @@ def thumbnail_placement_review(ep_dir: Path, png: Path, url: str | None = None,
     ask_once(
         ep_dir / "thumbnail", "placement-reviewed",
         legacy=ep_dir / "thumbnail/.placement-reviewed",   # pre-C3: already answered
-        message=thumbnail_placement_message(png, url,
-                                            *hero_size_and_focus(ep_dir, ep)))
+        message=thumbnail_placement_message(png, url, *hero_size_and_focus(ep_dir, ep)) + _heads_note(ep_dir, "thumbnail"))
+
+
+def _heads_note(ep_dir: Path, *pieces) -> str:
+    import head_clear                                                  # noqa: PLC0415
+    said = head_clear.note(ep_dir, *pieces)
+    return "\n" + said if said else ""
 
 
 # ══ E32 — WHAT A 16:9 WINDOW ACTUALLY DISCARDS ═══════════════════════════════
@@ -1037,9 +1042,9 @@ def stage_thumbnail_hero(ep_dir: Path) -> str:
 #   2. WIDEN THE PICTURE ONLY IF NO CROP CAN FIT THE WHOLE HEAD (`engine/widen_hero.py`,
 #      which refuses when a crop would do), and a widened picture must not cut off anyone
 #      else's head at its edges either.
-# Nothing in the engine knows where a head is (E32: a clever automatic guess is worse than
-# a default a human reviews), so the rule is put IN THE QUESTION the placement review
-# already asks every episode — see HEAD_RULE, used by thumbnail_placement_message.
+# From EP73 `head_clear` finds the heads and does step 1 itself (A48). The rule stays IN THE
+# QUESTION the placement review asks every episode, because a person still has the last look —
+# see HEAD_RULE, used by thumbnail_placement_message.
 HEAD_RULE = (
     "Check every head and hat in the picture is whole — a thumbnail never cuts off a "
     "person's head or hat. If one is cut, the first fix is moving the crop up or down "
@@ -1488,7 +1493,7 @@ def title_placement_review(ep_dir: Path, png: Path, url: str | None = None):
         "Happy? Clear this flag and the build carries on. Not happy? It is one value "
         'in docs/episode.json — "title_card": {"hero_focus": "center 62%"} — which is '
         "exactly what EP12 needed, because its field sits low in the frame. Say so and "
-        "it is one edit and a re-render."))
+        "it is one edit and a re-render.") + _heads_note(ep_dir, "cover", "title"))
 
 
 def title_preview(ep_dir: Path, clip: Path) -> Path:
@@ -2525,6 +2530,9 @@ class MockProvider:
 
     def readable_clips(self, ep) -> dict:
         return {}
+
+    def paint_clip(self, ep, clip: str) -> bool:
+        return False                       # the mock's clips are not pictures
 
     def replace_clip(self, ep, clip: str, why: list) -> str | None:
         return None
@@ -3615,6 +3623,22 @@ class RealProvider:
             cov["picked_scene"] = scene
             path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
+    def _off_the_faces(self, ep, piece: str, page, hero: Path, author) -> None:
+        """Move the photograph so no word crosses a face, cap or helmet (A48). Never stops the build."""
+        if not scene_variety.applies(ep) or not page or not Path(page).is_file() or not hero.is_file():
+            return
+        import head_clear                                              # noqa: PLC0415
+        d = self.dir(ep)
+        try:
+            moved, said = head_clear.place(d, piece, page, hero, turn=lambda: heavy_turn(ep, "placing the picture"))
+        except Exception as e:                                         # noqa: BLE001
+            head_clear.not_looked(d, piece)
+            print(f"    {piece}: the picture was not checked against the words ({type(e).__name__}: {str(e)[:200]})")
+            return
+        print(f"    {said}")
+        if moved:
+            print(f"    {author(d)}")
+
     def render_ebook_cover(self, ep, choice="A") -> str:
         """Build the cover FROM THE PICK: activate the chosen hero (cover.html
         always draws hero.png), re-render from cover-src (never trust a handed
@@ -3657,6 +3681,7 @@ class RealProvider:
         # first and the second of the four Hugh could not clear: it used to say
         # "stage one, then clear this flag" to a browser operator.
         author_missing_cover(d)
+        self._off_the_faces(ep, "cover", src, active, author_missing_cover)
         if src.is_file():
             # The canvas comes from the page, which got it from the template.
             # The old hard-coded 1600x2263 (and the cover-src/cover.png override
@@ -3699,6 +3724,8 @@ class RealProvider:
         # 2a. and the TITLE card, which used to be hand-made on every episode and
         #     halted every one of them with "Card TITLE has no clip in overlay/clips"
         print(f"    {author_missing_title(d)}")
+        self._off_the_faces(ep, "title", next(iter(sorted(export.glob("*title*.html"))), None),
+                            export / "title-hero.png", author_missing_title)
         # 2b. step the type down until it fits, BEFORE the checker judges it. Type
         #     size is a measurement, not a judgement (design §11), so it should never
         #     be a halt. Hand-authored pages are left alone here too.
@@ -3872,6 +3899,8 @@ class RealProvider:
         master = d / "renders/presenter-master.mp4"
         if not master.is_file():
             self._heygen_fetch(ep, master)         # returns only when downloaded
+        import card_review                                             # noqa: PLC0415
+        card_review.set_label("Getting Gordon's finished video ready")
         t["download"] = time.monotonic() - _t0
         _t0 = time.monotonic()
         with heavy_turn(ep, "presenter trim"):
@@ -4003,13 +4032,21 @@ class RealProvider:
             url = (json.load(r).get("data") or {}).get("video_url")
         if not url:
             raise RuntimeError("HeyGen render found but no video_url yet")
+        self._say_fetching()
         self._download_exact(url, master)
+
+    @staticmethod
+    def _say_fetching() -> None:
+        """HeyGen has finished; from here it is only a download, and the board says that (A46)."""
+        import card_review                                             # noqa: PLC0415
+        card_review.set_label("Fetching Gordon's finished video")
 
     def collect_master(self, ep, url: str) -> None:
         """The finished video from the address the connector gave (A35)."""
         master = self.dir(ep) / "renders/presenter-master.mp4"
         if not master.is_file():
             master.parent.mkdir(parents=True, exist_ok=True)
+            self._say_fetching()
             self._download_exact(url, master)
 
     @staticmethod
@@ -4229,9 +4266,8 @@ class RealProvider:
         if still:
             raise EngineFlag(
                 f"Cover {' and '.join(still)} came back with a grey, cloudy or hazy sky twice, and "
-                "every horse episode needs a clear blue one. To use what is there anyway, "
-                "clear this flag. To have new ones made, ask Claude Code for new covers "
-                "before you clear it.")
+                "every horse episode needs a clear blue one. Press “It’s sorted” to KEEP what is "
+                "there. To have new ones made, ask Claude Code for new covers before you press it.")
 
     # ── READABLE WORDS AND SADDLECLOTH NUMBERS (A43, 29 Dec 2026) ────────────────────────
     PLAIN_AGAIN = "Clothing, caps, walls, rails, posts and signs are all plain and blank"
@@ -4305,8 +4341,37 @@ class RealProvider:
             raise EngineFlag(
                 "I tried to get rid of something readable on the cover pictures and could not:\n\n"
                 + "\n".join("  · " + s for s in says) +
-                "\n\nThe one thing to do: to use them anyway, clear this flag. To have new ones "
-                "made, ask Claude Code for new covers before you clear it.")
+                "\n\nThe one thing to do: press “It’s sorted” to KEEP them as they are. To have new ones "
+                "made, ask Claude Code for new covers before you press it.")
+
+    def paint_clip(self, ep, clip: str) -> bool:
+        """A number on a saddlecloth painted out, FREE, before a spare or a remake (A45). True when the
+        painted clip has taken the old one's place. The old one is kept. It is used only when it measures
+        clean AND a fresh reader sees neither a number nor a smudge; anything else changes nothing."""
+        import cloth_clean                                             # noqa: PLC0415
+        import words_check                                             # noqa: PLC0415
+        f = self.dir(ep) / "broll" / f"{clip}.mp4"
+        rec = words_check.Record(self.dir(ep))
+        seeds = rec.paintable(f)
+        if not seeds or rec.marked(f, "paint_tried"):
+            return False
+        rec.mark(f, "paint_tried")
+        away = f.parent / "_rejected"
+        away.mkdir(exist_ok=True)
+        new = away / f"{clip}-painted.mp4"
+        try:
+            with heavy_turn(ep, "painting out a number"):
+                why = cloth_clean.clean(f, seeds, new)
+            why = why or rec.check_painted(new)
+        except Exception as e:                                         # noqa: BLE001
+            why = [f"{type(e).__name__}: {e}"]
+        if why:
+            print(f"    {clip}: painting the number out was not clean enough ({'; '.join(why)})")
+            return False
+        shutil.copyfile(f, away / f"{clip}-before-paint.mp4")
+        new.replace(f)                             # in one move, so the clip is never missing
+        print(f"    {clip}: the number is painted out, and nothing was spent")
+        return True
 
     def readable_clips(self, ep) -> dict:
         """{clip: what can be read in it} for this episode's clips."""
@@ -4317,7 +4382,7 @@ class RealProvider:
         self._remember_the_plan(ep)
         return self._readable(ep, made)
 
-    def replace_clip(self, ep, clip: str, why: list) -> str | None:
+    def replace_clip(self, ep, clip: str, why: list) -> str | None:   # after paint_clip has said no
         """A clean spare of the same kind of scene, or the clip made again once. Returns the job
         to wait for, or None when neither could be had, with the old clip back in its place."""
         import clip_library                                            # noqa: PLC0415
@@ -4334,7 +4399,11 @@ class RealProvider:
                 self._set_broll(ep, clip, prompt=spare["prompt"], library_from=f"Clip-Library/{spare['file']}")
                 print(f"    {clip}: a clean clip from the library takes its place")
                 return f"staged-{clip}"
-            self._save_broll_prompt(ep, clip, self._plainer(entry["prompt"]))
+            again = self._plainer(entry["prompt"])
+            if any(" seconds in" in w for w in why):
+                again += (" Every tool, object and person is in the picture from the first moment to the last, "
+                          "and nothing new appears.")
+            self._save_broll_prompt(ep, clip, again)
             print(f"    {clip}: no clean spare, so it is being made again once")
             return self.submit_broll(ep, clip)
         except EngineFlag as e:                        # over the credit limit, or nothing to make it with
@@ -4872,7 +4941,7 @@ class RealProvider:
         if not png.is_file():
             return None, None
         url = self.publish_thumbnail_preview(ep)
-        return thumbnail_placement_message(png, url, *hero_size_and_focus(d, ep)), url
+        return thumbnail_placement_message(png, url, *hero_size_and_focus(d, ep)) + _heads_note(d, "thumbnail"), url
 
     def listen_to_the_master(self, ep) -> None:
         """Ask the human to LISTEN, once per master. See listen_to_the_master()."""
@@ -4962,6 +5031,7 @@ class RealProvider:
                 f"The engine stages it automatically from {d.name}/ebook/cover-src/"
                 "hero.png, but that file is not there either — so there is no picked "
                 "hero to copy. Pick a cover first; that gate writes it.")
+        self._off_the_faces(ep, "thumbnail", pages[0], hero, author_missing_thumbnail)
         out = d / "output" / f"{ep_folder(ep)}-thumbnail.png"
         out.parent.mkdir(parents=True, exist_ok=True)
         with heavy_turn(ep, "thumbnail"):

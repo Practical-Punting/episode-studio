@@ -1180,7 +1180,7 @@ def _no_readable_clips(ctx, jobs, land):
     ONCE (A43). Jodie is told only when that did not work, and only once: clearing the flag keeps it."""
     gone = ctx.state.setdefault("readable", {})          # clip -> "tried", then "asked"
     for clip, why in ctx.provider.readable_clips(ctx.ep).items():
-        if clip in gone:
+        if clip in gone or ctx.provider.paint_clip(ctx.ep, clip):     # free, so it comes first (A45)
             continue
         paid = not jobs[clip]["job_id"].startswith("staged-")
         gone[clip] = "tried"                             # before the spend, so it can only happen once
@@ -1192,16 +1192,17 @@ def _no_readable_clips(ctx, jobs, land):
             ctx.state["clips_replaced"] = ctx.state.get("clips_replaced", 0) + paid
             ctx.save()
         land(clip, jobs[clip])
-    still = {c: w for c, w in ctx.provider.readable_clips(ctx.ep).items() if gone.get(c) != "asked"}
+    still = {c: w for c, w in ctx.provider.readable_clips(ctx.ep).items()
+             if gone.get(c) != "asked" and not ctx.provider.paint_clip(ctx.ep, c)}
     if still:
         gone.update({c: "asked" for c in still})
         ctx.save()
         raise EngineFlag(
-            "Something can be read in these clips, and I could not get a clean one in their place:\n\n"
+            "A viewer would notice something wrong in these clips, and I could not get a clean one in their place:\n\n"
             + "\n".join(f"  · {c.removeprefix('broll-').replace('-', ' ')}: {'; '.join(w)}"
                         for c, w in still.items()) +
-            "\n\nThe one thing to do: to use them anyway, clear this flag. To have them made again, "
-            "which uses Higgsfield credits, ask Claude Code before you clear it.")
+            "\n\nThe one thing to do: press “It’s sorted” to KEEP these clips as they are. To have them "
+            "made again, which uses Higgsfield credits, ask Claude Code before you press it.")
 
 
 def step_broll_collect(ctx):
@@ -1263,8 +1264,8 @@ def step_broll_collect(ctx):
             names = ", ".join(g.removeprefix("broll-").replace("-", " ") for g in grey)
             raise EngineFlag(
                 f"These racing clips have a grey, cloudy or hazy sky instead of a clear blue one: "
-                f"{names}. To keep them, clear this flag. To have them made again, which "
-                f"uses Higgsfield credits, ask Claude Code before you clear it.")
+                f"{names}. Press “It’s sorted” to KEEP them as they are. To have them made again, which "
+                f"uses Higgsfield credits, ask Claude Code before you press it.")
     return {"spent_credits": spent, "generated": generated}
 
 

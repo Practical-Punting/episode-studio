@@ -47,6 +47,10 @@ try:
     # the page as AUTHORING left it: drop any autofit rule a later run may have written
     import re
     page = re.sub(r"/\*PP-AUTOFIT\*/.*?/\*/PP-AUTOFIT\*/", "", page, flags=re.S)
+    # ...and as the price block drew it THAT DAY. The block has since been given the 36px of air
+    # (.pgap) that cures this card, so the finished page no longer collides; take the air out.
+    assert '<div class="pgap"></div>' in page, "the price block has changed again: re-make this fixture"
+    page = page.replace('<div class="pgap"></div>', "")
     open(os.path.join(dst, PAGE), "w", encoding="utf-8").write(page)
     r = subprocess.run([sys.executable, AUTOFIT, dst, "--only", "c08", "--dry-run"],
                        capture_output=True, text=True, encoding="utf-8", timeout=300,

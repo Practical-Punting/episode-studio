@@ -20,6 +20,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+import ep_paths  # noqa: E402
 import episode_rulings as R  # noqa: E402
 import script_fidelity as sf  # noqa: E402
 
@@ -93,7 +94,7 @@ r = R.check(lift, CAP60, ep60)
 check(any("whole paragraph" in x for x in r), "CONTROL: a lift from a cut EP60 paragraph is caught", str(r)[:120])
 
 print("F. EP61's real last draft")
-draft = Path(r"G:\My Drive\PP Videos\PP-EP61\docs\spoken-words.txt").read_text(encoding="utf-8")
+draft = (ep_paths.episode_dir(61) / "docs/spoken-words.txt").read_text(encoding="utf-8")
 check(sf.check(draft, CAP61, LIC61) == [], "figure check passes on the real draft")
 check(R.check(draft, CAP61, EP61) == [], "rulings check passes on the real draft")
 check(R.notes_problems(CAP61, EP61) == [], "the notes are obeyable (pre-attempt check)")

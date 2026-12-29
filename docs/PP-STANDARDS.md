@@ -797,6 +797,12 @@ surfaced, and the run is recorded in the episode's run log.**
 - 🔎 🔒 **NOTHING READABLE (Jodie, 29 Dec 2026, from EP73; single presenter; A43).** The engine looks at every
   cover and clip full size for words, letters and saddlecloth numbers. A catch gets a clean spare or one
   remake inside the 110 credits; a person is asked only if that fails. `engine/words_check.py`.
+  - 🐎 **PLAN CLIPS THAT CAN'T SHOW A NUMBER (A45):** head on, from behind, looking straight down from high above,
+    hooves, faces, stables, silks with no saddlecloth in view, and still matching the line being spoken.
+  - 🖌 **PAINT BEFORE PAYING (A45):** a number on a saddlecloth is painted out free first (`engine/cloth_clean.py`),
+    and only a clean result is used. Then a spare, then one remake.
+  - 👀 **ONLY WHAT A VIEWER WOULD NOTICE STOPS ANYTHING (A45).** A big saddlecloth number does. Tiny marks on
+    breeches, girths, collars or helmets do not. An object that appears from nowhere mid-clip does.
 - ☀️ 🔒 **BRIGHT BLUE SUNNY SKY, ALWAYS (Jodie, 28 Dec 2026 — RULED, from EP72).** Every horse
   episode's cover, title card and thumbnail, and every outdoor racing clip, needs a clear, bright
   blue sunny sky, **never grey, cloudy, dull or hazy**. **A clear, sunny, PALE blue sky passes** (Jodie,
@@ -1144,6 +1150,8 @@ not, the episode carries no byline.** The test is what the page says, not a hous
   4)`, never the old article's headline. The build reads it back from the finished PDF and stops if it is wrong.
 - ✏️ **CLEAR TYPING SLIPS ARE FIXED AND LISTED, from EP73 (A37):** missing hyphens, stray quote marks, unclosed
   brackets, scanning errors. Never the wording, never a figure. This is the one exception to "no normalising" below.
+- 🧵 🔒 **BROKEN SENTENCES ARE JOINED AND "NEXT MONTH" LINES LEFT OUT, from EP73 (A47):** on the printed page only,
+  and listed with the typing slips. `article_slips.tidy_page`.
 - **"verify" markers are REVIEW-ONLY (locked 25 Jul 2026):** a cell whose source was unreadable renders as a highlighted "verify" during review, and MUST resolve to a real number or the standard insufficient-data dash before approval/publish. `qc_episode.py --episode` HARD-FAILS any build whose e-book source still contains a verify marker.
 - **Cover layout (locked 25 Jul 2026):** built from the canonical `assets/ebook-cover-template.html` — the white band is a FLOW layout (subtitle → byline → footer stack; overlap impossible by construction), and `cover_check.py` auto-FAILS any overlapping or clipped cover text (the EP09 collision). Never position band text with absolute pixel offsets.
 - **📚 SERIES PART TREATMENT (Jodie, 26 Jul 2026).** How "Part N" is set depends on the
@@ -1287,8 +1295,10 @@ not, the episode carries no byline.** The test is what the page says, not a hous
      (outpaint through hf_guard; the original's pixels put back and PROVED unchanged). It refuses
      when a crop would do, and **a widened picture must not cut off anyone else's head at its
      edges either.** EP65 was widened as a trial (2 credits) and Jodie chose the crop instead.
-  - Nothing in the engine knows where a head is (E32), so the rule is asked in the placement
-    review every episode raises (`providers.HEAD_RULE`). ⚠️ The Higgsfield `outpaint` model does
+  - 🧢 **FROM EP73 THE ENGINE DOES STEP 1 ITSELF (A48):** it finds every head and moves the picture so that no
+    word crosses a face, cap or helmet and no person's head is cut, on the title card, thumbnail and e-book cover
+    (`engine/head_clear.py`). A position a person sets afterwards stays. The question is still asked in the
+    placement review (`providers.HEAD_RULE`), and says so when a face could not be cleared. ⚠️ The Higgsfield `outpaint` model does
     NOT keep the original's pixels — it redraws the whole frame (EP65: ~16% larger, her face
     12/255 different) — which is why the widening re-registers and re-pastes the original.
 - Bold Anton caps, colour-split headline, orange eyebrow, small WHITE-wordmark logo in a corner. The thumbnail text is a HOOK (3–5 words), different from — but not contradicting — the title. Strategy/curiosity only; no odds/guarantees.
