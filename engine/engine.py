@@ -340,6 +340,18 @@ STEP_LABEL = {
 }
 
 
+SENDING_LABEL = "Sending to HeyGen, nothing for you to do"
+
+
+def step_label(ep, name) -> str:
+    """What the board says a step is doing. On an automatic episode the render step never says
+    "start now": the engine sends it (Jodie, 29 Dec 2026, A39: "that was really confusing")."""
+    if (name == "render_gate" and auto_start.started(ep)
+            and ((ep.get("build_state") or {}).get("heygen") or {}).get("status") != "manual"):
+        return SENDING_LABEL
+    return STEP_LABEL.get(name, name)
+
+
 # --- the order guard (R5: the order can't silently regress) -----------------
 def order_warn(ctx, what):
     """Name the breach AND the locked order, loudly, in the log and durably in
@@ -986,13 +998,18 @@ def step_render_gate(ctx):
     nn = ctx.ep.get("ep_number")
     name = (f"PP-EP{int(nn):02d} — {ctx.ep.get('title') or 'Untitled'}"
             if nn is not None else (ctx.ep.get("title") or "Untitled"))
-    ctx.ep_set({"heygen_name": name})
     if auto_start.started(ctx.ep) and not ctx.mock:
-        if send_to_heygen(ctx, name) == "sent":
+        # THE NAME GOES ON THE BOARD AFTER THE SEND, NOT BEFORE (A39). A board tab left open on
+        # older code reads "building, with a project name, not started" as "Your turn".
+        how = send_to_heygen(ctx, name)
+        ctx.ep_set({"heygen_name": name})
+        if how == "sent":
             rail.progress(ctx.id, "HeyGen is making Gordon's video (I keep building)", 16)
             log(f">> {name!r} is with HeyGen, video {ctx.ep.get('heygen_video_id')}; carrying on")
             return {"heygen_name": name, "heygen_video_id": ctx.ep.get("heygen_video_id")}
         log(f"   the automatic way can't be used: {ctx.state['heygen'].get('why')}")
+    else:
+        ctx.ep_set({"heygen_name": name})
     ctx.stamp("render_offered_at")
     rail.progress(ctx.id, "Your turn — start the HeyGen render (I keep building)", 16)
     log(f">> RENDER GATE OPEN — start Gordon's render for {name!r} NOW; "
@@ -1173,7 +1190,7 @@ def step_broll_collect(ctx):
         if grey:
             names = ", ".join(g.removeprefix("broll-").replace("-", " ") for g in grey)
             raise EngineFlag(
-                f"These racing clips have a grey or pale sky instead of a bright blue one: "
+                f"These racing clips have a grey, cloudy or hazy sky instead of a clear blue one: "
                 f"{names}. To keep them, clear this flag. To have them made again, which "
                 f"uses Higgsfield credits, ask Claude Code before you clear it.")
     return {"spent_credits": spent, "generated": generated}
@@ -1837,6 +1854,8 @@ def step_youtube_copy(ctx):
     pointer the rail refuses anyway, three retries later, with a database error in
     the operator's box.
     """
+    if not ctx.mock:
+        ctx.refresh()                    # the search words may have been typed since (A40)
     out = ctx.provider.save_youtube_copy(ctx.ep)
     try:
         text = Path(out).read_text(encoding="utf-8")
@@ -2152,7 +2171,7 @@ def _say_step(ctx, name) -> None:
     episode along, and inventing a number here would be a second thing to keep
     true (CLAUDE.md fault #2).
     """
-    rail.progress(ctx.id, STEP_LABEL.get(name, name), ctx.ep.get("progress_pct") or 0)
+    rail.progress(ctx.id, step_label(ctx.ep, name), ctx.ep.get("progress_pct") or 0)
 
 
 def flag_and_wait(ctx, name, message):
@@ -2424,7 +2443,7 @@ def _run_phase_steps(ctx, status, steps, lo, hi, side):
         # exactly this step from the checkpoint (23 Nov 2026).
         _code_changed_exit(ctx, f"before {name}")
         pct = lo + (hi - lo) * i // max(1, len(steps) - 1)
-        rail.progress(ctx.id, f"{STEP_LABEL[name]} — {i + 1} of {len(steps)}", pct)
+        rail.progress(ctx.id, f"{step_label(ctx.ep, name)} — {i + 1} of {len(steps)}", pct)
         log(f"-- step {name} ({status})")
         run_step(ctx, name)
 

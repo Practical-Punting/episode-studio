@@ -326,7 +326,7 @@ class Sender:
         rec = self.st_of_script()
         if not rec or rec.get("script_sha256") != sr.sha(self.script):
             raise RuntimeError("this script has not passed its check, so it is not sent")
-        self.say("Sending to HeyGen")
+        self.say("Sending to HeyGen, nothing for you to do")
         try:
             parts = self.preflight()
         except CantSend as e:

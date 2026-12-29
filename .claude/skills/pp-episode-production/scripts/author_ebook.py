@@ -1999,6 +1999,8 @@ def main():
                     help="rewrite a page that already carries the generated marker")
     ap.add_argument("--check-only", action="store_true",
                     help="run the fidelity gate and write nothing")
+    ap.add_argument("--title", default=None,
+                    help="the BOARD's title; the printed heading is made from it (A36)")
     a = ap.parse_args()
 
     ep_dir = os.path.dirname(os.path.abspath(a.episode_json))
@@ -2028,6 +2030,20 @@ def main():
     article, sanctioned = apply_sanctioned(article, ep_dir)
     for line in sanctioned:
         print(f"    sanctioned: {line}", file=sys.stderr)
+
+    # THE BOARD'S TITLE HEADS THE BOOK (A36, from EP73). The engine passes it; a rebuild by hand
+    # falls back to the episode file's own title, so it can never quietly print the old headline.
+    import ebook_heading as eh                                           # noqa: PLC0415
+    ep_no = re.sub(r"\D", "", str(ep.get("episode") or "")) \
+        if re.fullmatch(r"(PP-)?EP\d+", str(ep.get("episode") or "")) else None
+    title = a.title or (ep.get("title") if eh.applies(ep_no, ep.get("format")) else None)
+    heading, headline = None, (blocks[0].strip().strip("*").strip() if blocks else "")
+    if title:
+        try:
+            heading = eh.book_heading(title)
+        except eh.HeadingError as e:
+            raise Halt(str(e))
+        body = eh.for_the_check(body, heading, headline)
 
     # THE CHART SLOTS ARE FILLED BEFORE ANYTHING LOOKS AT THE BODY, so every check
     # downstream sees the page as it will print. `body.html` on disk is untouched —
@@ -2104,6 +2120,22 @@ def main():
             + (f"{len(lifted)} chart(s) LIFTED from the capture into a slot the body "
                f"declared — no cell was re-typed. " if lifted else "")
             + f"The check is in author_ebook.py and it HARD-FAILS; it is not advisory. -->")
+    # BELOW THE GATE, ON THE PRINTED PAGE ONLY (A36, A37). The body and the capture are untouched.
+    if heading:
+        import article_slips                                             # noqa: PLC0415
+        cap_file = source_article_path(ep, ep_dir)
+        first = open(cap_file, encoding="utf-8").readline()
+        try:
+            body, fixed, asked = article_slips.repair_page(body, os.path.dirname(cap_file), cap_file)
+            body = eh.set_heading(body, heading,
+                                  [headline] + ([first[2:]] if first.startswith("# ") else []))
+        except (eh.HeadingError, ValueError) as e:
+            raise Halt(str(e))
+        slips = article_slips.report(fixed, asked)
+        with open(os.path.join(a.out_dir, "typing-slips.txt"), "w", encoding="utf-8",
+                  newline="\n") as fh:
+            fh.write(slips + "\n")
+        report += [f"heading: {heading}", slips]
     page = tpl.replace(SLOT_BODY, head + "\n" + mark_speakers(mark_headings(body),
                                                              speaker_classes(ep)))
 

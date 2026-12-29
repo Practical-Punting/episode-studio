@@ -1454,6 +1454,6 @@ def commission_brief() -> str:
         "woman rider). Never 'safety helmet', never 'no peak'.\n"
         "  - OUTDOORS IS ALWAYS a clear, bright blue sunny sky, generously exposed: write '"
         + LIGHTING_OUTDOOR + "'. Never golden hour, a low or late sun, sunset, overcast, "
-        "grey, pale or hazy. Indoors is warm window and lamp light.\n"
+        "grey, cloudy or hazy. Indoors is warm window and lamp light.\n"
         "  - Subject first; keep each prompt short — a prompt is a description of a "
         "photograph, not a list of requirements.\n\n")

@@ -155,9 +155,49 @@ def ruled_as_it_stands(epj: dict) -> bool:
     return set_by_hand(epj) and pack.get("youtube_title_ruled") == pack["youtube_title"].strip()
 
 
+# --- A SERIES EPISODE ENDS WITH HUGH'S SEARCH WORDS (A40, Jodie, 29 Dec 2026) ----
+#     "Profit Hunt Part 3: Last-Start Clues | Horse Racing Statistics"
+# Single-presenter horse episodes from EP73. The search words are the episode's own setting: they
+# are in the board row's youtube_title, typed on the start card. They are NEVER made up here, and
+# the standing channel line is not a stand-in for them. No words yet: the title is not decided.
+SERIES_FROM_EP = 73
+YOUTUBE_LIMIT = 100
+NO_WORDS = "Hugh's search words are missing"
+
+
+def series_head(epj: dict) -> str | None:
+    """'Profit Hunt Part 3: Last-Start Clues', or None when this rule is not for this episode."""
+    m = re.fullmatch(r"(?:PP-)?EP(\d+)", str(epj.get("episode") or "").strip())
+    if not m or int(m.group(1)) < SERIES_FROM_EP or epj.get("format") == "two-way":
+        return None
+    name, part, line = _the_one_part_reader(epj.get("title") or "")
+    line = line or str((epj.get("packaging") or {}).get("byline") or "").strip()
+    return f"{name} {part}: {line}" if part and line else None
+
+
+def search_words(title: str) -> str:
+    """What follows the last ' | ', or "" when there is nothing of the episode's own there."""
+    head, bar, words = (title or "").strip().rpartition(SEP)
+    words = words.strip() if bar and head.strip() else ""
+    return "" if words == CHANNEL_LINE else words
+
+
 def decided(epj: dict) -> str:
-    """THE title: the one a person set, or the house form for every other episode."""
-    return epj["packaging"]["youtube_title"].strip() if set_by_hand(epj) else derive_from(epj)
+    """THE title: the one a person set, a series title with its search words, or the house form."""
+    if set_by_hand(epj):
+        return epj["packaging"]["youtube_title"].strip()
+    if series_head(epj):
+        yt = str((epj.get("packaging") or {}).get("youtube_title") or "").strip()
+        if not search_words(yt):
+            raise Halt(f"{NO_WORDS}, so this series title is not finished: "
+                       f"{series_head(epj) + SEP + '…'!r}. They are never made up.")
+        return yt
+    return derive_from(epj)
+
+
+def own_ending(epj: dict) -> bool:
+    """True when the title does not end with the standing channel line, and should not."""
+    return set_by_hand(epj) or bool(series_head(epj))
 
 
 # --- ONE NAME EVERYWHERE A VIEWER LOOKS --------------------------------------
@@ -249,7 +289,7 @@ def episode_names(epj: dict) -> dict:
     yt = (pack.get("youtube_title") or "")
     if yt.endswith(SEP + CHANNEL_LINE):
         yt = yt[: -len(SEP + CHANNEL_LINE)]
-    elif set_by_hand(epj):
+    elif own_ending(epj):
         yt = yt.rsplit(SEP, 1)[0]      # her own ending; the NAME in front of it is still checked
     return {
         "episode.json -> title": epj.get("title") or "",
@@ -375,7 +415,9 @@ def main():
         epj = json.load(open(a.check[0], encoding="utf-8"))
         title = decided(epj)
         text = open(a.check[1], encoding="utf-8").read()
-        problems = check_text(text, title, house_form=not set_by_hand(epj))
+        problems = check_text(text, title, house_form=not own_ending(epj))
+        if series_head(epj) and len(title) > YOUTUBE_LIMIT:
+            problems.append(f"the title is {len(title)} characters and YouTube takes {YOUTUBE_LIMIT}")
         problems += check_one_name(epj)
         stored = ((epj.get("packaging") or {}).get("youtube_title") or "").strip()
         if stored and stored != title:

@@ -1253,6 +1253,11 @@ def seat_packaging_from_rail(ep, ep_dir: Path) -> str:
     want_yt = _yt.derive(title)
     if _yt.set_by_hand(epj):
         want_yt = (ep.get("youtube_title") or "").strip() or _yt.decided(epj)
+    elif _yt.series_head(epj):
+        # A40: the board's own title, words and all, exactly as it stands. With no search words on
+        # the board yet it is the name alone, and save_youtube_copy asks for them.
+        on_board = (ep.get("youtube_title") or "").strip()
+        want_yt = on_board if _yt.search_words(on_board) else _yt.series_head(epj)
     if (pack.get("youtube_title") or "").strip() != want_yt:
         changed.append(f"packaging.youtube_title {str(pack.get('youtube_title'))[:40]!r} "
                        f"-> {want_yt!r}")
@@ -1546,7 +1551,7 @@ def render_ebook_figures(ep_dir: Path) -> str:
     return (r.stdout or "").strip()
 
 
-def author_missing_ebook(ep_dir: Path) -> str:
+def author_missing_ebook(ep_dir: Path, title: str | None = None) -> str:
     """Author the e-book source page, and RUN THE FIDELITY GATE.
 
     Two jobs in one call, on purpose. The shell, the layout and the figures are
@@ -1561,7 +1566,8 @@ def author_missing_ebook(ep_dir: Path) -> str:
     """
     r = subprocess.run(
         [sys.executable, str(SKILL_DIR / "scripts/author_ebook.py"),
-         str(ep_dir / "docs/episode.json"), str(ep_dir / "ebook")],
+         str(ep_dir / "docs/episode.json"), str(ep_dir / "ebook"),
+         *(["--title", title] if title else [])],
         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180)
     if r.returncode:
         raise EngineFlag(
@@ -1570,6 +1576,33 @@ def author_missing_ebook(ep_dir: Path) -> str:
             "names either the field to fix or the exact word where the body departs "
             f"from the source article.\n{(r.stderr or r.stdout).strip()[-1400:]}")
     return (r.stdout or "").strip()
+
+
+def _heading_title(ep) -> str | None:
+    """The board title the e-book must be headed with, or None where A36 does not apply."""
+    sys.path.insert(0, str(SKILL_DIR / "scripts"))
+    import ebook_heading                                                 # noqa: PLC0415
+    if not ebook_heading.applies(ep.get("ep_number"), ep.get("format")):
+        return None
+    if not str(ep.get("title") or "").strip():
+        raise EngineFlag("The board has no title for this episode, so the e-book has no heading.\n"
+                         "The one thing to do: type the title on the board, then clear this flag.")
+    return str(ep["title"]).strip()
+
+
+def assert_ebook_heading(pdf, ep) -> str:
+    """Page 2 of the FINISHED book is headed with the board title, or nothing is published (A36)."""
+    title = _heading_title(ep)
+    if title is None:
+        return "e-book heading: the older rule, not checked"
+    import ebook_heading                                                 # noqa: PLC0415
+    try:
+        return ebook_heading.check_pdf(pdf, title)
+    except ebook_heading.HeadingError as e:
+        raise EngineFlag(
+            f"The e-book is finished but its heading is wrong, so it has not been published.\n"
+            f"{str(e)[:1].upper()}{str(e)[1:]}.\n"
+            f"Clearing this flag builds it again. If it comes back, it is one for Claude Code.")
 
 
 def _ebook_vocabulary_note() -> str:
@@ -4015,7 +4048,7 @@ class RealProvider:
                  "midday sun")
 
     def _reject_grey_skies(self, ep, made) -> None:
-        """A cover just made with a grey, pale or hazy sky is made again, ONCE.
+        """A cover just made with a grey, cloudy or hazy sky is made again, ONCE.
 
         ☀️ Jodie, 28 Dec 2026: every horse episode's cover has a clear, bright blue sunny
         sky. Only pictures made in THIS call are judged, never one a person staged. The
@@ -4041,8 +4074,8 @@ class RealProvider:
         still = [k[-1] for k, _, _ in grey()]
         if still:
             raise EngineFlag(
-                f"Cover {' and '.join(still)} came back with a grey or pale sky twice, and "
-                "every horse episode needs a bright blue one. To use what is there anyway, "
+                f"Cover {' and '.join(still)} came back with a grey, cloudy or hazy sky twice, and "
+                "every horse episode needs a clear blue one. To use what is there anyway, "
                 "clear this flag. To have new ones made, ask Claude Code for new covers "
                 "before you clear it.")
 
@@ -4456,7 +4489,7 @@ class RealProvider:
                     print(f"    (commission detail, for the log: "
                           f"{com._safe(h.detail)})", flush=True)
                 raise EngineFlag(h.message)
-        print(f"    {author_missing_ebook(d)}")
+        print(f"    {author_missing_ebook(d, _heading_title(ep))}")
         src = d / "ebook" / f"{ep_folder(ep)}-ebook-source.html"
         if not src.exists():
             # Authoring succeeded but the page is not where it should be — that can
@@ -4472,6 +4505,7 @@ class RealProvider:
         out = d / "output" / f"{ep_folder(ep)}-ebook.pdf"
         with heavy_turn(ep, "e-book PDF"):
             self.py("build_ebook.py", src, out, cwd=d, timeout=600)
+        print(f"    {assert_ebook_heading(out, ep)}")
         return str(out)
 
     def publish_thumbnail_preview(self, ep) -> str | None:
@@ -4719,7 +4753,8 @@ class RealProvider:
             "asks a question is a halt wearing a text file's clothes, and the "
             "title is derived, not chosen.\n"
             "EXCEPTION: if docs/episode.json has packaging.youtube_title_set_by, a person has "
-            "set the title. Line 1 is then packaging.youtube_title EXACTLY as written there, "
+            "set the title, and a Part X episode from EP73 ends with Hugh's own search words. "
+            "Either way line 1 is packaging.youtube_title EXACTLY as written there, "
             "with no channel line added.\n"
             "Leave the e-book link as the placeholder the kit specifies — a human "
             "pastes the real one at upload.\n"
@@ -5210,8 +5245,18 @@ class RealProvider:
         # The title on the board may have been set by hand since the cards were built. Seat it
         # again first, so the copy is written with it and can never overwrite it with an older one.
         epj = self.epjson(ep)
-        if (epj.get("packaging") or {}).get("youtube_title_set_by"):
+        sys.path.insert(0, str(SKILL_DIR / "scripts"))
+        import youtube_title as _yt
+        if (epj.get("packaging") or {}).get("youtube_title_set_by") or _yt.series_head(epj):
             print(f"    {seat_packaging_from_rail(ep, d)}")
+            epj = self.epjson(ep)
+            if _yt.series_head(epj) and not _yt.set_by_hand(epj) \
+                    and not _yt.search_words(epj["packaging"].get("youtube_title")):
+                raise EngineFlag(
+                    f"The YouTube title still needs Hugh's search words. So far it is "
+                    f"\u201c{_yt.series_head(epj)}\u201d, and I don't make them up.\n"
+                    f"The one thing to do: type them in the search words box on this card, press "
+                    f"Save, then clear this flag.")
         hits = list((d / "output").glob("*youtube*.txt"))
         # 🔴 ON BY DEFAULT, IN CODE, FOR THIS ONE STEP — 6 Aug 2026.
         # Jodie: "I want the youtube copy thing fixed please!"
