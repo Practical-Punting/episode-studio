@@ -127,7 +127,7 @@ import auto_start                              # noqa: E402  which episodes run 
 import heavy_slot                              # noqa: E402  every heavy step's turn (23 Nov 2026)
 from providers import (EngineFlag, JobFailed, MockProvider, RealProvider, ep_folder,
                        assert_standing_assets, pasteable_description,
-                       youtube_title_line,
+                       youtube_title_line, assert_names_are_the_boards,
                        assert_capture_for_script, find_capture, SKILL_DIR,
                        answer_pending_gates, ask_once, parse_cover_pick)
 
@@ -835,6 +835,18 @@ def _preflight_variety(ctx) -> list[str]:
     return ["scene variety: two different covers, every clip its own kind"]
 
 
+def _preflight_names(ctx) -> list[str]:
+    """The board's title, byline, hook and YouTube title, word for word (A44). The board is read
+    again here: she may have changed a name while the writer was working."""
+    if ctx.mock:
+        return ["names: skipped"]
+    try:
+        ctx.refresh()                    # a repair is then told the newest names too
+    except Exception as e:                                         # noqa: BLE001
+        log(f"   names: the board could not be read again ({type(e).__name__}); using the last read")
+    return [assert_names_are_the_boards(ctx.ep, ctx.provider.dir(ctx.ep))]
+
+
 def _epjson_gate(ctx) -> list[str]:
     """Run the build's OWN two gates and return their blocker lines. [] = pass.
 
@@ -866,7 +878,8 @@ def _epjson_gate(ctx) -> list[str]:
             log(f"   {line}")
     except EngineFlag as f:
         return list(getattr(f, "blockers", None) or [str(f)])
-    for fn in (_preflight_config, _preflight_cards, _preflight_card_gaps, _preflight_variety):
+    for fn in (_preflight_names, _preflight_config, _preflight_cards, _preflight_card_gaps,
+               _preflight_variety):
         try:
             for line in fn(ctx):
                 log(f"   {line}")

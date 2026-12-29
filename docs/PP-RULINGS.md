@@ -1491,3 +1491,20 @@ get by.
 
 **Enforced:** `engine/words_check.py`, `engine/clip_library.py`. `engine/test_readable_words.py`.
 **Does NOT bring back** a b-roll approval step.
+
+## A44 · 🏷 THE BOARD NAMES THE EPISODE, WORD FOR WORD, FROM EP73 · **Jodie**
+
+EP73 and EP74's settings carried names nobody chose ("The Distance Element", "Finding Each Runner's Best
+Trip"). The writer of `episode.json` had never been given the board's names, so it wrote its own.
+
+1. The writer is given the board's title, byline, hook and YouTube title, and uses them exactly.
+2. The file is compared with the board as it stands at that moment. One different word sends it back, and if it
+   still differs the build stops. If a name changes on the board later, the file takes it before any page is made.
+3. The e-book title is name, part, colon, byline: `Distance Part 1: Finding a Horse's Best Trip`.
+4. **A one-word name is not split into two colours.** `DISTANCE` in white, `PART 1` in orange under it.
+5. The article's old headline stays only where the article is being credited.
+
+**Covers** every episode with a number from EP73. A two-person episode keeps its own YouTube title rule (A40).
+
+**Enforced:** `providers.board_names` is the one statement of the names; the writer's brief, the copying and
+the check all read it. `engine/test_board_names.py`.

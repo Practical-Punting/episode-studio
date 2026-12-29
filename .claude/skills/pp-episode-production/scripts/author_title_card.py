@@ -116,7 +116,7 @@ def check(ep):
     cov = ep.get("cover") or {}
     pack = ep.get("packaging") or {}
     for k in ("title_setup", "title_payoff"):
-        if not cov.get(k):
+        if not cov.get(k) and not (k == "title_payoff" and pg.one_word(pack.get("hook"))):
             raise Halt(
                 f"episode.json -> cover.{k} is missing or empty, and it IS half of the "
                 f"title card's headline. The card's colour split comes from cover.* so "

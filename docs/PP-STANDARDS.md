@@ -102,6 +102,9 @@ it takes effect. Clearing the red flag alone will NOT rebuild anything.**
    🔒 **A series' YouTube title, from EP73 (A40):** `Profit Hunt Part 3: Last-Start Clues | Horse Racing
    Statistics`. Name and part, colon, subtitle, then Hugh's search words from the start card. Missing
    words are asked for, never made up.
+   🔒 **The board names the episode, word for word, from EP73 (A44).** Whoever writes `episode.json` is given
+   the board's title, byline, hook and YouTube title. The build stops if they differ. A one-word name is not
+   split: white, with the part in orange under it.
 1a. **🔒 THE EPISODE TAKES THE SOURCE PAGE'S OWN HEADLINE. A SERIES IS EXPRESSED ONLY
    BY THE PART LINE.** *(Jodie, 5 August 2026, evening — with Hugh.)*
    > ### "As a general rule we do need to stick with the article headlines.

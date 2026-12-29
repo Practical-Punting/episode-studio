@@ -260,7 +260,12 @@ def main():                                                            # noqa: C
              "hero_a_scene": _scene("horse-wash", "ground level", "silver", "teal"),
              "hero_b_prompt": "A jockey laughing.",
              "hero_b_scene": _scene("jockey-laughing", "medium", "purple", "orange")}
-    (place / "docs/episode.json").write_text(json.dumps({
+    # And, from EP73, the board's own names (A44): this episode is called "A Test".
+    cover.update(title_setup="A", title_payoff="TEST")
+    names = {"title": "A Test", "thumbnail": {"l1": "A", "l2": "TEST"},
+             "packaging": {"hook": "A Test", "byline": "", "ebook_title": "A Test",
+                           "youtube_title": "A Test | How to Win at Horse Racing"}}
+    (place / "docs/episode.json").write_text(json.dumps({**names,
         "source": "Test article. Verbatim source: "
                   "docs/EP99-source-article-test.md",
         "cover": cover, "cards": []}), encoding="utf-8")
@@ -302,7 +307,7 @@ def main():                                                            # noqa: C
             if src:
                 shutil.copyfile(src, d / "docs/episode.json")
             else:
-                (d / "docs/episode.json").write_text(json.dumps({
+                (d / "docs/episode.json").write_text(json.dumps({**names,
                     "source": "Test article. Verbatim source: "
                               "docs/EP98-source-article-test.md",
                     "cover": cover, "cards": []}), encoding="utf-8")
