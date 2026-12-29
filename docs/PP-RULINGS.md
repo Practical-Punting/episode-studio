@@ -1615,3 +1615,16 @@ episode.** It sits in EP75's `broll/_rejected/`, which nothing is ever taken fro
 **The engine's own checks are on the branch `barrier-rule`** and go in when EP75 and EP76 are not building, so as
 not to interrupt them: `scene_variety.shows_a_barrier`, `words_check.OBJECT_PROMPT`. `test_scene_variety.py`,
 `test_readable_words.py`.
+
+## A51 · ↻ A STEP THAT STARTS AGAIN SAYS SO ON THE BOARD · **Jodie**, 29 Dec 2026
+
+1. **A step that didn't finish and is being tried again says so on the board**: which try it is, why the last one
+   stopped, and when the first one began. From the third try it gives the one thing to do.
+2. **A program that runs out of time is stopped together with everything it started.**
+3. **The credits on the board come from the episode's spend record**, never from a count of clips.
+
+**The case:** EP76. A text search in the word matching never ended on "one point one seconds slower than…". It ran out
+of time every 30 minutes, left its helper running, and began again. The board looked normal.
+**Does NOT cover** a step waiting on a person, or one let go on purpose so new code can load.
+**Enforced:** `engine.note_starting_again`, `proc_tree.py`, `engine.credits_spent`. `test_starting_again.py`,
+`test_align_number_fold.py`.

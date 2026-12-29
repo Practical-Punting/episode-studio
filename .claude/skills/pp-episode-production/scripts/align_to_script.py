@@ -235,7 +235,10 @@ def say_figures(text):
     text = re.sub(r"(?<![\d$,.])(?:1[89]\d\d|20[1-9]\d)(?![\d%]|[.,]\d)", year, text)
     text = re.sub(r"(?<!\$)\b(\d[\d,]*)\.(\d+)\b", lambda m: (
         m.group(1) + " point " + " ".join(int_words(int(c)) for c in m.group(2))), text)
-    text = re.sub(r"(point (?:[a-z]+ ?)+?)\s*%", r"\1 per cent", text)
+    # Each word needs its own space in front, so there is ONE way to read a run of words. With the
+    # space optional there were billions, and "one point one seconds slower than ..." never came back:
+    # EP76 sat here for 30 minutes a try (29 Dec 2026).
+    text = re.sub(r"(point(?: [a-z]+)+)\s*%", r"\1 per cent", text)
     return spoken_form(text)
 
 

@@ -15,6 +15,7 @@ Run: python engine/test_align_number_fold.py
 """
 from __future__ import annotations
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -142,9 +143,27 @@ def main():
                         ("in 1993 and 1986", "in nineteen ninety three and nineteen eighty six"),
                         ("in 1905 and 2004", "in nineteen oh five and two thousand four"),
                         ("300 horses", "three hundred horses"),
+                        ("2.5 % more", "two point five per cent more"),
                         ("$1,993", "one thousand nine hundred and ninety three dollars")):
         got = A.say_figures(wrote)
         check(f"{wrote!r} is timed as it is said", got == said, got)
+    # EP76, 29 Dec 2026: ordinary words after "point" sent this search round for ever. In its own
+    # process, so an endless one is a failure here and not a test that never ends.
+    print("\n-- ordinary words after 'point' come straight back --")
+    child = ("import sys; sys.path.insert(0, sys.argv[1]); import align_to_script as A; "
+             "[A.say_figures(x) for x in sys.argv[2:]]; print('back')")
+    real = ["Almurtajaz ran one point one seconds slower than Our Poetic Prince. And Our Poetic Prince won",
+            "ran 1.1 seconds slower than our poetic prince and our poetic prince was carrying more weight",
+            "one hundred, and one point is deducted for each extra fifth of a second required by a horse",
+            "one point " + "and another " * 2000]
+    for text in real:
+        try:
+            r = subprocess.run([sys.executable, "-c", child, str(Path(A.__file__).parent), text],
+                               capture_output=True, text=True, timeout=10)
+            got = r.stdout.strip() or r.stderr[-200:]
+        except subprocess.TimeoutExpired:
+            got = "never came back"
+        check(f"{text[:48]!r}", got == "back", got)
     src = Path(A.__file__).with_name("align_srt.py").read_text(encoding="utf-8")
     call, step = src.find('seg["text"] = say_figures(seg["text"])'), src.find("whisperx.align(")
     check("align_srt spells them out BEFORE it aligns", 0 < call < step)

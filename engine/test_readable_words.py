@@ -246,7 +246,7 @@ CLIPS = [("broll-race", "tight-finish", HORSES, b"zero"), ("broll-page", "cookin
 
 def ctx(p, ep, clips=CLIPS):
     jobs = {t: {"job_id": f"job-{t}", "polls": 1, "file": "x"} for t, *_ in clips}
-    return SimpleNamespace(ep=ep, provider=p, state={"jobs": {"broll": jobs}}, save=lambda: None, check_alive=lambda: None,
+    return SimpleNamespace(mock=False, ep=ep, provider=p, state={"jobs": {"broll": jobs}}, save=lambda: None, check_alive=lambda: None,
                            ep_set=lambda f: None)
 
 

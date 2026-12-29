@@ -553,6 +553,15 @@ function queuedBehind(ep, all) {
   return "Waiting for " + busy.slice(0, -1).join(", ") + " or " + busy[busy.length - 1] + " to finish";
 }
 
+/* A STEP THAT DID NOT FINISH AND IS BEING TRIED AGAIN (29 Dec 2026). Each new try resets the step's
+ * clock and its sentence, so without this a step going round in circles looks like one doing well. */
+function startingAgain(ep, cur) {
+  const t = (ep.build_state || {}).tries;
+  if (!t || t.step !== cur.step || !(t.n > 1) || ep.needs_look) return null;
+  return { n: t.n, why: t.why || "it stopped before it finished", since: t.since,
+           what: cur.label || t.label || stepName(ep, cur.step) || "This step" };
+}
+
 function stepState(ep) {
   const cur = (ep.build_state || {}).current;
   if (!cur || !cur.started_at) return null;          // nothing in flight to judge
@@ -576,7 +585,7 @@ function stepState(ep) {
   const working = Math.max(0, ran - waited);
   const out = { step: cur.step || "this step", ran: ran, budget: cur.budget_s,
                 label: cur.label || null, waited: waited, working: working,
-                waitingOn: cur.waiting_on || null };
+                waitingOn: cur.waiting_on || null, again: startingAgain(ep, cur) };
 
   // A finished episode is never stuck, whatever marker was left behind.
   if (DONE_STATUSES.indexOf(ep.status) !== -1) return { ...out, state: "working" };
@@ -637,6 +646,7 @@ function stageLine(ep) {
   if (ss && ss.state === "stuck") {
     return "Stuck — " + (stepName(ep, ss.step) || ss.step);
   }
+  if (ss && ss.again) return "Trying again (try " + ss.again.n + ") — " + ss.again.what;
   const early = askedEarly(ep);
   if (early) {
     const doing = ss && ss.waitingOn ? waitingFor(ss.waitingOn)
@@ -1758,6 +1768,15 @@ function cardFor(ep) {
       " Nothing is waiting on you — no flag is up — so it is not going to finish by " +
       "itself. Restarting the engine picks it up where it left off and loses nothing." +
       "</div></div>";
+  }
+
+  if (ss && ss.again && !engineStopped(ep) && !enginePaused(ep)) {
+    const a = ss.again;
+    h += '<div class="stuckbox"><div class="stuck-t">↻ This step has started again — try ' + esc(a.n) + "</div>" +
+      '<div class="stuck-m">' + esc(a.what) + ". The last try didn't work: " + esc(a.why) + "." +
+      (a.since ? " The first try began " + esc(ago(a.since)) + " ago." : "") +
+      (a.n < 3 ? " There is nothing for you to do yet." :
+        " The one thing to do: tell Claude Code that this step keeps starting again.") + "</div></div>";
   }
 
   if (askingToListen(ep)) {

@@ -37,6 +37,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import broll_prompt_rules                      # the b-roll standing lines (EP24 onward)
+import proc_tree
 import scene_variety                             # covers and clips that are not samey (A41, A42)
 import check_page_images                       # the general "does every <img> resolve"
 import downloads_sweep                         # ~/Downloads by NAME, never by recency
@@ -1611,6 +1612,9 @@ def _shipping_srt(ep_dir: Path):
     return None, "!! no SRT found — the video ships with NO captions"
 
 
+ALIGN_LIMIT_S = 900        # the slowest of 38 real ones took 455 s (measured 29 Dec 2026)
+
+
 def align_to_script(ep_dir: Path) -> str:
     """Write renders/aligned.srt — OUR words, the AUDIO's timings — at ingest.
 
@@ -1619,9 +1623,7 @@ def align_to_script(ep_dir: Path) -> str:
     constructed SRT by default. It verifies itself after writing and raises rather
     than leaving a half-good timing file where everything downstream would trust it.
     """
-    r = subprocess.run(
-        [sys.executable, str(SKILL_DIR / "scripts/align_to_script.py"), str(ep_dir)],
-        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1800)
+    r = proc_tree.run([sys.executable, SKILL_DIR / "scripts/align_to_script.py", ep_dir], timeout=ALIGN_LIMIT_S)
     if r.returncode:
         raise EngineFlag(
             "Could not align the script to the master's audio, so renders/aligned.srt was "
@@ -2816,9 +2818,7 @@ class RealProvider:
         engine's reader thread with a UnicodeDecodeError. A stricter decode is a
         behaviour change, not a tidy-up.
         """
-        r = subprocess.run([str(a) for a in args], cwd=str(cwd), capture_output=True,
-                           text=True, encoding="utf-8", errors="replace",
-                           timeout=timeout or self.PASS_TIMEOUT)
+        r = proc_tree.run(args, cwd=str(cwd), timeout=timeout or self.PASS_TIMEOUT)
         if r.returncode != 0:
             err = (r.stderr or r.stdout or "").strip()[-tail:]
             raise RuntimeError(f"{Path(str(args[0])).name if not str(args[0]).endswith('py') else Path(str(args[1])).name} "
