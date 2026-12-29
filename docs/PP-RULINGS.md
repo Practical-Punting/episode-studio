@@ -1636,7 +1636,8 @@ of time every 30 minutes, left its helper running, and began again. The board lo
    paragraph.
 2. **A table never splits across pages**, and stays with the line that introduces it. More than 30 rows is set smaller.
 3. **Words Jodie changes in one book** go in that episode's `docs/ebook-changes.json`: the exact words, what they become,
-   and who ruled it. Never shared between episodes.
+   and who ruled it. Never shared between episodes. When a picture's card quotes a rule that several lists share, the
+   same file says which one it goes with, and only a place the card quotes can be named.
 4. All of it is on the printed page only, and every edit is listed in the QC report. The captured article and the body
    file are not changed, and are still checked character for character.
 

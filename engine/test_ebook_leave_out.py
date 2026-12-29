@@ -81,6 +81,26 @@ check(got == "<p>beat him by between seven &amp; eight lengths at &lt;set&gt; we
 check(raises(lambda: ee.apply("<p>by 7.5 lengths</p>", [], [C]), "0 times"), "a change that finds nothing is a stop")
 check(raises(lambda: ee.apply("<p>about 7.5 lengths</p>", [], [{**C, "ruled": ""}]), "who decided"), "a change with nobody's name on it is refused")
 
+print("-- a picture whose card quotes a rule several systems share (EP75) --")
+import author_ebook as ae                                                # noqa: E402
+RULE = "If three or more qualifiers, pass the race."
+ART2 = ["1. Tick off any runner which has won.", f"2. {RULE}", "1. Consider only last-start winners.", f"2. {RULE}"]
+EP2 = {"figures": [{"n": 3, "card": "C3"}], "cards": [{"id": "C3", "trace": {"a": RULE}}]}
+ITEMS = [("", []), ("", [3]), ("", []), ("", [])]
+
+
+def placed(decided):
+    try:
+        return ae.check_figure_placement(EP2, ART2, ITEMS, [3], decided)
+    except ae.Halt as e:
+        return f"HALT {e}"
+
+
+check("is a tie" in placed(None), "CONTROL: with nothing decided it still stops", placed(None))
+check("figure 3->list 1, item 2" in placed({"3": [1, 2]}), "the decision settles it", placed({"3": [1, 2]}))
+check("is a tie" in placed({"3": [2, 1]}), "a place the card does not quote settles nothing", placed({"3": [2, 1]}))
+check("but sits in" in placed({"3": [2, 2]}), "and the picture must really sit where it was decided", placed({"3": [2, 2]}))
+
 print("-- the finished PDF --")
 TPL = (SK / "assets/ebook-template.html").read_text(encoding="utf-8")
 STYLE = re.search(r"<style>.*?</style>", TPL, re.S).group(0)

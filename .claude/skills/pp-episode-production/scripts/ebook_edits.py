@@ -4,6 +4,7 @@
 Two files in the episode's docs folder:
   script-notes.txt    the board's script notes, written by the engine. Every "Leave out:" line comes off the page.
   ebook-changes.json  {"changes": [{"find", "replace", "ruled"}]}: exact words, this episode only, and who ruled it.
+                      "figures": {"3": [2, 5]} settles which list and rule a picture goes with, when several tie.
 
 Below the fidelity gate and on the printed page only, like A36, A37 and A47: the captured article and body.html are
 never touched, and body.html is still checked against the article character for character. Every edit is listed.
@@ -102,8 +103,14 @@ def for_episode(docs: str, capture: str):
             raise EditError(problems[0])
     f = os.path.join(docs, CHANGES)
     if os.path.isfile(f):
-        changes = json.load(open(f, encoding="utf-8"))["changes"]
+        changes = json.load(open(f, encoding="utf-8")).get("changes", [])
     return cuts, changes
+
+
+def figure_places(docs: str) -> dict:
+    """{"3": [list, item]} from ebook-changes.json. It can only settle a tie, never move a picture elsewhere."""
+    f = os.path.join(docs, CHANGES)
+    return json.load(open(f, encoding="utf-8")).get("figures", {}) if os.path.isfile(f) else {}
 
 
 def report(left, changed) -> str:

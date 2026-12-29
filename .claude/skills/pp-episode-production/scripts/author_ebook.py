@@ -1439,7 +1439,7 @@ def check_list_shape(art: list[str], items, ols):
             f"number — the article's own numbering")
 
 
-def check_figure_placement(ep, art: list[str], items, figures):
+def check_figure_placement(ep, art: list[str], items, figures, decided=None):
     """A figure belongs BESIDE THE TIP IT ILLUSTRATES, and the card says which one.
 
     🔴 EP25's six figures were all placed after the last tip, where they illustrate
@@ -1455,6 +1455,7 @@ def check_figure_placement(ep, art: list[str], items, figures):
     """
     if not items:
         return None
+    decided = decided or {}          # {"3": [list, item]}: which side of a TIE it is, from ebook-changes.json
     numbered = [(i, split_number(p)) for i, p in enumerate(art)]
     tips = [(num, words) for _i, (num, words) in numbered if num is not None]
     # 🔴 POSITION, NOT PRINTED NUMBER. (EP29, 16 Aug 2026 — the same fault as the list
@@ -1522,8 +1523,11 @@ def check_figure_placement(ep, art: list[str], items, figures):
         top = max(score.values())
         best = sorted(p for p in score if score[p] == top)
         if len(best) > 1:
-            ties.append((n, best))
-            continue
+            said = [p for p in best if [lists[p] + 1, tips[p][0]] == decided.get(str(n))]
+            if not said:             # nothing decided, or it names a place the card does not quote
+                ties.append((n, best))
+                continue
+            best = said
         where[n] = best[0]
     if ties:
         bits = []
@@ -2084,13 +2088,15 @@ def main():
     # message is the useful one when both are wrong.
     report = [f"chart lift: {line}" for line in lifted]
     report += [r for r in (check_list_shape(article, items, ols),) if r]
+    import ebook_edits                                                   # noqa: PLC0415
     fidelity, pos = check_fidelity(prose, quoted, ep, article, headings, figures, tables,
                                    notes)
     report += [fidelity, check_figures(figures, ep)]
     if sanctioned:
         report.append(f"sanctioned cuts applied to the article side ({len(sanctioned)}): "
                       + "; ".join(sanctioned))
-    report += [r for r in (check_figure_placement(ep, article, items, figures),) if r]
+    report += [r for r in (check_figure_placement(ep, article, items, figures,
+                                                  ebook_edits.figure_places(ep_dir)),) if r]
     # WHERE THE CHART SITS. Asked after the words are proved, because "this chart is in
     # the wrong place" is only worth saying about a chart that is the right chart.
     art_tables = [b for b in blocks if MD_TABLE.match(re.sub(r"\s+", " ", b))]
@@ -2125,7 +2131,6 @@ def main():
         import article_slips                                             # noqa: PLC0415
         cap_file = source_article_path(ep, ep_dir)
         first = open(cap_file, encoding="utf-8").readline()
-        import ebook_edits                                               # noqa: PLC0415
         engine = os.path.join(HERE, "..", "..", "..", "..", "engine")
         if engine not in sys.path:
             sys.path.insert(0, engine)
