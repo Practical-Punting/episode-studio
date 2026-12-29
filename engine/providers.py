@@ -1664,6 +1664,17 @@ def render_ebook_figures(ep_dir: Path) -> str:
     return (r.stdout or "").strip()
 
 
+def hand_over_script_notes(ep_dir: Path, ep) -> str:
+    """The board's script notes, put where the e-book reads them, so its "Leave out:" lines are cut there too (A52).
+
+    A file, not an argument, so a book rebuilt by hand cannot quietly print the lines again."""
+    notes = str(ep["script_notes"] or "").strip()
+    f = ep_dir / "docs" / "script-notes.txt"
+    if notes or f.is_file():
+        f.write_text(notes + "\n", encoding="utf-8")
+    return f"script notes for the e-book: {len(notes.splitlines())} line(s)"
+
+
 def author_missing_ebook(ep_dir: Path, title: str | None = None) -> str:
     """Author the e-book source page, and RUN THE FIDELITY GATE.
 
@@ -4881,6 +4892,8 @@ class RealProvider:
                     print(f"    (commission detail, for the log: "
                           f"{com._safe(h.detail)})", flush=True)
                 raise EngineFlag(h.message)
+        if _heading_title(ep):
+            print(f"    {hand_over_script_notes(d, ep)}")
         print(f"    {author_missing_ebook(d, _heading_title(ep))}")
         src = d / "ebook" / f"{ep_folder(ep)}-ebook-source.html"
         if not src.exists():

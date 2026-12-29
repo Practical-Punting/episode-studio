@@ -1628,3 +1628,20 @@ of time every 30 minutes, left its helper running, and began again. The board lo
 **Does NOT cover** a step waiting on a person, or one let go on purpose so new code can load.
 **Enforced:** `engine.note_starting_again`, `proc_tree.py`, `engine.credits_spent`. `test_starting_again.py`,
 `test_align_number_fold.py`.
+
+## A52 · ✂️ "LEAVE OUT" LINES COME OUT OF THE E-BOOK TOO, AND A TABLE NEVER SPLITS · **Jodie**, 29 Dec 2026
+
+1. **Every "Leave out:" line in the script notes is cut from the e-book as well as from Gordon's script.** A finished
+   sentence takes out that sentence only, so a line nobody marked stays. The first words of a paragraph take out the
+   paragraph.
+2. **A table never splits across pages**, and stays with the line that introduces it. More than 30 rows is set smaller.
+3. **Words Jodie changes in one book** go in that episode's `docs/ebook-changes.json`: the exact words, what they become,
+   and who ruled it. Never shared between episodes.
+4. All of it is on the printed page only, and every edit is listed in the QC report. The captured article and the body
+   file are not changed, and are still checked character for character.
+
+**NARROWS** A27 and "we reproduce, we do not improve", for words a person has ruled on and nothing else.
+**The case:** EP76's book printed six lines her notes leave out, and split both its tables.
+**Does NOT cover** two-person episodes, or books already finished.
+**Enforced:** `ebook_edits.py`, `episode_rulings.book_cuts`, and `build_ebook.py`, which reads the finished PDF.
+`engine/test_ebook_leave_out.py`.

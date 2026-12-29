@@ -3,7 +3,7 @@
 # Renders with WeasyPrint (base_url = the HTML's folder so images/logo resolve),
 # then QCs: page count, live links, and that every content page carries the
 # header logo. Exits non-zero if a check fails.
-import os, sys, pathlib
+import os, re, sys, pathlib
 
 # 🔴 STDOUT IS A PIPE WHEN THE ENGINE RUNS THIS, AND A PIPE IS cp1252 ON WINDOWS.
 # (18 Aug 2026 — a regression introduced the same day, by me, and caught by a benchmark
@@ -29,6 +29,9 @@ if os.path.isdir(GTK):
     os.add_dll_directory(GTK)
 
 from weasyprint import HTML
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import ebook_edits
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
 doc_pdf = HTML(filename=str(SRC), base_url=str(SRC.parent)).render()
@@ -84,6 +87,12 @@ if not any("gamblinghelponline" in (u or "") for u in links):
     problems.append("no gamblinghelponline.org.au link found")
 if not any((u or "").startswith("mailto:") for u in links):
     problems.append("no mailto: link found")
+
+# A52: no table on two pages, and nothing the script notes leave out
+problems += ebook_edits.split_tables(doc_pdf)
+problems += [f"the script notes leave this out and it is still in the book: {w[:60]}" for w in ebook_edits.still_there(
+    SRC.read_text(encoding="utf-8"),
+    " ".join(re.sub(r"Practical Punting\s+·\s+practicalpunting\.com\.au\s*\d*", "", p.get_text()) for p in doc))]
 
 # header logo: content pages (2..n-1) should each have an image in the top strip
 for i in range(1, n-1):

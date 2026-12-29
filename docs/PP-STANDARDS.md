@@ -1150,6 +1150,7 @@ not, the episode carries no byline.** The test is what the page says, not a hous
   4)`, never the old article's headline. The build reads it back from the finished PDF and stops if it is wrong.
 - ✏️ **CLEAR TYPING SLIPS ARE FIXED AND LISTED, from EP73 (A37):** missing hyphens, stray quote marks, unclosed
   brackets, scanning errors. Never the wording, never a figure. This is the one exception to "no normalising" below.
+- ✂️ 🔒 **"LEAVE OUT" LINES IN THE SCRIPT NOTES COME OUT OF THE E-BOOK TOO, AND A TABLE NEVER SPLITS (A52).**
 - 🧵 🔒 **BROKEN SENTENCES ARE JOINED AND "NEXT MONTH" LINES LEFT OUT, from EP73 (A47):** on the printed page only,
   and listed with the typing slips. `article_slips.tidy_page`.
 - **"verify" markers are REVIEW-ONLY (locked 25 Jul 2026):** a cell whose source was unreadable renders as a highlighted "verify" during review, and MUST resolve to a real number or the standard insufficient-data dash before approval/publish. `qc_episode.py --episode` HARD-FAILS any build whose e-book source still contains a verify marker.

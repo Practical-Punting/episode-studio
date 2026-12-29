@@ -197,6 +197,21 @@ def _check(old, new, edits):
             raise ValueError("a typing-slip fix changed the author's words")
 
 
+def read_block(inner: str):
+    """(visible text, where each character sits in the markup). A <br> reads as a new line."""
+    text, spans = "", []
+    for p in PIECE.finditer(inner):
+        s = p.group(0)
+        if s.startswith("<"):
+            s = "\n" if re.match(r"<br\b", s) else ""
+        elif s.startswith("&") and len(s) > 1:
+            s = html.unescape(s)
+        for ch in s:
+            text += ch
+            spans.append(p.span())
+    return text, spans + [(len(inner), len(inner))]
+
+
 def repair_page(body: str, folder: str, this_file: str):
     """(body, fixed, asked). Works on the visible words and leaves every tag where it was."""
     books = corpus(folder)
@@ -208,17 +223,7 @@ def repair_page(body: str, folder: str, this_file: str):
         inner = m.group(2)
         if "<table" in inner:
             return m.group(0)
-        text, spans = "", []
-        for p in PIECE.finditer(inner):
-            s = p.group(0)
-            if s.startswith("<"):
-                s = "\n" if re.match(r"<br\b", s) else ""
-            elif s.startswith("&") and len(s) > 1:
-                s = html.unescape(s)
-            for ch in s:
-                text += ch
-                spans.append(p.span())
-        spans.append((len(inner), len(inner)))
+        text, spans = read_block(inner)
         flat = text.replace("\n", " ")
         edits, asks = find(flat, here, all_)
         _check(flat, apply(flat, edits), edits)

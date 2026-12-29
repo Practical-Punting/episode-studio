@@ -2125,18 +2125,29 @@ def main():
         import article_slips                                             # noqa: PLC0415
         cap_file = source_article_path(ep, ep_dir)
         first = open(cap_file, encoding="utf-8").readline()
+        import ebook_edits                                               # noqa: PLC0415
+        engine = os.path.join(HERE, "..", "..", "..", "..", "engine")
+        if engine not in sys.path:
+            sys.path.insert(0, engine)
         try:
+            cuts, changes = ebook_edits.for_episode(ep_dir, open(cap_file, encoding="utf-8").read())
+            body, left, changed = ebook_edits.apply(body, cuts, changes)          # A52
             body, joined, dropped, odd = article_slips.tidy_page(body)            # A47
             body, fixed, asked = article_slips.repair_page(body, os.path.dirname(cap_file), cap_file)
             body = eh.set_heading(body, heading,
                                   [headline] + ([first[2:]] if first.startswith("# ") else []))
         except (eh.HeadingError, ValueError) as e:
             raise Halt(str(e))
-        slips = article_slips.report(fixed, odd + asked, joined, dropped)
+        slips = (ebook_edits.report(left, changed) + "\n"
+                 + article_slips.report(fixed, odd + asked, joined, dropped))
+        head += "\n" + ebook_edits.mark(cuts)
         with open(os.path.join(a.out_dir, "typing-slips.txt"), "w", encoding="utf-8",
                   newline="\n") as fh:
             fh.write(slips + "\n")
         report += [f"heading: {heading}", slips]
+    # A TABLE NEVER SPLITS (A52). More than 30 rows would not fit one page at the usual size.
+    body = CHART_TABLE.sub(lambda m: m.group(0).replace('class="chart"', 'class="chart long"', 1)
+                           if m.group(2).count("<tr") > 30 else m.group(0), body)
     page = tpl.replace(SLOT_BODY, head + "\n" + mark_speakers(mark_headings(body),
                                                              speaker_classes(ep)))
 

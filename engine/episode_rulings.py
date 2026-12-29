@@ -66,15 +66,19 @@ def leave_out_quotes(notes: str) -> list[str]:
     One line per paragraph. The opening words may be in straight or curly quotes, or
     bare; a trailing "…" or "..." is the operator saying "and the rest", not text.
     """
+    return [q for q, _ in _quoted_lines(notes)]
+
+
+def _quoted_lines(notes: str) -> list[tuple[str, str]]:
+    """[(the quote without its closing punctuation, the quote as typed)]."""
     out = []
     for line in (notes or "").splitlines():
         m = _LEAVE_OUT.match(line)
-        if not m:
-            continue
-        rest = m.group(1)
-        q = _QUOTED.search(rest)
-        out.append(_TRAIL.sub("", q.group(1) if q else rest).strip())
-    return [q for q in out if q]
+        if m:
+            q = _QUOTED.search(m.group(1))
+            typed = (q.group(1) if q else m.group(1)).strip()
+            out.append((_TRAIL.sub("", typed).strip(), typed))
+    return [(q, typed) for q, typed in out if q]
 
 
 def licensed_notes(ep) -> str:
@@ -160,6 +164,29 @@ def cuts(capture_text: str, notes: str) -> list[tuple[str, int, tuple[int, int] 
         else:
             out.append((q, i, _span(paras[i], q)))
     return out
+
+
+def book_cuts(capture_text: str, notes: str) -> tuple[list[tuple[str, bool]], list[str]]:
+    """What the "Leave out:" lines take out of the E-BOOK (A52): [(the article's own words, whole paragraph?)].
+
+    The same quotes, found by the same `resolve`. One difference from `cuts`: a FINISHED sentence takes out that
+    sentence and no more, even when it opens its paragraph, because the book must not lose a line nobody marked
+    (EP76: "The faster the time, the better the speed rating."). An unfinished quote that opens a paragraph is
+    naming the paragraph, as it always has."""
+    paras, typed = paragraphs(capture_text), dict(_quoted_lines(notes))
+    found, problems = resolve(capture_text, notes)
+    out = []
+    for q, i in found:
+        p, nq, np = paras[i], norm_words(q), norm_words(paras[i])
+        finished = bool(re.search(r"[.!?][\"'’”)]*$", typed[q])) and not typed[q].endswith("...")
+        span = _span(p, q)
+        if nq == np or span is None or (np[:len(nq)] == nq and not finished):
+            out.append((p, True))
+            continue
+        a, b = span
+        b += len(re.match(r"[.!?)\"'’”]*", p[b:]).group(0)) if finished else 0
+        out.append((p[a:b], False))
+    return out, problems
 
 
 def notes_problems(capture_text: str, ep) -> list[str]:
