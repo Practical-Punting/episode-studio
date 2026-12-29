@@ -37,6 +37,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import broll_prompt_rules                      # the b-roll standing lines (EP24 onward)
+import scene_variety                             # covers and clips that are not samey (A41, A42)
 import check_page_images                       # the general "does every <img> resolve"
 import downloads_sweep                         # ~/Downloads by NAME, never by recency
 import heavy_slot                              # every heavy job takes its turn (23 Nov 2026)
@@ -2423,6 +2424,15 @@ class MockProvider:
     def grey_racing_clips(self, ep) -> list[str]:
         return []                          # the mock's clips are not pictures
 
+    def readable_clips(self, ep) -> dict:
+        return {}
+
+    def replace_clip(self, ep, clip: str, why: list) -> str | None:
+        return None
+
+    def save_spare_clips(self, ep) -> list[str]:
+        return []
+
     def cards_ready_for_the_film(self, ep) -> None:
         self._work()                       # the mock commissions nobody
 
@@ -2912,6 +2922,8 @@ class RealProvider:
         epj = json.loads(epj_path.read_text(encoding="utf-8"))
         cover = epj.setdefault("cover", {})
         old_a, old_b = cover.get("hero_a_prompt"), cover.get("hero_b_prompt")
+        varied = scene_variety.applies(ep)
+        old_scenes = {k: cover.get(k) for k in ("hero_a_scene", "hero_b_scene")}
         rnd = int((ep or {}).get("cover_round") or 1)
 
         capture = find_capture(self.pp, ep["ep_number"])
@@ -2941,10 +2953,14 @@ class RealProvider:
               "  · Australian crowd mix (A15) where people are shown\n"
               "  · NO TEXT, NO WORDS, NO LETTERING, NO NUMERALS, NO LOGOS, NO BRAND "
               "NAMES anywhere in the image\n"
-              "  · clear open space in the upper third for a title\n"
-              "  · A and B must be TWO DIFFERENT COMPOSITIONS, not two takes of one\n\n"
+              "  · A and B must be TWO DIFFERENT COMPOSITIONS, not two takes of one\n"
+            + ("\n" + scene_variety.cover_brief([], her_note=True)
+               + "WHAT SHE ASKED FOR BEATS ANYTHING ABOVE.\n\n" if varied else
+               "  · clear open space in the upper third for a title\n\n")
             + f"WRITE THEM INTO {epj_path} as cover.hero_a_prompt and "
-              f"cover.hero_b_prompt, leaving every other key in that file exactly as it "
+              f"cover.hero_b_prompt"
+              + (" with cover.hero_a_scene and cover.hero_b_scene beside them" if varied else "")
+              + f", leaving every other key in that file exactly as it "
               f"is. Do not touch any other file.\n\n"
             + com.verdict_instructions())
 
@@ -2963,16 +2979,26 @@ class RealProvider:
                 return None
             return epj_path
 
-        com.commission(
-            prompt=prompt, place=d, find_artefact=find,
-            what=f"two fresh cover prompts for round {rnd}, from Jodie's notes",
-            add_dirs=[str(self.pp / "docs")],
-            timeout=com.TIMEOUT_S, log=print)
+        def write(followup=None):
+            return com.commission(
+                prompt=prompt + ("\n\n" + followup if followup else ""), place=d, find_artefact=find,
+                what=f"two fresh cover prompts for round {rnd}, from Jodie's notes",
+                add_dirs=[str(self.pp / "docs")],
+                timeout=com.TIMEOUT_S, log=print)
+        if varied:
+            com.commission_with_repair(
+                attempt=write, what="two fresh cover ideas", attempts=2, log=print,
+                gate=lambda: scene_variety.cover_faults(
+                    json.loads(epj_path.read_text(encoding="utf-8")).get("cover") or {}, [], False))
+        else:
+            write()
 
         back = json.loads(epj_path.read_text(encoding="utf-8"))["cover"]
         if old_a and not back.get("_rejected_hero_a_prompt"):
             back["_rejected_hero_a_prompt"] = old_a
             back["_rejected_hero_b_prompt"] = old_b
+        if varied:                            # an earlier pair can still be picked: keep its scenes
+            back.setdefault("scenes_by_round", {})[str(rnd - 1)] = old_scenes
         back["_prompts_why"] = (
             f"REWRITTEN for cover round {rnd} from Jodie's own note: "
             f"{note or '(no note given)'}. The rejected prompts are kept above because "
@@ -3465,6 +3491,21 @@ class RealProvider:
         hero_a, hero_b, active = self._hero_paths(ep, rnd)
         return (hero_b if letter == "B" else hero_a), active
 
+    def _note_the_picked_scene(self, ep, choice) -> None:
+        """Which scene is really on this cover, so the next episodes can steer clear of it (A41)."""
+        if not scene_variety.applies(ep):
+            return
+        letter, rnd = parse_cover_pick(choice, ep.get("cover_round")) or ("A", None)
+        now = int(ep.get("cover_round") or 1)
+        path = self.dir(ep) / "docs/episode.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        cov = data.setdefault("cover", {})
+        pair = cov if int(rnd or now) == now else (cov.get("scenes_by_round") or {}).get(str(rnd)) or {}
+        scene = pair.get(f"hero_{letter.lower()}_scene")
+        if scene and cov.get("picked_scene") != scene:
+            cov["picked_scene"] = scene
+            path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
     def render_ebook_cover(self, ep, choice="A") -> str:
         """Build the cover FROM THE PICK: activate the chosen hero (cover.html
         always draws hero.png), re-render from cover-src (never trust a handed
@@ -3486,6 +3527,7 @@ class RealProvider:
         # cover, so halting them would break a path that has always worked.
         if pick.is_file():
             shutil.copyfile(pick, active)          # hero.png = the picked hero
+            self._note_the_picked_scene(ep, choice)
         elif not (int((ep or {}).get("cover_round") or 1) <= 1 and active.is_file()):
             raise EngineFlag(
                 f"You picked cover {str(choice).strip().upper()}, but the picture it "
@@ -4026,6 +4068,7 @@ class RealProvider:
         if want:
             self._generate_heroes(ep, want)
             self._reject_grey_skies(ep, want)
+        self._reject_readable_covers(ep)
         if not active.is_file():
             shutil.copyfile(hero_a, active)        # A is active until a pick lands
         a, b = d / "thumbnail/cover-A.png", d / "thumbnail/cover-B.png"
@@ -4079,6 +4122,158 @@ class RealProvider:
                 "clear this flag. To have new ones made, ask Claude Code for new covers "
                 "before you clear it.")
 
+    # ── READABLE WORDS AND SADDLECLOTH NUMBERS (A43, 29 Dec 2026) ────────────────────────
+    PLAIN_AGAIN = "Clothing, caps, walls, rails, posts and signs are all plain and blank"
+    PAGES = re.compile(r"\b(?:pages?|form ?guides?|newspapers?|magazines?|racebooks?|books?|notebooks?|papers?)\b", re.I)
+
+    @classmethod
+    def _plainer(cls, prompt: str) -> str:
+        """The same picture, asked for again with nothing on it to read. It adds only facts about
+        what is already in the picture, never a page or a horse that was not there."""
+        lines = [cls.PLAIN_AGAIN]
+        if cls.PAGES.search(prompt):
+            lines.append("The printed side of every page is turned right away from the camera, so only "
+                         "plain blank backs show")
+        if broll_prompt_rules.shows_actual_horses(prompt):
+            lines.append("Each saddlecloth is one flat, solid colour from edge to edge with nothing on it")
+        return f"{prompt.rstrip().rstrip('.')}. " + ". ".join(lines) + "."
+
+    def _readable(self, ep, items: dict) -> dict:
+        """{name: what can be read} for these files. Never passes one that nobody looked at."""
+        import words_check                                             # noqa: PLC0415
+        rec = words_check.Record(self.dir(ep))
+        for go in (1, 2):
+            try:
+                return rec.check(items)
+            except Exception as e:                                     # noqa: BLE001
+                print(f"    the look for readable words stopped (go {go}): {type(e).__name__}: {e}")
+        raise EngineFlag(
+            "I could not finish checking this episode's pictures for readable words and numbers, so "
+            "I have not used them yet. Nothing is known to be wrong with them.\n\n"
+            "The one thing to do: clear this flag, and I will look again.")
+
+    def _reject_readable_covers(self, ep) -> None:
+        """A cover with anything readable on it is made again ONCE, inside the credit limit. Asked
+        of whichever pair is on offer, so a restart can't slip one past."""
+        import words_check                                             # noqa: PLC0415
+        if not scene_variety.applies(ep):
+            return
+        a, b, _ = self._hero_paths(ep)
+        paths = {"hero_A": a, "hero_B": b}
+        rec = words_check.Record(self.dir(ep))
+        bad = self._readable(ep, paths)
+        prompts = dict(zip(("hero_A", "hero_B"), self._cover_prompts(ep)))
+        again = [k for k in bad if self.PLAIN_AGAIN not in prompts[k]
+                 and not words_check.Record(self.dir(ep)).marked(paths[k], "asked")]
+        for k in again:
+            print(f"    {k}: readable: {'; '.join(bad[k])} — making it again once")
+            prompts[k] = self._plainer(prompts[k])
+        if again:
+            self._save_cover_prompts(ep, prompts["hero_A"], prompts["hero_B"])
+            for k in again:
+                old = paths[k].with_name(f"{paths[k].stem}-readable{paths[k].suffix}")
+                paths[k].replace(old)
+                try:
+                    self._generate_heroes(ep, [(k, paths[k])])
+                except EngineFlag as e:                # over the credit limit: keep what there is
+                    print(f"    {k} was not made again: {e}")
+                finally:
+                    if not paths[k].is_file():
+                        shutil.copyfile(old, paths[k])
+            bad = self._readable(ep, paths)
+        rec = words_check.Record(self.dir(ep))
+        still = [k for k in bad if not rec.marked(paths[k], "asked")]
+        import sky_check                                               # noqa: PLC0415
+        grey = [k for k in again if k not in still and broll_prompt_rules.wants_a_blue_sky(prompts[k])
+                and sky_check.picture(paths[k])]
+        for k in still:
+            rec.mark(paths[k], "asked")
+        if still or grey:
+            says = [f"Cover {k[-1]}: {'; '.join(bad[k])}" for k in still] + [
+                f"Cover {k[-1]}: the new one has a grey, cloudy or hazy sky" for k in grey]
+            raise EngineFlag(
+                "I tried to get rid of something readable on the cover pictures and could not:\n\n"
+                + "\n".join("  · " + s for s in says) +
+                "\n\nThe one thing to do: to use them anyway, clear this flag. To have new ones "
+                "made, ask Claude Code for new covers before you clear it.")
+
+    def readable_clips(self, ep) -> dict:
+        """{clip: what can be read in it} for this episode's clips."""
+        if not scene_variety.applies(ep):
+            return {}
+        d = self.dir(ep) / "broll"
+        made = {c: d / f"{c}.mp4" for c in self.broll_plan(ep) if (d / f"{c}.mp4").is_file()}
+        self._remember_the_plan(ep)
+        return self._readable(ep, made)
+
+    def replace_clip(self, ep, clip: str, why: list) -> str | None:
+        """A clean spare of the same kind of scene, or the clip made again once. Returns the job
+        to wait for, or None when neither could be had, with the old clip back in its place."""
+        import clip_library                                            # noqa: PLC0415
+        entry = next(b for b in self.epjson(ep)["broll"] if b["target"] == clip)
+        f = self.dir(ep) / "broll" / f"{clip}.mp4"
+        away = f.parent / "_rejected" / f"{clip}-readable.mp4"
+        away.parent.mkdir(exist_ok=True)
+        print(f"    {clip}: readable: {'; '.join(why)}")
+        f.replace(away)
+        try:
+            spare = clip_library.spare(self.pp, entry.get("kind"))
+            if spare:
+                clip_library.take(self.pp, spare, int(ep["ep_number"]), f)
+                self._set_broll(ep, clip, prompt=spare["prompt"], library_from=f"Clip-Library/{spare['file']}")
+                print(f"    {clip}: a clean clip from the library takes its place")
+                return f"staged-{clip}"
+            self._save_broll_prompt(ep, clip, self._plainer(entry["prompt"]))
+            print(f"    {clip}: no clean spare, so it is being made again once")
+            return self.submit_broll(ep, clip)
+        except EngineFlag as e:                        # over the credit limit, or nothing to make it with
+            print(f"    {clip} was not made again: {e}")
+            away.replace(f)
+            return None
+        except Exception:
+            if not f.is_file():
+                away.replace(f)
+            raise
+
+    def _set_broll(self, ep, clip: str, **values) -> None:
+        path = self.dir(ep) / "docs/episode.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        next(b for b in data["broll"] if b["target"] == clip).update(values)
+        path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    def _remember_the_plan(self, ep) -> None:
+        """What every clip was made to show, so one dropped from the plan later still has it."""
+        p = self.dir(ep) / "docs/clips-made.json"
+        book = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
+        now = {b["target"]: {"kind": b.get("kind"), "prompt": b.get("prompt") or ""}
+               for b in self.epjson(ep).get("broll") or [] if not b.get("library_from")}
+        if any(book.get(k) != v for k, v in now.items()):
+            p.write_text(json.dumps({**book, **now}, indent=1, ensure_ascii=False), encoding="utf-8")
+
+    def save_spare_clips(self, ep) -> list[str]:
+        """Clips this episode made and is not using go to the clip library, if they are clean and
+        bright (A43). Never stops a build: a spare not saved is not a fault in the episode."""
+        import clip_library                                            # noqa: PLC0415
+        import sky_check                                               # noqa: PLC0415
+        p = self.dir(ep) / "docs/clips-made.json"
+        if not scene_variety.applies(ep) or not p.is_file():
+            return []
+        saved = []
+        try:
+            using, spares = set(self.broll_plan(ep)), {}
+            for name, made in json.loads(p.read_text(encoding="utf-8")).items():
+                f = self.dir(ep) / "broll" / f"{name}.mp4"
+                if name not in using and f.is_file():
+                    if not (broll_prompt_rules.shows_actual_horses(made["prompt"]) and sky_check.clip(f)):
+                        spares[name] = (f, made)
+            bad = self._readable(ep, {n: f for n, (f, _) in spares.items()}) if spares else {}
+            for n, (f, made) in spares.items():
+                if n not in bad and clip_library.add(self.pp, f, int(ep["ep_number"]), made["kind"], made["prompt"]):
+                    saved.append(n)
+        except Exception as e:                                         # noqa: BLE001
+            print(f"    clip library: not updated this time ({type(e).__name__}: {e})")
+        return saved
+
     def grey_racing_clips(self, ep) -> list[str]:
         """The names of this episode's outdoor racing clips whose sky is not blue."""
         import sky_check
@@ -4130,6 +4325,7 @@ class RealProvider:
                     f"round {rnd}'s cover hero {p.name} was not produced, so there is "
                     f"nothing new to show. Nothing has been changed on the board — the "
                     f"previous covers are still there to pick.")
+        self._reject_readable_covers(ep)
         a, b = d / f"thumbnail/cover-A{self._round_suffix(ep)}.png", \
             d / f"thumbnail/cover-B{self._round_suffix(ep)}.png"
         a.parent.mkdir(parents=True, exist_ok=True)
@@ -4860,7 +5056,8 @@ class RealProvider:
             f"WRITE the settings to docs/episode.json\n\n"
             + _card_craft_note()
             + _card_vocabulary_note()
-            + broll_prompt_rules.commission_brief() +
+            + broll_prompt_rules.commission_brief()
+            + scene_variety.brief(ep, self.pp) +
             "TRACE OR IT DOES NOT SHIP. Any value carrying a figure needs a "
             "trace{} entry quoting the SOURCE SENTENCE verbatim from the article, "
             "and the figure must actually appear in that sentence. A card once "

@@ -821,6 +821,20 @@ def _preflight_card_gaps(ctx) -> list[str]:
 CARD_GAPS_FROM_EP = 72
 
 
+def _preflight_variety(ctx) -> list[str]:
+    """Two different cover ideas, no two clips alike, nothing used lately (A41, A42). Asked while
+    the writer can still change them, and before a credit is spent."""
+    if ctx.mock:
+        return ["scene variety: skipped"]
+    import scene_variety
+    epj = json.loads((ctx.provider.dir(ctx.ep) / "docs/episode.json").read_text(encoding="utf-8"))
+    bad = scene_variety.faults(ctx.ep, epj, ctx.provider.pp)
+    if bad:
+        raise EngineFlag("The cover or clip ideas are too much alike, or too like the last few "
+                         "episodes.", blockers=bad)
+    return ["scene variety: two different covers, every clip its own kind"]
+
+
 def _epjson_gate(ctx) -> list[str]:
     """Run the build's OWN two gates and return their blocker lines. [] = pass.
 
@@ -852,7 +866,7 @@ def _epjson_gate(ctx) -> list[str]:
             log(f"   {line}")
     except EngineFlag as f:
         return list(getattr(f, "blockers", None) or [str(f)])
-    for fn in (_preflight_config, _preflight_cards, _preflight_card_gaps):
+    for fn in (_preflight_config, _preflight_cards, _preflight_card_gaps, _preflight_variety):
         try:
             for line in fn(ctx):
                 log(f"   {line}")
@@ -1148,15 +1162,41 @@ def step_broll_submit(ctx):
     return {"clips": clips}
 
 
+def _no_readable_clips(ctx, jobs, land):
+    """A clip with a word or a number a viewer could read is swapped for a clean spare or made again,
+    ONCE (A43). Jodie is told only when that did not work, and only once: clearing the flag keeps it."""
+    gone = ctx.state.setdefault("readable", {})          # clip -> "tried", then "asked"
+    for clip, why in ctx.provider.readable_clips(ctx.ep).items():
+        if clip in gone:
+            continue
+        paid = not jobs[clip]["job_id"].startswith("staged-")
+        gone[clip] = "tried"                             # before the spend, so it can only happen once
+        jobs[clip].pop("file", None)
+        ctx.save()
+        job_id = ctx.provider.replace_clip(ctx.ep, clip, why)
+        if job_id:
+            jobs[clip] = {"job_id": job_id, "polls": 0}
+            ctx.state["clips_replaced"] = ctx.state.get("clips_replaced", 0) + paid
+            ctx.save()
+        land(clip, jobs[clip])
+    still = {c: w for c, w in ctx.provider.readable_clips(ctx.ep).items() if gone.get(c) != "asked"}
+    if still:
+        gone.update({c: "asked" for c in still})
+        ctx.save()
+        raise EngineFlag(
+            "Something can be read in these clips, and I could not get a clean one in their place:\n\n"
+            + "\n".join(f"  · {c.removeprefix('broll-').replace('-', ' ')}: {'; '.join(w)}"
+                        for c, w in still.items()) +
+            "\n\nThe one thing to do: to use them anyway, clear this flag. To have them made again, "
+            "which uses Higgsfield credits, ask Claude Code before you clear it.")
+
+
 def step_broll_collect(ctx):
     """Poll each job until its clip lands. One bad clip flags the episode; it
     doesn't kill it — finished clips keep their checkpoints."""
     jobs = ctx.state["jobs"]["broll"]
-    for clip, job in sorted(jobs.items()):
-        ctx.check_alive()
-        if job.get("file"):
-            log(f"   {clip}: already downloaded — skipping")
-            continue
+
+    def land(clip, job):
         while True:
             ctx.check_alive()
             path = ctx.provider.poll_broll(ctx.ep, clip, job["job_id"], job["polls"])
@@ -1167,8 +1207,19 @@ def step_broll_collect(ctx):
                 ctx.save()
                 log(f"   {clip}: done -> {path}")
                 break
+
+    for clip, job in sorted(jobs.items()):
+        ctx.check_alive()
+        if job.get("file"):
+            log(f"   {clip}: already downloaded — skipping")
+            continue
+        land(clip, job)
+    _no_readable_clips(ctx, jobs, land)
+    for name in ctx.provider.save_spare_clips(ctx.ep):
+        log(f"   {name}: not used here, saved to the clip library")
     # staged clips cost nothing — only clips we actually submitted count
-    generated = sum(1 for j in jobs.values() if not j["job_id"].startswith("staged-"))
+    generated = (sum(1 for j in jobs.values() if not j["job_id"].startswith("staged-"))
+                 + ctx.state.get("clips_replaced", 0))
     spent = generated * ctx.state.get("clip_cost", CREDITS_PER_BROLL)
     ctx.ep_set({"cost": {"higgsfield_credits": spent, "aud": 0}})
     # contact sheet for the human glance BEFORE assembly (b-roll HARD-FAIL list).
@@ -1410,7 +1461,7 @@ STEP_BUDGET_S = {
     "assemble_passA":  45 * 60,   # EP14 measured ~15 min at 688s of video
     "assemble_passB":  45 * 60,   # EP13 265s, EP14 ~10 min
     "cards_render":    30 * 60,   # EP14 ~4 min for 14 pages, plus Chromium start-up
-    "broll_collect":   40 * 60,   # Higgsfield queue, 7 clips
+    "broll_collect":   70 * 60,   # Higgsfield queue, 7 clips; a look at each; one more go at a bad one
     "ebook_build":     20 * 60,
     "self_qc":         20 * 60,
     # the three steps that COMMISSION. Each reads the bound its own commission runs
@@ -1874,6 +1925,8 @@ def step_youtube_copy(ctx):
     # written — never re-cased. youtube_copy is the description only, so the publishing
     # workflow had to open the laptop file for the title. Written in the SAME update as
     # the description, so the two can never come from different versions of the file.
+    for name in ctx.provider.save_spare_clips(ctx.ep):       # one swapped out since they were made
+        log(f"   {name}: not used here, saved to the clip library")
     fields = {"youtube_copy": copy}
     title = youtube_title_line(text)
     if title:

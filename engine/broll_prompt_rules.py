@@ -147,7 +147,24 @@ ORIENTATION_NO_HORSES = ("Correct upright orientation — horizon level and near
                          "level, verticals upright and true")
 
 
+# 🔴 "CAMERA AT EYE LEVEL" CONTRADICTS A PICTURE FROM ABOVE OR FROM THE GROUND (29 Dec 2026, A41).
+# Covers and clips now vary the camera height, and this line would have pulled every one of them
+# back to the same view. A prompt that places its own camera keeps it; the rest of the line stands.
+OWN_CAMERA_HEIGHT = re.compile(
+    r"\b(?:from (?:high |far |directly |right )?(?:above|overhead|up high|below)|aerial|overhead|"
+    r"bird'?s[- ]eye|ground[- ]level|low[- ]angle|high[- ]angle|from (?:a )?(?:very )?low|"
+    r"from the ground|turf[- ]level|looking (?:down|up)|high in the stand)\b", re.I)
+CLOSE_UP = re.compile(r"\b(?:close[- ]?up|extreme close|very close|macro|fills? the (?:whole )?frame)\b", re.I)
+
+
 def orientation_for(text: str) -> str:
+    line = _orientation_for(text)
+    if OWN_CAMERA_HEIGHT.search(text or ""):
+        line = line.replace(", camera at eye level", "")
+    return line
+
+
+def _orientation_for(text: str) -> str:
     """The orientation line in the form THIS shot can be: track, turf and running only for
     a ridden horse on a track; a plain frame line for a horse off it; and no horses at
     all where there are none."""
@@ -1349,7 +1366,8 @@ def apply_frame_rules(prompt: str) -> tuple[str, list[str]]:
     # Gated on horses: a cover of a man at a desk has no field to put in the middle third.
     # The FIELD in the middle third — only where horses are actually in the picture. A
     # jockey on foot with "no horse in frame" was being told about a field of horses.
-    if shows_actual_horses(text) and not any(re.search(p, text, re.I) for p in MIDDLE_THIRD_NEEDS):
+    if (shows_actual_horses(text) and not CLOSE_UP.search(text)      # one eye or head is not a field
+            and not any(re.search(p, text, re.I) for p in MIDDLE_THIRD_NEEDS)):
         text = _add_sentence(text, MIDDLE_THIRD)
         applied.append("the field in the MIDDLE THIRD, so a 16:9 crop lands on it")
     return text, applied

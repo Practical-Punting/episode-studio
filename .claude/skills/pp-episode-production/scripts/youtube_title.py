@@ -172,7 +172,7 @@ def series_head(epj: dict) -> str | None:
         return None
     name, part, line = _the_one_part_reader(epj.get("title") or "")
     line = line or str((epj.get("packaging") or {}).get("byline") or "").strip()
-    return f"{name} {part}: {line}" if part and line else None
+    return f"{name.rstrip(' ,;:-')} {part}: {line}" if part and line else None
 
 
 def search_words(title: str) -> str:
