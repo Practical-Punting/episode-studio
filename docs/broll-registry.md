@@ -700,3 +700,8 @@ All four generated clips had readable numbers on the saddlecloths at full size (
 Clean, bright, unused clips are kept by the engine in `G:\My Drive\PP Videos\Clip-Library\`, with `library.json` saying what
 each one shows and whether it has been used. `python -X utf8 engine/clip_library.py` lists them. This file stays the
 list of clips that have been on screen.
+
+#### 🚫 EP75, beat 28: the barrier clip is out, four jockeys are in (29 Dec 2026, Jodie)
+- **REJECTED, never to be used in any episode:** broll-three-horses-bursting-from-the-barrier-straight-at-the-camera (in EP75's `broll/_rejected/`).
+- **IN:** broll-four-jockeys-walking-up-the-track, 5.04s. Asked for as three; it came back as four, two in the same red, with tiny
+  made-up sleeve badges. **Jodie has seen it and is happy with it.** Do not remake it.
