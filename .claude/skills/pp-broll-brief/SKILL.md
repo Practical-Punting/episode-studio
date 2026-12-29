@@ -18,6 +18,30 @@ description: >
 
 ---
 
+> **WHERE THE RULES LIVE.** `docs/PP-RULINGS.md` (clips and covers: A38, A41 to A43, A45, A48) and
+> `docs/PP-STANDARDS.md` (B-roll). This page is the craft. **If anything here disagrees with them, they win.**
+
+---
+
+## 0. 🐎 PLAN CLIPS THAT CAN'T SHOW A NUMBER (Jodie, 29 Dec 2026, ruling A45)
+*Single-presenter horse episodes, from EP73. Greyhound, harness and two-person episodes keep their own rules.*
+
+The picture maker puts numbers and made-up letters on saddlecloths even when it is told not to. EP74 spent 96 of
+its 110 credits and EP73 spent 81, mostly on remakes that came back marked again. So plan the shot, don't just
+word the prompt:
+
+- **Use:** head on · from behind · looking **straight down** from high above · hooves · faces · stables · silks
+  with no saddlecloth in view.
+- **"From high above" at an angle is NOT safe.** EP74's home-turn clip was asked for that way and shows a soft 0.
+- **It must still match the line being spoken.** A safe shot of the wrong thing is still the wrong shot.
+- **If a number turns up anyway, paint before paying:** the engine tries a free paint-out, then a clean spare, then
+  ONE remake. Never a second remake, and never past the 110 credits.
+- **Only what a viewer would notice at normal speed stops anything.** A big number on a saddlecloth does. Tiny marks
+  on breeches, girths, collars or helmets do not.
+- **Nothing may appear from nowhere mid-clip** (EP74's farrier clip, where a second file appears).
+
+---
+
 ## 1. Where generated imagery is allowed
 - ✅ **B-roll clips** — footage under narration.
 - ✅ **Hero photographs** — the cover, the thumbnail, the title card.
@@ -26,14 +50,14 @@ description: >
 ---
 
 ## 2. 🔴 THE PLAUSIBILITY CHECKLIST
-**Run every generated image and clip against this BEFORE it is used. Any failure = discard and regenerate. Do not "use it anyway, nobody will notice." They will.**
+**Run every generated image and clip against this BEFORE it is used.** A racing, body, brand or welfare fault means it is not used. A number or made-up letters on a saddlecloth follows §0: paint, then a spare, then one remake.
 
 **Racing correctness**
 - [ ] **All runners on the SAME side of the running rail.** Always. No exceptions.
 - [ ] **Direction of travel consistent** for every horse in frame.
 - [ ] **Field size plausible** for the race implied, and consistent between shots of the same race.
 - [ ] **Silks differ** between horses; no two runners in identical colours.
-- [ ] **Gear and tack correct and complete** — saddle, bridle, number cloth present and sane.
+- [ ] **Gear and tack correct and complete** — saddle, bridle and a **plain saddlecloth with no number or letters** (A45).
 - [ ] **Barrier stalls, running rail, winning post** correctly formed if visible.
 - [ ] **Track surface and going match the claim** — a wet-track shot must actually look wet.
 
@@ -114,22 +138,22 @@ memory of the order things happened in.*
 ---
 
 ## 4. The house look
-- **A clear, bright blue sunny sky outdoors, always** (Jodie, 28 Dec 2026; greyhound and harness excepted). Never grey, dull, hazy or golden hour. Reject a grey sky in any picture or clip.
+- **A clear, bright blue sunny sky outdoors, always** (Jodie, 28 Dec 2026; greyhound and harness excepted). Never grey, dull, hazy or golden hour. Reject a grey sky in any picture or clip. **Ask for vivid blue; a clear, sunny, PALE blue sky passes** (A38).
 - Australian racing, natural light. Documentary rather than glossy.
 - **Nothing that reads as stock-photo triumphalism** — no fists in the air, no confetti, no slow-motion glory.
-- Consistent grade across a single episode; b-roll from one episode should look like it belongs to that episode.
+- Consistent grade across a single episode; b-roll from one episode should look like it belongs to that episode. **The same look, never the same scene:** no two clips in an episode are the same kind, and none is a kind used in the last 3 episodes (A42). Covers A and B are two different kinds of scene (A41).
 - **Every hero and clip is logged in the b-roll registry** with a one-line description, so it can be found and never silently reused twice in a row.
 
 ---
 
 ## 5. Writing the prompt
-1. **State the racing situation first**, in plain terms — *"a field of eight rounding the home turn, all on the inside of the running rail, bright, clear sunshine under a vivid blue sky."*
+1. **State the racing situation first**, in plain terms — *"three horses galloping straight towards the camera on lush green turf, seen head on, the running rail behind them, bright, clear sunshine under a vivid blue sky."* Pick the angle from §0 first. Four horses at most.
 2. **Name what must be true** rather than what must not: *"all horses travelling the same direction, single running rail on the outside."* Negative prompts are less reliable than positive statements.
 3. **Specify the rider mix** where riders are visible — **including female jockeys**.
 4. ~~**Say the era** if it matters.~~ **RETIRED 29 July 2026 — see §2a.** The imagery is
    contemporary on every episode, so the era is never a prompt variable. If a prompt
    says a year, that is a bug.
-5. **Generate more than you need** and discard against §2 — regenerating is cheaper than shipping a wrong image.
+5. **Plan it right, then make it once.** ~~Generate more than you need and discard.~~ **RETIRED 29 Dec 2026 (A43, A45):** one episode has 110 credits for clips and covers together, and a clip or cover is made again once at most.
 6. **Look at every one.** Do not accept an image you have not viewed. *(A machine that reports "generated 6 images" has told you nothing about whether any of them show racing.)*
 
 ---

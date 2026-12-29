@@ -155,7 +155,13 @@ Then decide and lock the **packaging** — these are the words every asset uses:
   The first ~60 characters are what a viewer sees, and the old shape spent them on the same
   seven words every time. **This is also where a part-specific signature concept goes.**
   Full rule and the reasoning: `docs/youtube-metadata-kit.md`.
-- **E-book title.**
+  🔄 **A SERIES EPISODE (one with a part), FROM EP73, HAS ITS OWN FORM (A40):** name and part, colon, subtitle, then
+  Hugh's search words: `Profit Hunt Part 3: Last-Start Clues | Horse Racing Statistics`. The search words come from
+  the board. **Missing ones are asked for, never made up.**
+- **E-book title.** From EP73: name, part, colon, byline, e.g. `Distance Part 1: Finding a Horse's Best Trip` (A44).
+
+🔒 **From EP73 the board names the episode, word for word (A44).** Copy its title, hook, byline and YouTube title
+exactly. Never write your own.
 
 Put these in `episode.json` as `packaging {hook, byline, youtube_title, ebook_title}` **verbatim**.
 The engine will not build assets until a human approves these on the board. Choose them with care —
@@ -225,7 +231,7 @@ The seams are the only original prose. Make them excellent:
   per card, takeaway headline, one large orange payoff; each card must also work as a clean still
   (= the e-book figure).
 - **B-roll** (§4H) — MORE cuts than we used to run, to cover talking-head stretches. Every clip
-  matches the exact line; **mounted horses, everyone dressed**, lush turf, ~50% hats, Aus mix.
+  matches the exact line; **planned so no number can show (A45)**; everyone dressed, lush turf, ~50% hats, Aus mix.
 - **Tables** (§4I) — never read aloud; distilled to one idea on a card; full set in the e-book.
 
 ### Step 8 — Numbers-check
@@ -554,7 +560,11 @@ on screen. The article names the four beaten horses and never gives a placing fo
 passed; it shipped into the video and e-book figure 7. `trace{}` is where §9's *"if you cannot
 point to the source sentence, it does not ship"* finally became something a machine enforces.
 
-### 4H — B-roll (MORE cuts; mounted horses, everyone dressed)
+### 4H — B-roll (MORE cuts; no numbers in view, everyone dressed)
+- 🐎 **PLAN CLIPS THAT CAN'T SHOW A NUMBER (A45; single presenter, from EP73):** head on, from behind, looking
+  straight down from high above, hooves, faces, stables, silks with no saddlecloth in view. Each must still match its
+  line. No two clips in an episode are the same kind of scene (A42). The craft is in the `pp-broll-brief` skill;
+  `docs/PP-RULINGS.md` wins.
 - **Standing rule:** enough b-roll that **no talking-head stretch runs uncovered (no card, no
   b-roll) for more than ~40 seconds** — every clip matched to the exact line. (EP09's longest bare
   stretch, B12–B13, sat right on this line.)
@@ -693,6 +703,9 @@ So two things are required of you in `episode.json`:
 - **`ebook.omit_paragraphs[]`** — any article paragraph the body does not reproduce,
   **quoted verbatim**. Usually one entry: the article's own headline line, which
   becomes the `h1.section` heading. You do not get to drop a paragraph silently.
+  **From EP73 the PRINTED heading is the board's title (A36), typing slips are fixed (A37), and broken sentences are
+  joined and the "NEXT MONTH" line left out (A47). The engine does all of that on the printed page and lists it. You
+  still copy the article exactly as it stands.**
 
 **Why this is a machine check and not a "read this" flag.** The alternative was to
 halt the build and ask a person to compare twenty paragraphs word by word — what
@@ -726,7 +739,8 @@ word, e.g. *"the body says 'first-up?' where the article says 'firstup?'"*.
 
 **Packaging (Words Gate)**
 - [ ] Eyebrow = HOW TO WIN AT HORSE RACING; hook 3–5 words complementing the title; byline explains
-      the hook; YouTube title ends with "| How to Win at Horse Racing" (Step 2); e-book title set. All in
+      the hook; YouTube title ends with "| How to Win at Horse Racing", or, on a series episode from EP73,
+      with Hugh's search words (Step 2, A40); e-book title set. All in
       `episode.json` verbatim, spellchecked; the draft's packaging block matches `episode.json`
       (no stale words after a change).
 
@@ -756,7 +770,7 @@ word, e.g. *"the body says 'first-up?' where the article says 'firstup?'"*.
       enter on-cue and hold long enough; mix of full-screen + Panel-Push; each card works as a
       still; e-book figure picks are deliberate.
 - [ ] No talking-head stretch runs uncovered (no card, no b-roll) beyond ~40s; every clip matched
-      to its line; mounted horses; everyone dressed; turf; no repeats.
+      to its line; no angle that could show a saddlecloth number (A45); everyone dressed; turf; no repeats.
 - [ ] Tables: not read aloud; distilled on card; full set in e-book with headings kept together.
 
 **Numbers**
@@ -769,7 +783,7 @@ word, e.g. *"the body says 'first-up?' where the article says 'firstup?'"*.
 Never rewrite the article's advice or add facts · never hype/promises/guarantees · never "tax"
 framing · never ElevenLabs (US accent) · never leave numerals/symbols in the spoken track · never
 "smash that like button" / "Good punting" / "it's just a game" · never repeat a b-roll clip (within
-or across episodes) · never dirt/sand tracks · never riderless horses or undressed people · never a
+or across episodes) · never dirt/sand tracks · never a galloping horse with no rider, or undressed people · never a
 card that overlaps Gordon or overruns a b-roll · never narrate a broken/unverified number · never a
 "verify" marker in a published e-book · never build assets before the packaging is approved at the
 Words Gate.

@@ -69,7 +69,7 @@ blocks the build. See `docs/WHO-DOES-WHAT.md`.
 1. `build_shot_map.py <clean.mp4> <spoken-words.txt> renders/` → `shot-map.json` + SRT. **Check the real speech onset** (silencedetect); if the silent head is longer than the title window, trim to spec and put shot-map + SRT on the trimmed timeline.
 2. **Re-render the e-book cover** from `ebook/cover-src/` (don't trust the handed PNG); propagate to `ebook/cover.png` + `overlay/export/ebook-cover.png`.
 3. Copy the standing warranty + end-card into `overlay/export/`; **batch-render every card in one session**: `render_cards_batch.py overlay/export overlay/clips`.
-4. B-roll: check `docs/broll-registry.md`, generate NEW clips (none repeated cross- or within-episode), append them to the registry after. **B-roll HARD-FAIL list (Jodie, 25 Jul 2026): riderless / rider-detached / broken-anatomy horses; people undressed or partly undressed; any object passing through a body; extra/missing/fused limbs.** The engine exports `output/qc/broll-contact.png` (6-up stills) after collection — a human glances it at the render gate BEFORE assembly.
+4. B-roll: check `docs/broll-registry.md`, generate NEW clips (none repeated cross- or within-episode), append them to the registry after. **Plan clips that can't show a number; a number that turns up is painted out free, then a spare, then ONE remake (`docs/PP-RULINGS.md` A45, single presenter from EP73).** **B-roll HARD-FAIL list (Jodie, 25 Jul 2026): a galloping horse with no rider / rider-detached / broken-anatomy horses (a led or stabled horse has no rider, and that is right); people undressed or partly undressed; any object passing through a body; extra/missing/fused limbs.** The engine exports `output/qc/broll-contact.png` (6-up stills) after collection — a human glances it at the render gate BEFORE assembly.
 5. Pass A `gen_passA_graph.py` (set `HEAD_TRIM` if you trimmed) → `_passA.mp4`; Pass B card composites + v3 audio → FINAL.
 6. QC (frames + audio + reconcile speech-end / last-cue / total); `ASSEMBLY-REPORT.md`; copy the SRT beside the output.
 7. E-book PDF `build_ebook.py`; thumbnail from a hero + `youtube-thumbnail-template.html` via `render_still.py`.
@@ -560,6 +560,10 @@ byline (sentence case — never omit) · PP logo chip bottom-left.**
   `.eyebrow` is LOCKED to **"How to Win at Horse Racing"** (canonical — NOT
   "Practical Punting", which was earlier drift). Build from the folder:
   `python scripts/render_still.py ep-xx-thumbnail.html ../output/PP-EPxx-thumbnail.png 1280 720`.
+- **NO WORD CROSSES A FACE, CAP OR HELMET (A48, single presenter from EP73).** On the title card, thumbnail and
+  e-book cover the engine moves the PICTURE to clear them (`engine/head_clear.py`). A position a person sets stays.
+- **The sky is clear, sunny and blue (PP-STANDARDS, B-roll; pale blue passes, A38).** The stormy-sky lines below are
+  about EP01's old picture. Don't ask for one, and don't let the shade grey a blue sky.
 - Placement is the craft — VIEW the hero first, then decide. All text over the
   clearest, darkest, subject-free region (horses charging from the right → text
   upper-LEFT, EP02/EP03; a head-on field under a stormy sky → text in the dark
