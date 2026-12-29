@@ -2986,10 +2986,17 @@ class RealProvider:
                 add_dirs=[str(self.pp / "docs")],
                 timeout=com.TIMEOUT_S, log=print)
         if varied:
-            com.commission_with_repair(
-                attempt=write, what="two fresh cover ideas", attempts=2, log=print,
-                gate=lambda: scene_variety.cover_faults(
-                    json.loads(epj_path.read_text(encoding="utf-8")).get("cover") or {}, [], False))
+            try:
+                com.commission_with_repair(
+                    attempt=write, what="two fresh cover ideas", attempts=2, log=print,
+                    gate=lambda: scene_variety.cover_faults(
+                        json.loads(epj_path.read_text(encoding="utf-8")).get("cover") or {}, [], False))
+            except com.CommissionHalt:
+                # She asked for new covers and there are two. A missing label or two alike is not
+                # worth refusing her; no new prompts at all still is.
+                if not find():
+                    raise
+                print("    the two new cover ideas still have a variety fault — using them, because she asked")
         else:
             write()
 

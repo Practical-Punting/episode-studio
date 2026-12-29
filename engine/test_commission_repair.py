@@ -253,10 +253,17 @@ def main():                                                            # noqa: C
     (tmp / "docs/EP99-source-article-test.md").write_text(
         "---- ARTICLE TEXT BEGINS ----\nSome words.\n"
         "---- ARTICLE TEXT ENDS ----\n", encoding="utf-8")
+    # And, from EP73, two different kinds of cover scene (A41).
+    def _scene(kind, angle, *colours):
+        return {"kind": kind, "angle": angle, "colours": list(colours), "people": "nobody"}
+    cover = {"hero_a_prompt": "A horse being washed, spray in the sun.",
+             "hero_a_scene": _scene("horse-wash", "ground level", "silver", "teal"),
+             "hero_b_prompt": "A jockey laughing.",
+             "hero_b_scene": _scene("jockey-laughing", "medium", "purple", "orange")}
     (place / "docs/episode.json").write_text(json.dumps({
         "source": "Test article. Verbatim source: "
                   "docs/EP99-source-article-test.md",
-        "cards": []}), encoding="utf-8")
+        "cover": cover, "cards": []}), encoding="utf-8")
     engine.log = quiet
     pj.ep_dir = no_references
     try:
@@ -298,7 +305,7 @@ def main():                                                            # noqa: C
                 (d / "docs/episode.json").write_text(json.dumps({
                     "source": "Test article. Verbatim source: "
                               "docs/EP98-source-article-test.md",
-                    "cards": []}), encoding="utf-8")
+                    "cover": cover, "cards": []}), encoding="utf-8")
             return verdict()
 
     real_gate = engine._epjson_gate
