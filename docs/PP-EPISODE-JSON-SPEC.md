@@ -210,6 +210,9 @@ layout that made EP09's overlap impossible by construction — is copied untouch
   `center 62%` because its field sits low in the frame. Everything else EP11 and EP12 tuned
   — scrim stops, copy box, type sizes, bar margins — they agreed on exactly, so those are
   now the template's defaults rather than per-episode settings.
+- **`hero_zoom`** (optional, 1 to 1.5; also on `title_card`) makes the picture bigger about the `hero_focus`
+  point, for when moving it up or down cannot keep the words off a face, cap or helmet. `"0% 36%"` with `1.18`
+  keeps the left edge and moves everyone right (EP73). Leave it out and nothing changes.
 - **PLACEMENT DOES NOT HALT THE BUILD (Jodie, 28 July 2026).** The page is authored at the
   standard placement, rendered, and a **clearable `needs_look` is raised with the PNG**.
   Halting until someone types coordinates would be a halt a browser operator cannot clear —

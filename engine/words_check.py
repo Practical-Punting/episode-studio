@@ -132,12 +132,20 @@ class Record:
     def check(self, items: dict[str, Path], run=None) -> dict[str, list[str]]:
         """{name: findings} for the files that have something readable. Looks only at new ones."""
         keys = {n: self._key(p) for n, p in items.items()}
-        new = {n: p for n, p in items.items() if keys[n] not in self.book}
+        new = {n: p for n, p in items.items()
+               if not {"readable", "accepted"} & set(self.book.get(keys[n], {}))}
         if new:
             for n, found in look(new, run).items():
                 self.book[keys[n]] = {"file": Path(items[n]).name, "readable": found}
             self._save()
-        return {n: self.book[k]["readable"] for n, k in keys.items() if self.book[k]["readable"]}
+        return {n: self.book[k]["readable"] for n, k in keys.items()
+                if self.book[k].get("readable") and not self.book[k].get("accepted")}
+
+    def accept(self, src: Path, who: str) -> None:
+        """A person has looked at this very file and is happy with it: no check stops on it or remakes
+        it again. What was found stays written down. A changed file is a new file."""
+        self.book.setdefault(self._key(src), {"file": Path(src).name})["accepted"] = who
+        self._save()
 
     def mark(self, src: Path, what: str) -> None:
         self.book[self._key(src)][what] = True

@@ -735,7 +735,7 @@ def published_links_match(ep: dict) -> str:
 
 
 def hero_size_and_focus(ep_dir: Path, ep: dict | None = None):
-    """(w, h), focus for this episode's thumbnail hero — or (None, "center") if the
+    """(w, h), focus, zoom for this episode's thumbnail hero — or (None, "center", 1) if the
     picture cannot be read. NEVER raises: a measurement that fails must not become a
     second fault on top of the one a human is already being asked about."""
     try:
@@ -743,7 +743,7 @@ def hero_size_and_focus(ep_dir: Path, ep: dict | None = None):
         with Image.open(Path(ep_dir) / "thumbnail" / "hero.png") as im:
             size = im.size
     except Exception:                                                  # noqa: BLE001
-        return None, "center"
+        return None, "center", 1
     focus = "center"
     try:
         focus = str(((ep or {}).get("thumbnail") or {}).get("hero_focus")
@@ -751,10 +751,11 @@ def hero_size_and_focus(ep_dir: Path, ep: dict | None = None):
                     or "center")
     except Exception:                                                  # noqa: BLE001
         pass
-    return size, focus
+    return size, focus, ((ep or {}).get("thumbnail") or {}).get("hero_zoom") or 1
 
 
-def crop_report(w: int, h: int, focus: str = "center", ratio: float = 16 / 9) -> str:
+def crop_report(w: int, h: int, focus: str = "center", ratio: float = 16 / 9,
+                zoom: float = 1) -> str:
     """What a `ratio` window on a w×h hero shows and discards, at `focus`.
 
     Empty string when there is nothing worth saying — a hero already at the target
@@ -765,7 +766,7 @@ def crop_report(w: int, h: int, focus: str = "center", ratio: float = 16 / 9) ->
     win_h = w / ratio
     if win_h >= h * 0.97:                     # already 16:9 (or wider): nothing lost
         return ""
-    win_h = round(win_h)
+    win_h = round(win_h / zoom)
     spare = h - win_h
     m = _FOCUS_PCT.search(focus or "")
     pct = int(m.group(1)) if m else 50        # bare `center` IS `center 50%`
@@ -790,7 +791,7 @@ def crop_report(w: int, h: int, focus: str = "center", ratio: float = 16 / 9) ->
         f"  Nothing here knows what is IN the photograph — that is what your eye is for.")
 
 
-def thumbnail_placement_message(png, url=None, hero_size=None, focus="center") -> str:
+def thumbnail_placement_message(png, url=None, hero_size=None, focus="center", zoom=1) -> str:
     """The words of the placement ask, in ONE place.
 
     ⚠️ IT IS ASKED FROM TWO PLACES NOW — here, at the step, and EARLY at an assembly
@@ -798,7 +799,7 @@ def thumbnail_placement_message(png, url=None, hero_size=None, focus="center") -
     drift would show up as the board changing its wording halfway through a build for
     no reason a reader could explain. One source of truth (CLAUDE.md).
     """
-    measured = crop_report(*(hero_size or (0, 0)), focus=focus)
+    measured = crop_report(*(hero_size or (0, 0)), focus=focus, zoom=zoom)
     return (
         f"Have a look at the thumbnail: {url or png}\n"
         "It is built at the standard placement (text upper-left over the scrim), which "
@@ -4396,10 +4397,11 @@ class RealProvider:
     def grey_racing_clips(self, ep) -> list[str]:
         """The names of this episode's outdoor racing clips whose sky is not blue."""
         import sky_check
-        out = []
+        import words_check                                             # noqa: PLC0415
+        rec, out = words_check.Record(self.dir(ep)), []
         for b in self.epjson(ep).get("broll") or []:
             prompt, f = b.get("prompt") or "", self.dir(ep) / "broll" / f"{b['target']}.mp4"
-            if (f.is_file() and broll_prompt_rules.shows_actual_horses(prompt)
+            if (f.is_file() and not rec.marked(f, "accepted") and broll_prompt_rules.shows_actual_horses(prompt)
                     and broll_prompt_rules.wants_a_blue_sky(prompt)):
                 why = sky_check.clip(f)
                 if why:

@@ -699,6 +699,16 @@ def check_stray_trace(card):
 
 # ---------------------------------------------------------------- rendering
 
+def hero_place(focus: str, zoom=None) -> str:
+    """The CSS that places a page's photograph: hero_focus, and hero_zoom when it is set. The zoom
+    grows the picture about the focus point, so "0% 34%" keeps the left edge. No zoom, no change."""
+    if zoom is None:
+        return focus
+    if type(zoom) not in (int, float) or not 1 <= zoom <= 1.5:
+        raise Halt(f"hero_zoom {zoom!r} must be a number from 1 to 1.5, or left out.")
+    return f"{focus};transform:scale({zoom:g});transform-origin:{focus}"
+
+
 def esc(v):
     """Escape a content value, then re-admit the small inline whitelist.
 

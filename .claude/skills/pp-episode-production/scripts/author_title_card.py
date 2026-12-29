@@ -64,7 +64,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from author_cards import Halt, esc                            # noqa: E402
+from author_cards import Halt, esc, hero_place                # noqa: E402
 import packaging_gate as pg                                   # noqa: E402
 
 for _s in (sys.stdout, sys.stderr):
@@ -330,7 +330,7 @@ def main():
         # A real <br> rather than letting it wrap where it likes: the break belongs at
         # the setup/payoff seam, which is where the sentence already divides.
         "%%TITLE_BREAK%%": "<br>" if two_line else " ",
-        "%%HERO_FOCUS%%": focus,
+        "%%HERO_FOCUS%%": hero_place(focus, (ep.get("title_card") or {}).get("hero_zoom")),
         "%%TITLE_SIZE%%": str(size),
         "%%PART_SIZE%%": f"{size / 2:g}",
         "%%TITLE_SETUP%%": esc(cov["title_setup"]),
