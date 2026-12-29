@@ -1,0 +1,17 @@
+{
+ "_": "The covers and clips of the 12 episodes up to EP72, written on 29 Dec 2026 by looking at the real pictures. Later episodes are read from their own episode.json by scene_variety.py, so nothing is ever added here.",
+ "episodes": {
+  "61": {"cover": {"kind": "racing-three-quarter", "angle": "wide", "colours": ["white", "orange"], "people": "jockeys, a crowd behind the rail"}, "clips": []},
+  "62": {"cover": {"kind": "racing-head-on", "angle": "head on", "colours": ["golden", "blue", "yellow"], "people": "jockeys"}, "clips": []},
+  "63": {"cover": {"kind": "saddling-up", "angle": "side on", "colours": ["chestnut", "brown"], "people": "an older man in a brown felt hat and tweed, a handler"}, "clips": []},
+  "64": {"cover": {"kind": "horse-at-a-stable-door", "angle": "medium", "colours": ["brown", "pale blue"], "people": "an older man in a brown felt hat with a saddle and weights, a horse at its door"}, "clips": []},
+  "65": {"cover": {"kind": "person-with-notes", "angle": "close", "colours": ["olive", "brown"], "people": "a woman of about 50 in a brown felt hat"}, "clips": []},
+  "66": {"cover": {"kind": "racegoer-portrait", "angle": "medium", "colours": ["navy", "brown"], "people": "two older men, one brown felt hat and one flat cap"}, "clips": ["reading-form-at-a-desk", "strapper-leading", "pub-or-cafe-table", "park-bench"]},
+  "67": {"cover": {"kind": "person-with-notes", "angle": "medium", "colours": ["cream", "white"], "people": "a man in his sixties in a brown felt hat"}, "clips": ["person-with-notes", "racing-head-on", "arriving-at-the-races", "reading-an-old-magazine", "racing-side-on", "racing-three-quarter", "strapper-leading", "verandah-talk"]},
+  "68": {"cover": {"kind": "racing-head-on", "angle": "head on", "colours": ["golden", "yellow", "red"], "people": "jockeys"}, "clips": ["racing-side-on", "celebrating", "verandah-talk", "racegoer-portrait", "watching-nervously", "past-the-stand"]},
+  "69": {"cover": {"kind": "racing-three-quarter", "angle": "wide", "colours": ["pink", "red", "yellow"], "people": "jockeys"}, "clips": ["horses-galloping-away", "racing-three-quarter", "watching-nervously", "reading-an-old-magazine", "gardening-and-thinking", "strapper-leading", "owners-with-their-horse", "pub-or-cafe-table", "tight-finish"]},
+  "70": {"cover": {"kind": "person-with-notes", "angle": "close", "colours": ["brown", "tweed"], "people": "an older man in a dark brown felt hat"}, "clips": ["racing-side-on", "cooking-or-coffee", "reading-form-at-a-desk", "park-bench", "sorting-the-records", "horses-galloping-away", "racing-three-quarter", "verandah-talk", "past-the-stand", "strapper-leading"]},
+  "71": {"cover": {"kind": "racing-three-quarter", "angle": "wide", "colours": ["orange", "blue", "green"], "people": "jockeys"}, "clips": ["horses-galloping-away", "racing-three-quarter", "pointing-at-a-newspaper", "travelling", "strapper-leading", "reading-an-old-magazine", "gardening-and-thinking", "past-the-stand"]},
+  "72": {"cover": {"kind": "racegoer-portrait", "angle": "close", "colours": ["yellow", "white"], "people": "a woman in her fifties in a white hat"}, "clips": ["horses-galloping-away", "reading-an-old-magazine", "reading-form-at-a-desk", "horse-at-a-stable-door", "strapper-leading", "pointing-at-a-newspaper", "beach-or-jetty"]}
+ }
+}

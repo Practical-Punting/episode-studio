@@ -125,7 +125,7 @@ import episode_rulings                         # one episode's hook + script not
 import render_lock                             # noqa: E402
 import auto_start                              # noqa: E402  which episodes run from "start" (A35)
 import heavy_slot                              # noqa: E402  every heavy step's turn (23 Nov 2026)
-from providers import (EngineFlag, MockProvider, RealProvider, ep_folder,
+from providers import (EngineFlag, JobFailed, MockProvider, RealProvider, ep_folder,
                        assert_standing_assets, pasteable_description,
                        youtube_title_line,
                        assert_capture_for_script, find_capture, SKILL_DIR,
@@ -338,6 +338,18 @@ STEP_LABEL = {
     "web_copies":     "Making the low-res web copies",
     "youtube_copy":   "Saving the YouTube copy",
 }
+
+
+SENDING_LABEL = "Sending to HeyGen, nothing for you to do"
+
+
+def step_label(ep, name) -> str:
+    """What the board says a step is doing. On an automatic episode the render step never says
+    "start now": the engine sends it (Jodie, 29 Dec 2026, A39: "that was really confusing")."""
+    if (name == "render_gate" and auto_start.started(ep)
+            and ((ep.get("build_state") or {}).get("heygen") or {}).get("status") != "manual"):
+        return SENDING_LABEL
+    return STEP_LABEL.get(name, name)
 
 
 # --- the order guard (R5: the order can't silently regress) -----------------
@@ -809,6 +821,20 @@ def _preflight_card_gaps(ctx) -> list[str]:
 CARD_GAPS_FROM_EP = 72
 
 
+def _preflight_variety(ctx) -> list[str]:
+    """Two different cover ideas, no two clips alike, nothing used lately (A41, A42). Asked while
+    the writer can still change them, and before a credit is spent."""
+    if ctx.mock:
+        return ["scene variety: skipped"]
+    import scene_variety
+    epj = json.loads((ctx.provider.dir(ctx.ep) / "docs/episode.json").read_text(encoding="utf-8"))
+    bad = scene_variety.faults(ctx.ep, epj, ctx.provider.pp)
+    if bad:
+        raise EngineFlag("The cover or clip ideas are too much alike, or too like the last few "
+                         "episodes.", blockers=bad)
+    return ["scene variety: two different covers, every clip its own kind"]
+
+
 def _epjson_gate(ctx) -> list[str]:
     """Run the build's OWN two gates and return their blocker lines. [] = pass.
 
@@ -840,7 +866,7 @@ def _epjson_gate(ctx) -> list[str]:
             log(f"   {line}")
     except EngineFlag as f:
         return list(getattr(f, "blockers", None) or [str(f)])
-    for fn in (_preflight_config, _preflight_cards, _preflight_card_gaps):
+    for fn in (_preflight_config, _preflight_cards, _preflight_card_gaps, _preflight_variety):
         try:
             for line in fn(ctx):
                 log(f"   {line}")
@@ -986,13 +1012,18 @@ def step_render_gate(ctx):
     nn = ctx.ep.get("ep_number")
     name = (f"PP-EP{int(nn):02d} — {ctx.ep.get('title') or 'Untitled'}"
             if nn is not None else (ctx.ep.get("title") or "Untitled"))
-    ctx.ep_set({"heygen_name": name})
     if auto_start.started(ctx.ep) and not ctx.mock:
-        if send_to_heygen(ctx, name) == "sent":
+        # THE NAME GOES ON THE BOARD AFTER THE SEND, NOT BEFORE (A39). A board tab left open on
+        # older code reads "building, with a project name, not started" as "Your turn".
+        how = send_to_heygen(ctx, name)
+        ctx.ep_set({"heygen_name": name})
+        if how == "sent":
             rail.progress(ctx.id, "HeyGen is making Gordon's video (I keep building)", 16)
             log(f">> {name!r} is with HeyGen, video {ctx.ep.get('heygen_video_id')}; carrying on")
             return {"heygen_name": name, "heygen_video_id": ctx.ep.get("heygen_video_id")}
         log(f"   the automatic way can't be used: {ctx.state['heygen'].get('why')}")
+    else:
+        ctx.ep_set({"heygen_name": name})
     ctx.stamp("render_offered_at")
     rail.progress(ctx.id, "Your turn — start the HeyGen render (I keep building)", 16)
     log(f">> RENDER GATE OPEN — start Gordon's render for {name!r} NOW; "
@@ -1131,18 +1162,52 @@ def step_broll_submit(ctx):
     return {"clips": clips}
 
 
+def _no_readable_clips(ctx, jobs, land):
+    """A clip with a word or a number a viewer could read is swapped for a clean spare or made again,
+    ONCE (A43). Jodie is told only when that did not work, and only once: clearing the flag keeps it."""
+    gone = ctx.state.setdefault("readable", {})          # clip -> "tried", then "asked"
+    for clip, why in ctx.provider.readable_clips(ctx.ep).items():
+        if clip in gone:
+            continue
+        paid = not jobs[clip]["job_id"].startswith("staged-")
+        gone[clip] = "tried"                             # before the spend, so it can only happen once
+        jobs[clip].pop("file", None)
+        ctx.save()
+        job_id = ctx.provider.replace_clip(ctx.ep, clip, why)
+        if job_id:
+            jobs[clip] = {"job_id": job_id, "polls": 0}
+            ctx.state["clips_replaced"] = ctx.state.get("clips_replaced", 0) + paid
+            ctx.save()
+        land(clip, jobs[clip])
+    still = {c: w for c, w in ctx.provider.readable_clips(ctx.ep).items() if gone.get(c) != "asked"}
+    if still:
+        gone.update({c: "asked" for c in still})
+        ctx.save()
+        raise EngineFlag(
+            "Something can be read in these clips, and I could not get a clean one in their place:\n\n"
+            + "\n".join(f"  · {c.removeprefix('broll-').replace('-', ' ')}: {'; '.join(w)}"
+                        for c, w in still.items()) +
+            "\n\nThe one thing to do: to use them anyway, clear this flag. To have them made again, "
+            "which uses Higgsfield credits, ask Claude Code before you clear it.")
+
+
 def step_broll_collect(ctx):
     """Poll each job until its clip lands. One bad clip flags the episode; it
     doesn't kill it — finished clips keep their checkpoints."""
     jobs = ctx.state["jobs"]["broll"]
-    for clip, job in sorted(jobs.items()):
-        ctx.check_alive()
-        if job.get("file"):
-            log(f"   {clip}: already downloaded — skipping")
-            continue
+
+    def land(clip, job):
         while True:
             ctx.check_alive()
-            path = ctx.provider.poll_broll(ctx.ep, clip, job["job_id"], job["polls"])
+            try:
+                path = ctx.provider.poll_broll(ctx.ep, clip, job["job_id"], job["polls"])
+            except JobFailed as e:
+                # A REMAKE that failed is never ordered again: the first clip goes back and Jodie
+                # is told below (A43). Any other failed clip stops the step, as it always did.
+                path = clip in ctx.state.get("readable", {}) and ctx.provider.put_back_clip(ctx.ep, clip)
+                if not path:
+                    raise
+                log(f"   {clip}: the new one failed ({e}); the first one is back, and nothing more is made")
             job["polls"] += 1
             ctx.save()
             if path:
@@ -1150,8 +1215,19 @@ def step_broll_collect(ctx):
                 ctx.save()
                 log(f"   {clip}: done -> {path}")
                 break
+
+    for clip, job in sorted(jobs.items()):
+        ctx.check_alive()
+        if job.get("file"):
+            log(f"   {clip}: already downloaded — skipping")
+            continue
+        land(clip, job)
+    _no_readable_clips(ctx, jobs, land)
+    for name in ctx.provider.save_spare_clips(ctx.ep):
+        log(f"   {name}: not used here, saved to the clip library")
     # staged clips cost nothing — only clips we actually submitted count
-    generated = sum(1 for j in jobs.values() if not j["job_id"].startswith("staged-"))
+    generated = (sum(1 for j in jobs.values() if not j["job_id"].startswith("staged-"))
+                 + ctx.state.get("clips_replaced", 0))
     spent = generated * ctx.state.get("clip_cost", CREDITS_PER_BROLL)
     ctx.ep_set({"cost": {"higgsfield_credits": spent, "aud": 0}})
     # contact sheet for the human glance BEFORE assembly (b-roll HARD-FAIL list).
@@ -1173,7 +1249,7 @@ def step_broll_collect(ctx):
         if grey:
             names = ", ".join(g.removeprefix("broll-").replace("-", " ") for g in grey)
             raise EngineFlag(
-                f"These racing clips have a grey or pale sky instead of a bright blue one: "
+                f"These racing clips have a grey, cloudy or hazy sky instead of a clear blue one: "
                 f"{names}. To keep them, clear this flag. To have them made again, which "
                 f"uses Higgsfield credits, ask Claude Code before you clear it.")
     return {"spent_credits": spent, "generated": generated}
@@ -1393,7 +1469,7 @@ STEP_BUDGET_S = {
     "assemble_passA":  45 * 60,   # EP14 measured ~15 min at 688s of video
     "assemble_passB":  45 * 60,   # EP13 265s, EP14 ~10 min
     "cards_render":    30 * 60,   # EP14 ~4 min for 14 pages, plus Chromium start-up
-    "broll_collect":   40 * 60,   # Higgsfield queue, 7 clips
+    "broll_collect":   70 * 60,   # Higgsfield queue, 7 clips; a look at each; one more go at a bad one
     "ebook_build":     20 * 60,
     "self_qc":         20 * 60,
     # the three steps that COMMISSION. Each reads the bound its own commission runs
@@ -1837,6 +1913,8 @@ def step_youtube_copy(ctx):
     pointer the rail refuses anyway, three retries later, with a database error in
     the operator's box.
     """
+    if not ctx.mock:
+        ctx.refresh()                    # the search words may have been typed since (A40)
     out = ctx.provider.save_youtube_copy(ctx.ep)
     try:
         text = Path(out).read_text(encoding="utf-8")
@@ -1855,6 +1933,8 @@ def step_youtube_copy(ctx):
     # written — never re-cased. youtube_copy is the description only, so the publishing
     # workflow had to open the laptop file for the title. Written in the SAME update as
     # the description, so the two can never come from different versions of the file.
+    for name in ctx.provider.save_spare_clips(ctx.ep):       # one swapped out since they were made
+        log(f"   {name}: not used here, saved to the clip library")
     fields = {"youtube_copy": copy}
     title = youtube_title_line(text)
     if title:
@@ -2152,7 +2232,7 @@ def _say_step(ctx, name) -> None:
     episode along, and inventing a number here would be a second thing to keep
     true (CLAUDE.md fault #2).
     """
-    rail.progress(ctx.id, STEP_LABEL.get(name, name), ctx.ep.get("progress_pct") or 0)
+    rail.progress(ctx.id, step_label(ctx.ep, name), ctx.ep.get("progress_pct") or 0)
 
 
 def flag_and_wait(ctx, name, message):
@@ -2424,7 +2504,7 @@ def _run_phase_steps(ctx, status, steps, lo, hi, side):
         # exactly this step from the checkpoint (23 Nov 2026).
         _code_changed_exit(ctx, f"before {name}")
         pct = lo + (hi - lo) * i // max(1, len(steps) - 1)
-        rail.progress(ctx.id, f"{STEP_LABEL[name]} — {i + 1} of {len(steps)}", pct)
+        rail.progress(ctx.id, f"{step_label(ctx.ep, name)} — {i + 1} of {len(steps)}", pct)
         log(f"-- step {name} ({status})")
         run_step(ctx, name)
 

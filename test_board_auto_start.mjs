@@ -55,7 +55,17 @@ ok("a checked script says “checked automatically”, never approved", /checked
 
 const b = (step, hs, more = {}) => ep({ status: "building", claimed_by: "w", heartbeat_at: now, heygen_name: "PP-EP72 — T", ...text, ...more },
   { ...done, heygen: hs, current: { step, started_at: now, budget_s: null } });
-ok("Sending to HeyGen", line(b("render_gate", {})) === "Sending to HeyGen", line(b("render_gate", {})));
+const SENDING = "Sending to HeyGen, nothing for you to do";
+ok(SENDING, line(b("render_gate", {})) === SENDING, line(b("render_gate", {})));
+e = b("render_gate", { status: "sending" }, { needs_look: true, needs_look_message: "HeyGen did not answer." });
+ok("a stop at that step doesn't tell her to start it either", /Sending to HeyGen/.test(line(e)) && !/start it in HeyGen/.test(card(e) + line(e)), line(e));
+// EP72: for about a minute the card asked her to start a render the engine was already sending (A39).
+for (const hs of [{}, { status: "sending" }]) for (const n of [null, "PP-EP73 — T"]) {
+  const x = b("render_gate", hs, { ep_number: 73, heygen_name: n, progress_step: "Opening the render gate — Gordon can start now — 2 of 10" });
+  const t = card(x) + line(x) + asks(x);
+  ok("never asks her to start it (" + (hs.status || "not sent yet") + ", name " + (n ? "on" : "off") + ")",
+     t.includes(SENDING) && !/start the render|start Gordon|Gordon can start|Render ready|render-started/i.test(t), t);
+}
 ok("no copy and paste steps while it is sending", !/render-started/.test(card(b("render_gate", { status: "sending" }))) && asks(b("render_gate", {})) === "");
 e = b("heygen_download", { status: "sent" }, { status: "rendering", render_started_at: now, heygen_video_id: "v1" });
 ok("HeyGen is making Gordon's video", line(e) === "HeyGen is making Gordon's video", line(e));

@@ -695,3 +695,8 @@ All four generated clips had readable numbers on the saddlecloths at full size (
 | EP71, 5 Melbourne Cup | broll-four-stayers-galloping-past-the-stand-on-cup-day-seen-from-a-raised-camera | broll-the-field-going-away-up-the-straight-seen-from-directly-behind | PP-EP44 |
 | EP71, 17 "the first two selections" | broll-a-dark-bay-and-a-chestnut-drawing-away-from-the-rest-in-front-three-quarter-view | broll-a-bay-and-a-grey-neck-and-neck-tracked-from-behind-up-the-straight | PP-EP69 |
 - Checked at full size on several frames each: green turf, runners on one side of the rail, no readable number or word.
+
+#### 📚 CLIPS MADE AND NEVER USED, from EP73 (29 Dec 2026, A43)
+Clean, bright, unused clips are kept by the engine in `G:\My Drive\PP Videos\Clip-Library\`, with `library.json` saying what
+each one shows and whether it has been used. `python -X utf8 engine/clip_library.py` lists them. This file stays the
+list of clips that have been on screen.

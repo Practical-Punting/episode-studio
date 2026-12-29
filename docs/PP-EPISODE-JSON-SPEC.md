@@ -82,6 +82,7 @@
   "broll": [
     {
       "target": "broll-blanket-finish", // output filename stem in broll/
+      "kind": "tight-finish",             // from EP73, single presenter: the kind of scene (engine/scene_variety.py)
       "beat": 6,                          // which beat it covers (explicit)
       "line": "<exact narration line it plays under>",
       "flags": ["turf", "crowd-diverse"], // intent flags — see below
@@ -100,6 +101,9 @@
   "cover": {                             // the two e-book cover heroes (A/B) — REQUIRED
     "hero_a_prompt": "<full Higgsfield prompt, portrait 2:3, hats + ethnic-mix + turf baked in>",
     "hero_b_prompt": "<a DELIBERATELY DIFFERENT composition — the real alternative>",
+    // from EP73, single presenter: what kind of scene each one is (engine/scene_variety.py has the list)
+    "hero_a_scene": { "kind": "jockey-laughing", "angle": "medium", "colours": ["purple", "orange"], "people": "a woman jockey of about 30" },
+    "hero_b_scene": { "kind": "horse-wash", "angle": "ground level", "colours": ["silver", "bay"], "people": "nobody" },
     // v2, REQUIRED — the engine AUTHORS ebook/cover-src/cover.html from these
     "title_setup":  "Hidden",            // the setup word(s) — rendered WHITE
     "title_payoff": "Aces",              // the payoff word(s) — rendered ORANGE
@@ -126,7 +130,8 @@
 - **`cover.hero_a_prompt` / `hero_b_prompt` are required** (locked order, 26 Jul 2026). The engine
   generates BOTH heroes upfront in the gens-first batch (~2 credits each) so the cover pick reaches
   the operator while Gordon is still rendering. They must be two genuinely different compositions —
-  a real choice, not a near-duplicate. Missing prompts flag the episode before anything is spent.
+  a real choice, not a near-duplicate. From EP73 (single presenter) they are two different KINDS of scene, and
+  `hero_a_scene` / `hero_b_scene` and each clip's `kind` are required (A41, A42). A cover scene is asked for `where` it could be photographed (not a stop); a clip outside racing (one at most) says `why` it fits. Missing prompts flag the episode before anything is spent.
 - **card→beat and broll→beat are EXPLICIT** (in both `beats[]` and `cards[]/broll[]`). The assembler never decides placement.
 - **b-roll `flags`:** `turf` (must be grass), `saddled`, `crowd-diverse` (~75/9/9/5 mix, ~50% in hats), and `non-turf` for weigh-in / form / odds-board / studio shots so Claude Code's turf-QC doesn't false-flag them. No clip repeats within an episode.
 - **`layout` must be a MIX** — never all `fullscreen`; use `panel-push` on a good share of cards.

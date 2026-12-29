@@ -68,8 +68,13 @@ class FakeProvider:
     def save_youtube_copy(self, ep):
         return str(self.youtube_file)
 
+    def save_spare_clips(self, ep):
+        return []                            # the step also tidies spare clips away (A43)
+
 
 class Ctx:
+    mock = True                              # no board to re-read the row from (A40)
+
     def __init__(self, provider):
         self.provider = provider
         self.ep = {"id": "x", "ep_number": 52}

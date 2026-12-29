@@ -37,6 +37,22 @@ def sky(rgb, turf=(70, 140, 50)):
     return Image.fromarray(a)
 check("a bright blue sky passes", S.verdict(S.measure(sky((95, 165, 230)))) is None)
 check("a grey sky fails", S.verdict(S.measure(sky((190, 195, 200)))))
+check("a clear pale blue sky passes (A38)", S.verdict(S.measure(sky((181, 207, 223)))) is None)
+check("a clear, very pale blue sky passes", S.verdict(S.measure(sky((209, 223, 235)))) is None)
+check("a dull blue-grey sky fails", S.verdict(S.measure(sky((165, 178, 192)))))
+check("a white haze fails", S.verdict(S.measure(sky((222, 228, 235)))))
+def cloudy():
+    a = np.asarray(sky((181, 207, 223))).copy(); a[20:60, :120] = (214, 214, 216)
+    return Image.fromarray(a)
+check("a pale sky with cloud across it fails", S.verdict(S.measure(cloudy())))
+PP = Path(r"G:\My Drive\PP Videos")
+from ep_paths import episode_dir                # by number: a folder is renamed once it is published
+if episode_dir(72, PP).is_dir():
+    for n, f, good in ((72, "broll/broll-three-horses-galloping*.mp4", True), (71, "broll/broll-the-field-going*.mp4", True),
+                       (70, "ebook/cover-src/hero-a.png", False), (70, "ebook/cover-src/hero-b.png", False),
+                       (71, "docs/cover-touch-up/hero-b-no-numbers.png", False)):
+        p = next(episode_dir(n, PP).glob(f)); v = S.clip(p) if p.suffix == ".mp4" else S.picture(p)
+        check(f"real: {p.parts[3]} {p.stem[:40]} {'passes' if good else 'stops'}", (v is None) == good, v)
 check("a golden haze fails", S.verdict(S.measure(sky((240, 215, 170)))))
 check("no sky in view is not judged", S.verdict(S.measure(sky((60, 130, 40)))) is None)
 try:

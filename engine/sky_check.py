@@ -1,7 +1,8 @@
-"""IS THE SKY BLUE? — the measured half of Jodie's sunny-sky rule (28 Dec 2026).
+"""IS THE SKY BLUE? — the measured half of Jodie's sunny-sky rule (28 and 29 Dec 2026).
 
 Every horse episode's cover, title card and thumbnail, and every outdoor racing clip, needs
-a clear, bright blue sunny sky, never grey, dull or hazy. The prompt asks for it
+a clear, sunny blue sky, never grey, cloudy, dull or hazy. A clear, sunny, PALE blue sky PASSES
+(Jodie, 29 Dec 2026, ruling A38: "I'm happy to keep the Pale Sky"). The prompt asks for it
 (`broll_prompt_rules.LIGHTING_OUTDOOR`); this looks at what came back.
 
 HOW. The sky is what you reach coming DOWN FROM THE TOP EDGE through bright, smooth pixels
@@ -12,6 +13,12 @@ THE NUMBERS ARE MEASURED (28 Dec 2026), blue minus red, 0-255:
     the two covers Jodie approved .............. 131 and 137
     genuinely blue covers, EP60 B and EP63 A ... 63 and 76
     the two covers she sent back, EP70 / EP71 .. 46 and 22
+CLEAR AND PALE (29 Dec 2026) is told from grey and cloudy by being blue ALL OVER and bright:
+"even" is the blueness of the least blue tenth of the sky, "bright" its blue channel.
+    EP72 three horses (she kept it) . lift 41, even 30, bright 223   passes
+    EP71 the field going away ....... lift 23, even 18, bright 235   passes
+    EP70 A, broken cloud ............ lift 42, even  7               stops
+    EP70 B and EP71 B, sent back .... lift 21 and 18, even below 0   stops
 It never decides anything about greyhound or harness pictures: callers ask
 `broll_prompt_rules.wants_a_blue_sky(prompt)` first.
 """
@@ -26,12 +33,16 @@ import numpy as np
 from PIL import Image
 
 BLUE_LIFT_MIN = 55       # median blue-minus-red across the sky
+PALE_LIFT_MIN = 20       # a clear pale sky is at least this blue ...
+PALE_EVEN_MIN = 15       # ... and this blue even where it is least blue (cloud and haze are not) ...
+PALE_BRIGHT_MIN = 215    # ... and this bright (a dull sky is not)
 SKY_BRIGHT_MIN = 0.55    # darker than this is a tree line or a stand, not a sunny sky
 SKY_IN_VIEW = 0.04       # share of the whole frame, below which there is no sky to judge
 
 
 def measure(im: Image.Image) -> dict:
-    """{'share': how much of the frame is sky, 'lift': how blue it is}."""
+    """{'share': how much of the frame is sky, 'lift': how blue it is, 'even': how blue where it
+    is least blue, 'bright': its blue channel}."""
     im = im.convert("RGB")
     im.thumbnail((320, 320))
     a = np.asarray(im).astype(float)
@@ -41,16 +52,23 @@ def measure(im: Image.Image) -> dict:
     ok = (a.max(2) / 255 > SKY_BRIGHT_MIN) & (step < 12) & ~((g > b + 6) & (g >= r))
     sky = np.logical_and.accumulate(ok, axis=0)
     share = float(sky.mean())
+    some = sky.any()
+    lift = (b - r)[sky]
     return {"share": round(share, 3),
-            "lift": round(float(np.median((b - r)[sky]))) if sky.any() else 0}
+            "lift": round(float(np.median(lift))) if some else 0,
+            "even": round(float(np.percentile(lift, 10))) if some else 0,
+            "bright": round(float(np.median(b[sky]))) if some else 0}
 
 
 def verdict(m: dict) -> str | None:
     """None when it is fine or there is no sky in view; otherwise what is wrong."""
     if m["share"] < SKY_IN_VIEW or m["lift"] >= BLUE_LIFT_MIN:
         return None
-    return (f"the sky is grey, pale or hazy, not bright blue (blueness {m['lift']}, "
-            f"needs {BLUE_LIFT_MIN})")
+    if (m["lift"] >= PALE_LIFT_MIN and m["even"] >= PALE_EVEN_MIN
+            and m["bright"] >= PALE_BRIGHT_MIN):
+        return None                          # clear, sunny and pale: Jodie keeps these (A38)
+    return (f"the sky is grey, cloudy, dull or hazy, not a clear blue (blueness {m['lift']}, "
+            f"least blue part {m['even']}, brightness {m['bright']})")
 
 
 def picture(path) -> str | None:

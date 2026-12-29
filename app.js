@@ -111,7 +111,8 @@ function autoLine(ep) {
   if (!autoStarted(ep)) return null;
   const step = ((ep.build_state || {}).current || {}).step;
   if (step === "listen_check") return "Gordon's video is ready";
-  if (step === "render_gate" && heygenState(ep).status !== "manual") return "Sending to HeyGen";
+  if (step === "render_gate" && heygenState(ep).status !== "manual")
+    return "Sending to HeyGen, nothing for you to do";
   if (step === "heygen_download" || ep.status === "awaiting_render")
     return pasteNeeded(ep) ? null : "HeyGen is making Gordon's video";
   return null;
@@ -602,6 +603,12 @@ const STEP_LABELS = {
   youtube_copy: "Waiting on the YouTube copy",
 };
 
+/* The step in words. On an automatic episode the HeyGen step is never an instruction (A39). */
+function stepName(ep, step) {
+  return step === "render_gate" && autoStarted(ep) && heygenState(ep).status !== "manual"
+    ? "Sending to HeyGen" : STEP_LABELS[step];
+}
+
 function stageLine(ep) {
   const st = STATUS[ep.status] || { label: ep.status || "—" };
   if (ep.status === "published") return "Published";
@@ -611,19 +618,19 @@ function stageLine(ep) {
   if (engineStopped(ep)) return "ENGINE STOPPED — nothing is building";
   const ss = stepState(ep);
   if (ss && ss.state === "stuck") {
-    return "Stuck — " + (STEP_LABELS[ss.step] || ss.step);
+    return "Stuck — " + (stepName(ep, ss.step) || ss.step);
   }
   const early = askedEarly(ep);
   if (early) {
     const doing = ss && ss.waitingOn ? waitingFor(ss.waitingOn)
-      : (ss && (ss.label || STEP_LABELS[ss.step])) || st.label;
+      : (ss && (ss.label || stepName(ep, ss.step))) || st.label;
     return doing + (early === "thumbnail" ? " — the thumbnail is ready for your look"
                                           : " — there is a question for you below");
   }
   if (askingToListen(ep)) return "Gordon's video is ready — waiting for you to listen";
   if (ep.needs_look) {
     return "Paused — needs a look" +
-      (ss && STEP_LABELS[ss.step] ? " (" + STEP_LABELS[ss.step] + ")" : "");
+      (ss && stepName(ep, ss.step) ? " (" + stepName(ep, ss.step) + ")" : "");
   }
   /* SAY WHAT IT IS WAITING FOR, AND SAY IT IS NOT HERS. A step blocked behind the
    * other production line's render looks exactly like a step that has died, and
@@ -653,7 +660,7 @@ function stageLine(ep) {
   // said for 1029s on EP18 and 1907s on EP19 while nothing was wrong. Falls back to
   // STEP_LABELS whenever a step sets none, so no step regresses.
   if (ss && ss.state === "working" && ss.label) return ss.label;
-  if (ss && STEP_LABELS[ss.step]) return STEP_LABELS[ss.step];
+  if (ss && stepName(ep, ss.step)) return stepName(ep, ss.step);
   return queuedBehind(ep, EPISODES) || st.label;
 }
 
@@ -1755,6 +1762,7 @@ function cardFor(ep) {
 
   h += scriptDriftNote(ep);
   h += checkedNote(ep);
+  h += searchWordsGate(ep);
   h += gateFor(ep);
   h += metaFor(ep);
   h += threadFor(ep);
@@ -1866,6 +1874,36 @@ function autoMissing(ep) {
   return AUTO_NEEDS.filter(([f]) => !String(ep[f] || "").trim()).map(([, words]) => words);
 }
 
+/* A SERIES TITLE ON YOUTUBE ENDS WITH HUGH'S SEARCH WORDS (A40, 29 Dec 2026): "Profit Hunt Part 3:
+ * Last-Start Clues | Horse Racing Statistics". They live in the row's youtube_title and are never
+ * made up. engine/test_series_youtube_title.py holds these to youtube_title.py's own answers. */
+const SERIES_YT_FROM_EP = 73;
+function seriesHead(ep) {
+  if (!isAuto(ep) || Number(ep.ep_number) < SERIES_YT_FROM_EP) return "";
+  const t = (ep.title || "").trim();
+  const m = t.match(/^(.*?)\s*[,—–\-:·]?\s*[([]?\s*\bpart\s+(\d+|[ivxl]+)\b\s*[)\]]?(?:(?:\s*:\s*|\s+[—–-]\s+)(\S.*))?\s*$/i);
+  const line = m && ((m[3] || "").trim() || (ep.byline || "").trim());
+  return m && m[1].trim() && line ? m[1].trim() + " Part " + m[2] + ": " + line : "";
+}
+function searchWords(ep) {
+  const t = ep.youtube_title || "", i = t.lastIndexOf(" | ");
+  const w = i > 0 ? t.slice(i + 3).trim() : "";
+  return HOUSE && w === HOUSE.channel_line ? "" : w;
+}
+function searchWordsBox(ep) {
+  return '<label class="wf"><span>Hugh’s search words, for the YouTube title</span>' +
+    '<input type="text" id="sw-' + ep.id + '" value="' + esc(searchWords(ep)) + '">' +
+    '<i class="pe-what">Only for a Part X episode. They go on the end: ' +
+    esc((seriesHead(ep) || "Series Part X: Subtitle") + " | ") + "<b>search words</b></i></label>";
+}
+/* While it is building and the words are still missing, the box stays on the card. */
+function searchWordsGate(ep) {
+  if (!seriesHead(ep) || searchWords(ep) || !autoStarted(ep) || DONE_STATUSES.indexOf(ep.status) !== -1) return "";
+  return '<div class="gate"><h4>Still needed: Hugh’s search words</h4>' + searchWordsBox(ep) +
+    '<div class="g-act"><button class="btn" data-act="search-words" data-ep="' + ep.id +
+    '">Save the search words</button></div></div>';
+}
+
 function gateStart(ep) {
   const box = (name, label, what, value) =>
     '<label class="wf"><span>' + esc(label) + "</span>" +
@@ -1881,6 +1919,7 @@ function gateStart(ep) {
     box("hook", "Hook — Gordon's first spoken line",
         "Hugh's approved opening; Gordon says exactly this, first", ep.hook) +
     box("byline", "Byline — the small line under the title", "the one-line promise", ep.byline) +
+    (Number(ep.ep_number) >= SERIES_YT_FROM_EP ? searchWordsBox(ep) : "") +
     '<label class="wf"><span>Script notes</span><textarea id="st-script_notes-' + ep.id +
     '" rows="6">' + esc(ep.script_notes || "") + "</textarea>" +
     '<i class="pe-what">One instruction per line. To cut a paragraph, start the line with ' +
@@ -2944,6 +2983,9 @@ $("lanes").addEventListener("click", async (e) => {
     if (patch.source_url && !url) { toast("toast", "That article link isn’t a full web address.", false); return; }
     // An empty box must stay "never supplied", or the board would read it as answered.
     for (const [f] of AUTO_NEEDS) if (!patch[f]) delete patch[f];
+    const words = ($("sw-" + id)?.value || "").trim();
+    const head = seriesHead({ ...ep, ...patch });
+    if (head && words) patch.youtube_title = head + " | " + words;
     if (go) patch.build_state = { ...(ep.build_state || {}),
       auto_start: { at: new Date().toISOString(), by: senderFor(SESSION?.user?.email) } };
     const k = id + ":auto-start";
@@ -2962,9 +3004,21 @@ $("lanes").addEventListener("click", async (e) => {
       return;
     }
     for (const [f] of AUTO_NEEDS) fieldSaved("st-" + f + "-" + id);
+    fieldSaved("sw-" + id);
     await loadAll();
     toast("toast", go ? "Started. The script is being written; next you’ll be asked to listen to Gordon."
                       : "Saved. Nothing has started.", true);
+    return;
+  }
+
+  if (act === "search-words") {
+    const words = ($("sw-" + id)?.value || "").trim();
+    if (!words) { toast("toast", "Type the search words first.", false); return; }
+    const title = seriesHead(ep) + " | " + words;
+    if (title.length > 100) { toast("toast", "That makes the title " + title.length + " letters. YouTube takes 100.", false); return; }
+    fieldSaved("sw-" + id);
+    if (await writeEpisode(id, { youtube_title: title }, id + ":words", btn))
+      toast("toast", "Saved. The YouTube title is: " + title, true);
     return;
   }
 

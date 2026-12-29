@@ -1599,6 +1599,11 @@ def main():
         stage_deliverables(qc, args.episode, ep_dir, args.out_dir)
 
     status, report = build_report(qc, args.final, args.shot_map, args.head)
+    slips = (os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(args.episode))),
+                          "ebook", "typing-slips.txt") if args.episode else "")
+    if slips and os.path.isfile(slips):              # A37: every slip fixed in the book is listed
+        with open(slips, encoding="utf-8") as fh:
+            report += "\n## E-book typing slips\n" + fh.read()
     report_path = os.path.join(args.out_dir, "QC-REPORT.md")
     with open(report_path, "w", encoding="utf-8") as fh:
         fh.write(report)

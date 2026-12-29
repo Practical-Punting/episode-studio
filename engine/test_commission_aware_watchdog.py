@@ -125,7 +125,8 @@ case("  …and a failing label can never fail a commission",
 app = (HERE.parent / "app.js").read_text(encoding="utf-8")
 case("the board prefers the engine's label over the step name",
      "ss.state === \"working\" && ss.label" in app)
-case("  …and still falls back to STEP_LABELS", "STEP_LABELS[ss.step]) return" in app)
+case("  …and still falls back to STEP_LABELS", "stepName(ep, ss.step)) return" in app
+     and ": STEP_LABELS[step];" in app)      # through stepName since 29 Dec 2026 (A39)
 case("the render-gate line reads as an INSTRUCTION",
      'render_gate: "Render ready — start it in HeyGen"' in app,
      "under render-first this is the FIRST thing she sees after approving")
