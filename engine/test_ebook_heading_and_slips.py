@@ -98,16 +98,18 @@ import providers                                                         # noqa:
 EP = {"ep_number": 73, "format": None, "title": "Profit Hunt (Part 3)"}
 check(raises(lambda: providers.assert_ebook_heading("x.pdf", {**EP, "title": ""}), "type the title"), "an empty board title is a plain flag")
 SRC = pathlib.Path(r"G:\My Drive\PP Videos")
-if not (SRC / "PP-EP72/ebook/body.html").is_file():
+from ep_paths import episode_dir                                          # noqa: E402
+EP72 = episode_dir(72, SRC)                    # by number: the folder is renamed once it is published
+if not (EP72 / "ebook/body.html").is_file():
     print("  skip  the finished-PDF half needs EP72's files on the Drive")
 else:
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
         root = pathlib.Path(t)
-        d = root / "PP-EP72"
-        shutil.copytree(SRC / "PP-EP72/ebook", d / "ebook", ignore=shutil.ignore_patterns("cover-src", "desktop.ini", "*-source.html"))
+        d = root / EP72.name
+        shutil.copytree(EP72 / "ebook", d / "ebook", ignore=shutil.ignore_patterns("cover-src", "desktop.ini", "*-source.html"))
         (d / "docs").mkdir()
         (root / "docs").mkdir()
-        shutil.copy(SRC / "PP-EP72/docs/episode.json", d / "docs")
+        shutil.copy(EP72 / "docs/episode.json", d / "docs")
         for c in (SRC / "docs").glob("EP7*-source-article-*.md"):
             shutil.copy(c, root / "docs")
 
