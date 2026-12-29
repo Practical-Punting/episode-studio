@@ -127,7 +127,7 @@ import auto_start                              # noqa: E402  which episodes run 
 import heavy_slot                              # noqa: E402  every heavy step's turn (23 Nov 2026)
 from providers import (EngineFlag, JobFailed, MockProvider, RealProvider, ep_folder,
                        assert_standing_assets, pasteable_description,
-                       youtube_title_line, assert_names_are_the_boards,
+                       youtube_title_line, assert_names_are_the_boards, naming_title,
                        assert_capture_for_script, find_capture, SKILL_DIR,
                        answer_pending_gates, ask_once, parse_cover_pick)
 
@@ -718,7 +718,7 @@ def _preflight_cards(ctx) -> list[str]:
     # anyone editing a gate.
     res = pc.preflight_cards(epj, script_text=script, capture_text=capture,
                              article_norm=article, capture_looked_for=bool(rel),
-                             pages_dir=d / "overlay/export")
+                             pages_dir=d / "overlay/export", board_title=naming_title(ctx.ep))
     lines = framing_lines + pc.format_report(res).splitlines()
     if res["blockers"]:
         # 🔴 SAY WHAT WAS NOT LOOKED AT. The layout check below runs only when the
@@ -1021,6 +1021,7 @@ def step_render_gate(ctx):
     NEVER fire on a script that hasn't passed the Script Gate. Checked here, at
     the last moment before a human (or a machine) is invited to press go."""
     assert_script_gate(ctx.ep)                      # no override, ever
+    assert_midroll_is_fresh(ctx)
     _script_drift_check(ctx)
     nn = ctx.ep.get("ep_number")
     name = (f"PP-EP{int(nn):02d} — {ctx.ep.get('title') or 'Untitled'}"
@@ -1042,6 +1043,31 @@ def step_render_gate(ctx):
     log(f">> RENDER GATE OPEN — start Gordon's render for {name!r} NOW; "
         "I'm firing the pictures at the same time (they run in parallel)")
     return {"heygen_name": name}
+
+
+def assert_midroll_is_fresh(ctx) -> None:
+    """The like-and-subscribe line is not one HeyGen has just had, asked BEFORE the send (A49).
+
+    The same question, by the same function, that `audit_inputs` and the final check ask. EP76's
+    was asked only after the video was paid for. A video already asked for is not judged here."""
+    if ctx.mock or ctx.ep.get("ep_number") is None or ctx.ep.get("heygen_video_id") \
+            or ctx.ep.get("render_started_at") \
+            or (ctx.state.get("heygen") or {}).get("status") in ("sending", "sent", "lost", "wrong"):
+        return
+    import render_ready
+    d = str(ctx.provider.dir(ctx.ep))
+    script = " ".join(str(ctx.ep.get("script_snapshot") or "").split())
+    for lid, line in render_ready.midroll_pool().items():
+        if " ".join(line.split()) not in script:
+            continue
+        other = render_ready.midroll_clash(line, d)[0]
+        if other:
+            log(f"   midroll {lid} was used by {other}; the line for this episode is "
+                f"{render_ready.pool_line_unused_longest(d)[0]}")
+            raise EngineFlag(
+                "The like and subscribe line in this script was used in "
+                f"{'-'.join(other.split('-')[:2])}, which is too recent, so nothing has been sent "
+                "to HeyGen.\nThe one thing to do: tell Claude Code, and it will put the right line in.")
 
 
 class _RailBoard:
@@ -2206,7 +2232,7 @@ def _record_title_override(ctx, raised_step: str) -> None:
         # older decision as today's.
         if pc.title_override(epj, head) is not None:
             return
-        if not pc.name_faults(epj, capture):
+        if not pc.name_faults(epj, capture, naming_title(ctx.ep)):
             return                      # no §1a fault outstanding — nothing to excuse
 
         title = str(epj.get("title") or "")
@@ -2896,7 +2922,12 @@ def _section_smoke(source_url: str | None, timeout: int = 180) -> None:
 
 
 def _retitle_from_capture(ep: dict, capture_text: str) -> None:
-    """Put the article's own headline on the rail, if the title is still the placeholder."""
+    """Put the article's own headline on the rail, if NOBODY has touched the card since the paste.
+
+    🔴 EP76, 29 Dec 2026 (A49). Jodie typed "Time Bomb" and pressed start; this replaced it. The
+    title happened to match the web address, and `ep` was read four minutes earlier, before she
+    pressed start, so neither guess here could see her. `rail.retitle_untouched` asks the row
+    itself, in the write. The tests below only save it a trip."""
     try:
         head = _title_from_capture(capture_text)
         cur = (ep.get("title") or "").strip()
@@ -2907,7 +2938,9 @@ def _retitle_from_capture(ep: dict, capture_text: str) -> None:
             return                                   # hers now, not ours
         if cur and cur != _slug_title(src):
             return                                   # somebody has already edited it
-        rail.set_fields(ep["id"], {"title": head})
+        if not rail.retitle_untouched(ep["id"], cur, head):
+            log(f"   the title stays {cur!r}: the card has been saved or started")
+            return
         ep["title"] = head
         log(f"   title from the article's own headline: {cur!r} -> {head!r} "
             f"(the URL slug said {cur!r})")

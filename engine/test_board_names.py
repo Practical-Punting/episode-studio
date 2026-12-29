@@ -119,12 +119,66 @@ ok("no search words yet: the name alone, nothing made up", seated(r, W73)["packa
 r = {"id": "z", "ep_number": 75, "format": "single", "title": "Beat the Bookies", "byline": "A Line", "hook": "H", "youtube_title": None}
 g = seated(r, W74)
 ok("no part: the house YouTube title", (g["packaging"]["youtube_title"], g["packaging"]["ebook_title"], g["cover"]["part"])
-   == ("Beat the Bookies | How to Win at Horse Racing", "Beat the Bookies", None), g["packaging"])
+   == ("Beat the Bookies | How to Win at Horse Racing", "Beat the Bookies: A Line", None), g["packaging"])
 g = seated({**r, "youtube_title": "Beat the Bookies | Horse Racing Odds"}, W74)
 import youtube_title as yt                                             # noqa: E402
 ok("  or the board's own ending, accepted by the last check too", yt.decided(g) == "Beat the Bookies | Horse Racing Odds" and not yt.check_one_name(g))
 g = seated({**R73, "format": "two-way", "youtube_title": None}, {**W73, "format": "two-way"})
 ok("two-person keeps its own YouTube rule", g["packaging"]["youtube_title"] == "Profit Hunt (Part 4) | How to Win at Horse Racing")
+
+print("-- EP76: a name with no part, and her own YouTube title --")
+YT76 = "Horse Racing Speed Ratings for Beginners | Time Bomb"
+R76 = {"id": "q", "ep_number": 76, "format": "single", "title": "Time Bomb", "hook": "Six lengths a second.",
+       "byline": "Speed Ratings for Beginners", "youtube_title": YT76}
+W76 = wrong(76, "Horse racing speed ratings for beginners", "Horse racing speed ratings for beginners",
+            "Speed Ratings for Beginners", "Horse racing speed ratings for beginners | How to Win at Horse Racing",
+            "HORSE RACING SPEED", "RATINGS FOR BEGINNERS", None)
+ok("CONTROL: the file with the wrong name is stopped", "'Time Bomb'" in stops(R76, W76))
+hers = copy.deepcopy(W76)
+hers["packaging"].update(youtube_title_set_by="Jodie, 29 Dec 2026", youtube_title_ruled=YT76)
+G76 = seated(R76, hers)
+p = G76["packaging"]
+ok("every name is the one she gave", (G76["title"], p["hook"], p["byline"], p["ebook_title"], p["youtube_title"])
+   == ("Time Bomb", "Time Bomb", "Speed Ratings for Beginners", "Time Bomb: Speed Ratings for Beginners", YT76), p)
+ok("  and the last name check passes it", not yt.check_one_name(G76), yt.check_one_name(G76))
+x = copy.deepcopy(G76)
+x["packaging"]["ebook_title"] = "Time Bomb: Something Else"
+ok("  CONTROL: a line that is not the byline is still caught", bool(yt.check_one_name(x)))
+x = {**copy.deepcopy(x), "episode": "PP-EP68"}
+x["packaging"]["ebook_title"] = "Time Bomb: Speed Ratings for Beginners"
+ok("  CONTROL: before EP73 it is held to one name, as it was", bool(yt.check_one_name(x)))
+
+print("-- EP75: the old headline no longer argues with the board (A49) --")
+import preflight_cards as pc                                           # noqa: E402
+CAP75 = "# RIGHT ON COURSE (Part 2)\n\nwords\n"
+E75 = {"title": "Distance (Part 2)"}
+R75 = {"ep_number": 75, "title": "Distance (Part 2)"}
+ok("CONTROL: with no board to ask, it still stops", bool(pc.name_faults(E75, CAP75)))
+ok("the file says what the board says: nothing is asked", not pc.name_faults(E75, CAP75, P.naming_title(R75)))
+ok("CONTROL: the file says something else: it stops", bool(pc.name_faults({"title": "Winning Ways (Part 2)"}, CAP75, P.naming_title(R75))))
+ok("before EP73 the board is not asked", P.naming_title({**R75, "ep_number": 72}) is None)
+with tempfile.TemporaryDirectory() as t:
+    # the engine's own two callers, with the file on disk as it stands when they run
+    (Path(t) / "docs").mkdir()
+    (Path(t) / "docs/EP75-source-article-x.md").write_text(CAP75, encoding="utf-8")
+    f = Path(t) / "docs/episode.json"
+    prov = types.SimpleNamespace(dir=lambda ep: Path(t), pp=Path(t))
+    log, E.log = E.log, lambda *a: None
+    try:
+        def asked(row, title):
+            f.write_text(json.dumps({"title": title, "source": "docs/EP75-source-article-x.md", "cards": []}), encoding="utf-8")
+            c = types.SimpleNamespace(mock=False, ep={**row, "script_snapshot": "words"}, provider=prov)
+            try:
+                E._preflight_cards(c)
+                said = ""
+            except E.EngineFlag as e:
+                said = str(e)
+            E._record_title_override(c, "audit_inputs")
+            return "source page's headline" in said, pc.OVERRIDE_KEY in json.loads(f.read_text(encoding="utf-8"))
+        ok("the engine's check does not ask, and no exception is written down", asked(R75, "Distance (Part 2)") == (False, False))
+        ok("CONTROL: EP72 with a name unlike its headline is still asked about", asked({**R75, "ep_number": 72}, "Distance (Part 2)") == (True, True))
+    finally:
+        E.log = log
 
 print("-- the writer is told, and is sent back --")
 seen = {}

@@ -300,6 +300,31 @@ h.do = lambda t, i: {"status": "failed", "failure_message": "bad day"} if t == H
 r = go(E.watch_sent_video, Ctx(), E.CONNECTOR_POLLS - 1)
 ok("a video HeyGen could not make stops and asks, and is not asked for again",
    isinstance(r, E.EngineFlag) and "bad day" in str(r) and h.sends == 1, r)
+L = render_ready.midroll_pool()
+earlier = folder.parent / "PP-EP67/docs"
+earlier.mkdir(parents=True)
+(earlier / "spoken-words.txt").write_text(f"One.\n\n{L['L7']}\n\nTwo.\n", "utf-8")
+
+
+def with_line(lid, **more):
+    e = ep(**more)
+    e["script_snapshot"] += "\n\n" + L[lid]
+    e["build_state"]["auto_script"] = {"fingerprint": A.fingerprint(e), "script_sha256": A.sha(e["script_snapshot"])}
+    return e
+
+
+h = with_heygen(Pretend())
+db = on(with_line("L7"))
+r = go(E.step_render_gate, Ctx())
+ok("a like-and-subscribe line used five episodes ago: stopped BEFORE anything is sent (EP76)",
+   isinstance(r, E.EngineFlag) and "PP-EP67" in str(r) and h.sends == 0
+   and not db.rows["id72"].get("render_started_at"), (r, h.sends))
+db = on(with_line("L8"))
+r = go(E.step_render_gate, Ctx())
+ok("CONTROL: a fresh line is sent, once", h.sends == 1 and db.rows["id72"].get("heygen_video_id"), r)
+db = on(with_line("L7", heygen_video_id="v", render_started_at="then"))
+r = go(E.assert_midroll_is_fresh, Ctx())
+ok("a video already made is not stopped by it", r is None, repr(r))
 h = with_heygen(Pretend(credits=3))
 db = on(ep(passed=True))
 r = go(E.step_render_gate, Ctx())

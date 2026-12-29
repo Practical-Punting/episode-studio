@@ -271,9 +271,15 @@ def with_its_own_line(epj: dict) -> set:
     """The two names a PART may carry, folded: the series with its part, and that followed by the
     episode's own approved line ("Trifecta Profits Part 3: The Best $50 Multiple" — Hugh's e-book
     titles; Jodie, 26 Dec 2026). The line is the approved BYLINE and nothing else. Empty set when
-    the title has no part or there is no byline, so every other episode is held to ONE name."""
+    the title has no part or there is no byline, so every other episode is held to ONE name.
+
+    From EP73 an episode with NO part has the same two: "Time Bomb" and "Time Bomb: Speed Ratings
+    for Beginners" (Jodie, 29 Dec 2026, EP76; PP-RULINGS A44 rule 3)."""
     name, part, line = _the_one_part_reader(epj.get("title") or "")
     byline = ((epj.get("packaging") or {}).get("byline") or "").strip()
+    m = re.fullmatch(r"(?:PP-)?EP(\d+)", str(epj.get("episode") or "").strip())
+    if byline and not part and m and int(m.group(1)) >= SERIES_FROM_EP and epj.get("format") != "two-way":
+        return {_fold(name), _fold(f"{name.rstrip(' ,;:-')}: {byline}")}
     if not (part and byline) or (line and _fold(line) != _fold(byline)):
         return set()
     return {_fold(f"{name} {part}"), _fold(f"{name} {part}: {byline}")}

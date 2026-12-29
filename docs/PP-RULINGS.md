@@ -1505,6 +1505,7 @@ Trip"). The writer of `episode.json` had never been given the board's names, so 
 2. The file is compared with the board as it stands at that moment. One different word sends it back, and if it
    still differs the build stops. If a name changes on the board later, the file takes it before any page is made.
 3. The e-book title is name, part, colon, byline: `Distance Part 1: Finding a Horse's Best Trip`.
+   With no part it is name, colon, byline: `Time Bomb: Speed Ratings for Beginners` (EP76).
 4. **A one-word name is not split into two colours.** `DISTANCE` in white, `PART 1` in orange under it.
 5. The article's old headline stays only where the article is being credited.
 
@@ -1575,3 +1576,28 @@ EP73's cover B had HUNT across a jockey's helmet and a person had to move it.
 **Proved on copies of EP73's and EP74's four covers:** EP73 cover B comes out clear on all three pieces by itself.
 EP74 cover B, one face filling the picture, cannot be cleared and says so.
 **Enforced:** `engine/head_clear.py`, `engine/test_head_clear.py`.
+
+## A49 · 🔒 A TITLE SHE HAS SAVED IS NEVER REPLACED, AND THE LIKE LINE IS CHECKED BEFORE HEYGEN · **Jodie**, 29 Dec 2026
+
+1. **Once a card has been saved or started, the board's title is never replaced.** An article's own headline goes
+   in only while nobody has touched the card since the link was pasted. The case: EP76, "Time Bomb".
+2. **From EP73 the old headline is not compared with the episode's name** when the settings file has the board's
+   name (A44). The case: EP75, "Distance (Part 2)". A name that is not the board's still stops.
+3. **The like and subscribe line is chosen and checked before a script goes to HeyGen.** The chooser counts only
+   the line Gordon said, never a saved copy of a script that was not used, and never offers a line the repeat
+   check would refuse. The repeat check itself runs again just before the send.
+4. **ONE-OFF, EP76 ONLY:** it may repeat L7, which EP67 also used. The video was already made and is not made
+   again. Jodie listens to that part herself. **Does NOT cover** any other episode or any other line.
+5. **EP76's names, her words:** name `Time Bomb`, byline `Speed Ratings for Beginners`, e-book
+   `Time Bomb: Speed Ratings for Beginners`, YouTube `Horse Racing Speed Ratings for Beginners | Time Bomb`.
+   The YouTube title is kept by `packaging.youtube_title_ruled`, as for EP68 and EP69 (A34).
+   The HeyGen label on the card keeps the old words: it is the title of the video inside HeyGen, and
+   the engine compares the two.
+
+**Why EP76 got L7:** EP67 was first written with L7, moved to L8, then put back to L7. The saved L8 copy stayed in
+EP67's folder and the chooser counted it, so L8, not said since EP57, looked as recent as L7. The check after
+HeyGen read only what was said, and refused L7. EP77 gets L8.
+
+**Enforced:** `rail.retitle_untouched`, `preflight_cards.name_faults`, `render_ready.pool_line_unused_longest`,
+`engine.assert_midroll_is_fresh`, `MIDROLL_EXCEPTIONS`. `test_title_from_headline.py`, `test_board_names.py`,
+`test_midroll_pool_pick.py`, `test_auto_start.py`, `test_midroll_exception.py`.

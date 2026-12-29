@@ -19,8 +19,9 @@ all ten (see §NO CADENCE below). Every other word of every line is unchanged.
    line unused longest."* **This REPLACES `L[N mod 10]`**, which broke the moment PP-GH01 took a
    line out of turn: every horse episode after it would have repeated the episode before.
    - **Worked out by code, not by hand or by the writer:** `render_ready.pool_line_unused_longest()`
-     looks at every EARLIER episode in the shared sequence (any `.txt` in its `docs/`, so the
-     two-way furniture files count too) and returns the line whose last use is oldest. A line
+     looks at every EARLIER episode in the shared sequence (the script Gordon said; any other
+     `.txt` in its `docs/` only when that holds no pool line, so the two-way furniture files count
+     too), leaves out any line the nine-episode check would refuse (A49), and returns the line whose last use is oldest. A line
      never used comes first. The script commission is TOLD the line; the two-way builder asks
      the same function. One definition.
    - First uses of the rule: **PP-GH01 → `L6`** (last used EP46), **EP56 → `L7`** (last used EP47).

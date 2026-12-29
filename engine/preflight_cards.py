@@ -541,7 +541,7 @@ def series_notes(epj: dict, capture_text: str | None) -> list[str]:
             f"still checked against its own page headline."]
 
 
-def name_faults(epj: dict, capture_text: str | None) -> list[str]:
+def name_faults(epj: dict, capture_text: str | None, board_title: str | None = None) -> list[str]:
     """The episode's name against the SOURCE PAGE's headline — or, for a declared
     series member, against the series name the CONTENT OWNER set.
 
@@ -557,6 +557,11 @@ def name_faults(epj: dict, capture_text: str | None) -> list[str]:
     if not head:
         return []
     title = str(epj.get("title") or "")
+    # FROM EP73 THE BOARD NAMES THE EPISODE (A44, A49), and `board_title` is given only then. The
+    # same name in the file IS the right name, whatever the old headline says, so nothing is asked.
+    # Any other name still goes through everything below.
+    if board_title and title.strip() == board_title:
+        return []
     # WHAT THIS EPISODE'S NAME IS MEASURED AGAINST. The page's headline, unless the
     # episode is a declared member of a series the content owner named — in which
     # case the series name is what its title is supposed to say, and comparing it
@@ -821,7 +826,7 @@ def preflight_cards(epj: dict, *, script_text: str = "",
                     capture_text: str | None = None,
                     article_norm: str | None = None,
                     capture_looked_for: bool = False,
-                    pages_dir=None) -> dict:
+                    pages_dir=None, board_title: str | None = None) -> dict:
     """Return {'blockers': [...], 'warnings': [...]}. Callers decide to halt."""
     blockers = []
     blockers += capture_reference_faults(epj, capture_text, capture_looked_for)
@@ -830,7 +835,7 @@ def preflight_cards(epj: dict, *, script_text: str = "",
     if script_text:
         blockers += cue_faults(epj, script_text)
     blockers += capture_faults(capture_text)
-    blockers += name_faults(epj, capture_text)
+    blockers += name_faults(epj, capture_text, board_title)
     blockers += overfull_faults(epj)
     blockers += hero_zoom_faults(epj)
     # A RECORDED OVERRIDE IS A NOTE, NEVER A WARNING AND NEVER SILENCE. Jodie's

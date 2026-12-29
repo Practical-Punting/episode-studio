@@ -353,6 +353,22 @@ def start_auto(ep, stamp):
     return rows[0] if rows else None
 
 
+def retitle_untouched(id, old, new):
+    """Give a freshly pasted ticket its article's headline. Lands ONLY if nobody has written to
+    the row since the paste (A49): Postgres stamps updated_at on every write, so a row that was
+    saved or started, even with the same title in it, no longer has the time it was created.
+    Read fresh, then written only if the row is still the one read. None = left alone."""
+    rows = _request("GET", f"?select=id,title,status,created_at,updated_at,title_approved&id=eq.{_q(id)}")
+    row = rows[0] if rows else None
+    if (not row or row.get("status") != "queued" or row.get("title_approved")
+            or (row.get("title") or "").strip() != old
+            or row.get("updated_at") not in (None, row.get("created_at"))):
+        return None
+    rows = _request("PATCH", f"?id=eq.{_q(id)}&status=eq.queued" + _unmoved(row),
+                    {"title": new}, write=True)
+    return rows[0] if rows else None
+
+
 def _unmoved(ep):
     return (f"&updated_at=eq.{_ts(ep['updated_at'])}" if ep.get("updated_at")
             else "&updated_at=is.null")

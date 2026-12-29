@@ -395,6 +395,8 @@ MIDROLL_WINDOW = 9
 # new decision of hers. The SAME table is in render_ready.py; test_midroll_exception.py compares them.
 MIDROLL_EXCEPTIONS = {
     (67, 66): "Small detour, then we're done with it.",
+    # EP76 / EP67 — JODIE'S DECISION, 29 DEC 2026 (A49): the video was already made. She listens to it.
+    (76, 67): "Small detour, then we're done with it.",
 }
 
 

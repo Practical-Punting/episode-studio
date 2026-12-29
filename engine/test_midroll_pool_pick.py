@@ -137,12 +137,50 @@ try:
 finally:
     shutil.rmtree(root, ignore_errors=True)
 
+print("\n── a saved copy of a script nobody said is not a use (EP76, 29 Dec 2026) ──")
+root = tempfile.mkdtemp(prefix="midroll_pick_")
+try:
+    # EP66..EP75 as they really are: EP66 and EP67 both said L7, L8 was last said at EP57.
+    make(root, "PP-EP57", "L8")
+    for n, l in zip(range(58, 76), "L9 L0 L1 L2 L3 L4 L5 L6 L7 L7 L9 L0 L1 L2 L3 L4 L5 L6".split()):
+        # one line to a paragraph, as every real script is: the repeat check reads it literally
+        d = make(root, f"PP-EP{n}", None)
+        open(os.path.join(d, "docs", "spoken-words.txt"), "w", encoding="utf-8").write(f"{FILLER}\n\n{POOL[l]}\n")
+    old = os.path.join(root, f"PP-EP{67}", "docs", "before-L7-back")
+    os.makedirs(old)
+    open(os.path.join(old, "spoken-words.txt"), "w", encoding="utf-8").write(POOL["L8"])
+    ep76 = os.path.join(root, f"PP-EP{76}")
+    lid, _, last = pick(ep76)
+    check(lid == "L8" and last == "PP-EP57", "EP76 gets L8, unused since EP57, not L7 from EP67", (lid, last))
+    check(rr.midroll_clash(POOL[lid], ep76)[0] is None, "  and the repeat check agrees")
+    check(rr.midroll_clash(POOL["L7"], os.path.join(root, f"PP-EP{75}"))[0] is not None,
+          "  CONTROL: the repeat check does refuse L7 elsewhere")
+finally:
+    shutil.rmtree(root, ignore_errors=True)
+root = tempfile.mkdtemp(prefix="midroll_pick_")
+try:
+    # Every line inside the window at once cannot be offered: it says so and never guesses.
+    for n in range(11, 20):
+        d = make(root, f"PP-EP{n}", None)
+        open(os.path.join(d, "docs", "spoken-words.txt"), "w", encoding="utf-8").write("\n\n".join(POOL.values()))
+    try:
+        got = pick(os.path.join(root, f"PP-EP{20}"))
+    except ValueError as e:
+        got = e
+    check(isinstance(got, ValueError), "with nothing fresh left it refuses rather than offer a repeat", got)
+finally:
+    shutil.rmtree(root, ignore_errors=True)
+
 print("\n── the real folders ──")
 if os.path.isdir(REAL):
     lid, _, last = pick(os.path.join(REAL, "PP-GH01"))
     check(lid == "L6", "real PP-GH01 → L6", (lid, last))
     lid, _, last = pick(str(ep_paths.episode_dir(56)))
     check(lid == "L7", "real EP56 → L7 (Jodie's ruling, 9 Nov)", (lid, last))
+    for n in range(57, 78):
+        d = os.path.join(REAL, f"PP-EP{n}") if n > 76 else str(ep_paths.episode_dir(n))
+        lid, text, _ = pick(d)
+        check(rr.midroll_clash(text, d)[0] is None, f"real EP{n}: the line picked is one the check allows", lid)
     # On the strict-rotation history the two rules agree from EP24 on. NOT EP23: EP14's
     # folder carries no pool line in any .txt (found 9 Nov 2026), so at EP23 L4 reads as
     # "never used" and unused-longest says L4 where N mod 10 said L3. History, not a fault.

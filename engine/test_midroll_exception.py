@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""EP67's two one-offs (Jodie, 26 Dec 2026; PP-RULINGS A34) let through what she approved, and nothing else.
+"""EP67's two one-offs (A34) and EP76's one (A49) let through what Jodie approved, and nothing else.
 
     python engine/test_midroll_exception.py
 """
@@ -28,7 +28,7 @@ def check(name, ok):
 POOL = rr.midroll_pool()
 L7, L8 = POOL["L7"], POOL["L8"]
 check("both checkers hold the same exceptions", qc.MIDROLL_EXCEPTIONS == rr.MIDROLL_EXCEPTIONS)
-check("and there is exactly one", list(rr.MIDROLL_EXCEPTIONS) == [(67, 66)])
+check("and there are exactly two", list(rr.MIDROLL_EXCEPTIONS) == [(67, 66), (76, 67)])
 
 with tempfile.TemporaryDirectory() as td:
     def put(folder, line):
@@ -50,6 +50,17 @@ with tempfile.TemporaryDirectory() as td:
     put("PP-EP66-Go-for-Those-Magic-Multiples-Part-2", L8)
     put("PP-EP65", L7)
     check("CONTROL the same line from any episode but EP66 still fails", rr.midroll_clash(L7, e67)[0] == "PP-EP65")
+
+with tempfile.TemporaryDirectory() as td:
+    put("PP-EP67", L7)
+    put("PP-EP68", L8)
+    e76, e75, e77 = put("PP-EP76", L7), put("PP-EP75", POOL["L6"]), put("PP-EP77", L7)
+    for m in (rr, qc):
+        n = m.__name__
+        check(f"{n}: EP76 may repeat EP67's line", m.midroll_clash(L7, e76)[0] is None)
+        check(f"{n}: CONTROL EP76 may not repeat EP68's", m.midroll_clash(L8, e76)[0] == "PP-EP68")
+        check(f"{n}: CONTROL EP75 and EP77 may not use it", m.midroll_clash(L7, e75)[0] == "PP-EP67"
+              and m.midroll_clash(L7, e77)[0] == "PP-EP76")
 
 HERS = "Trifecta Profits Part 3: The Best $50 Multiple | Trifecta and First 4 Combinations"
 HOUSE = "Trifecta Profits (Part 3) | How to Win at Horse Racing"

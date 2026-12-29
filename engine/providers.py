@@ -1153,6 +1153,11 @@ def _names_apply(ep) -> bool:
     return int((ep or {}).get("ep_number") or 0) >= NAMES_FROM_EP
 
 
+def naming_title(ep) -> str | None:
+    """The board's title where the board names the episode (A44, from EP73), else None."""
+    return ((ep.get("title") or "").strip() or None) if _names_apply(ep) else None
+
+
 def board_names(ep, epj: dict | None = None) -> dict:
     """{(block, key): words} exactly as episode.json must carry them; block "" is the top level."""
     title = (ep.get("title") or "").strip()
@@ -1169,7 +1174,8 @@ def board_names(ep, epj: dict | None = None) -> dict:
     else:
         want_yt = _yt.derive(title)
     want = {("", "title"): title, ("packaging", "hook"): name, ("packaging", "byline"): byline,
-            ("packaging", "ebook_title"): full, ("packaging", "youtube_title"): want_yt,
+            ("packaging", "ebook_title"): full if part or not byline or ep.get("format") == "two-way"
+            else f"{name.rstrip(' ,;:-')}: {byline}", ("packaging", "youtube_title"): want_yt,
             ("cover", "part"): part, ("thumbnail", "part"): part}
     if (ep.get("hook") or "").strip():
         want[("packaging", "opening_hook")] = ep["hook"].strip()

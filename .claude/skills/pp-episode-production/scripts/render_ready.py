@@ -59,6 +59,8 @@ MIDROLL_WINDOW = 9
 # new decision of hers. The SAME table is in qc_episode.py; test_midroll_exception.py compares them.
 MIDROLL_EXCEPTIONS = {
     (67, 66): "Small detour, then we're done with it.",
+    # EP76 / EP67 — JODIE'S DECISION, 29 DEC 2026 (A49): the video was already made. She listens to it.
+    (76, 67): "Small detour, then we're done with it.",
 }
 
 
@@ -240,10 +242,24 @@ def lines_in_folder(folder, pool):
     """Pool line ids found VERBATIM (any whitespace between words) in any .txt under
     the episode's docs/ — not only spoken-words.txt, because a two-way episode keeps
     its midroll in furniture/turn files (EP49, EP55). `pool` maps each id to its text,
-    or to a LIST of every wording it has had (`pool_wordings`); any of them is a use."""
+    or to a LIST of every wording it has had (`pool_wordings`); any of them is a use.
+
+    🔴 THE SCRIPT GORDON SAID SETTLES IT (EP76, 29 Dec 2026). EP67 said L7. A saved copy of a
+    script it never used, `docs/before-L7-back/`, says L8, and counting that copy made L8 look
+    recent and gave EP76 L7 again. The other files are read only when the script has no line."""
+    said = _episode_script(folder)
+    if said:
+        found = _lines_in([said], pool)
+        if found:
+            return found
+    return _lines_in(glob.glob(os.path.join(folder, "docs", "**", "*.txt"), recursive=True), pool)
+
+
+def _lines_in(files, pool):
+    """Pool line ids found word for word in any of these files."""
     found = set()
     texts = []
-    for t in glob.glob(os.path.join(folder, "docs", "**", "*.txt"), recursive=True):
+    for t in files:
         try:
             texts.append(" ".join(open(t, encoding="utf-8", errors="replace").read().split()))
         except OSError:
@@ -294,8 +310,11 @@ def pool_line_unused_longest(ep_dir, pool_md=POOL_MD):
         for lid in lines_in_folder(d, wordings):
             if pos > last[lid][0]:
                 last[lid] = (pos, os.path.basename(d))
-    lid = min(pool, key=lambda i: (last[i][0], i))
-    return lid, pool[lid], last[lid][1]
+    # Never offer a line the repeat check would refuse: the two are asked the same question here.
+    for lid in sorted(pool, key=lambda i: (last[i][0], i)):
+        if midroll_clash(pool[lid], ep_dir)[0] is None:
+            return lid, pool[lid], last[lid][1]
+    raise ValueError("every line in the midroll pool was used in the last nine episodes")
 
 
 def midroll_clash(mine_text, ep_dir, window=MIDROLL_WINDOW):
