@@ -1601,3 +1601,17 @@ HeyGen read only what was said, and refused L7. EP77 gets L8.
 **Enforced:** `rail.retitle_untouched`, `preflight_cards.name_faults`, `render_ready.pool_line_unused_longest`,
 `engine.assert_midroll_is_fresh`, `MIDROLL_EXCEPTIONS`. `test_title_from_headline.py`, `test_board_names.py`,
 `test_midroll_pool_pick.py`, `test_auto_start.py`, `test_midroll_exception.py`.
+
+## A50 · 🐎 NO STARTING BARRIERS, AND RUNNING HORSES MUST MOVE FORWARD · **Jodie**, 29 Dec 2026
+
+1. **Clips avoid starting barriers, gates and stalls**, because they come out wrong. Show the horses already out on
+   the open turf.
+2. **Running horses must really move forward.** The prompt says so, and the look at each clip checks it.
+
+**The case:** EP75, "three horses bursting from the barrier straight at the camera". Dull grey-blue sky, a barrier like
+white doors that swung shut again, horses that hardly moved. **REJECTED by Jodie: never used in EP75 or any later
+episode.** It sits in EP75's `broll/_rejected/`, which nothing is ever taken from.
+**Does NOT cover** covers, or greyhound, harness and two-person episodes.
+**The engine's own checks are on the branch `barrier-rule`** and go in when EP75 and EP76 are not building, so as
+not to interrupt them: `scene_variety.shows_a_barrier`, `words_check.OBJECT_PROMPT`. `test_scene_variety.py`,
+`test_readable_words.py`.

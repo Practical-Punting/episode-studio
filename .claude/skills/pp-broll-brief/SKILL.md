@@ -33,6 +33,10 @@ word the prompt:
 - **Use:** head on · from behind · looking **straight down** from high above · hooves · faces · stables · silks
   with no saddlecloth in view.
 - **"From high above" at an angle is NOT safe.** EP74's home-turn clip was asked for that way and shows a soft 0.
+- **No starting barriers, gates or stalls** (Jodie, 29 Dec 2026, A50). They come out wrong: EP75's looked like white doors
+  and swung shut again. Show the horses already out on the open turf.
+- **Running horses must really move forward** (A50). Say so in the prompt, and check it: compare the first and last pictures.
+  Legs that gallop while the horse stays put are a fault.
 - **It must still match the line being spoken.** A safe shot of the wrong thing is still the wrong shot.
 - **If a number turns up anyway, paint before paying:** the engine tries a free paint-out, then a clean spare, then
   ONE remake. Never a second remake, and never past the 110 credits.
@@ -58,7 +62,9 @@ word the prompt:
 - [ ] **Field size plausible** for the race implied, and consistent between shots of the same race.
 - [ ] **Silks differ** between horses; no two runners in identical colours.
 - [ ] **Gear and tack correct and complete** — saddle, bridle and a **plain saddlecloth with no number or letters** (A45).
-- [ ] **Barrier stalls, running rail, winning post** correctly formed if visible.
+- [ ] **No starting barrier or stalls in a clip** (A50). **Running rail and winning post** correctly formed if visible.
+- [ ] **Running horses gain ground** from the first picture to the last (A50).
+- [ ] **The number of horses and people is the number asked for**, and no two riders match.
 - [ ] **Track surface and going match the claim** — a wet-track shot must actually look wet.
 
 **Anatomy and physics**
@@ -129,7 +135,7 @@ memory of the order things happened in.*
 ---
 
 ## 3. What b-roll is FOR
-**B-roll earns its place by showing what words cannot.** The run from the barrier to the first turn. A wet track. A wide draw. A field bunching. **B-roll that merely illustrates a noun is decoration**, and the coherence principle applies to footage exactly as it applies to cards: *removing filler improves comprehension.*
+**B-roll earns its place by showing what words cannot.** The run to the first turn. A wet track. A wide draw. A field bunching. **B-roll that merely illustrates a noun is decoration**, and the coherence principle applies to footage exactly as it applies to cards: *removing filler improves comprehension.*
 
 - **Never under a card.** While an on-screen card is visible the shot is WIDE and the b-roll is out. *(Standing rule — the EP11 card-over-the-face failure.)*
 - **A b-roll clip starts when he starts describing the thing and ends before the next idea begins.** Placement is anchored to speech, never to a fixed slot.
