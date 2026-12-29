@@ -125,7 +125,7 @@ import episode_rulings                         # one episode's hook + script not
 import render_lock                             # noqa: E402
 import auto_start                              # noqa: E402  which episodes run from "start" (A35)
 import heavy_slot                              # noqa: E402  every heavy step's turn (23 Nov 2026)
-from providers import (EngineFlag, MockProvider, RealProvider, ep_folder,
+from providers import (EngineFlag, JobFailed, MockProvider, RealProvider, ep_folder,
                        assert_standing_assets, pasteable_description,
                        youtube_title_line,
                        assert_capture_for_script, find_capture, SKILL_DIR,
@@ -1199,7 +1199,15 @@ def step_broll_collect(ctx):
     def land(clip, job):
         while True:
             ctx.check_alive()
-            path = ctx.provider.poll_broll(ctx.ep, clip, job["job_id"], job["polls"])
+            try:
+                path = ctx.provider.poll_broll(ctx.ep, clip, job["job_id"], job["polls"])
+            except JobFailed as e:
+                # A REMAKE that failed is never ordered again: the first clip goes back and Jodie
+                # is told below (A43). Any other failed clip stops the step, as it always did.
+                path = clip in ctx.state.get("readable", {}) and ctx.provider.put_back_clip(ctx.ep, clip)
+                if not path:
+                    raise
+                log(f"   {clip}: the new one failed ({e}); the first one is back, and nothing more is made")
             job["polls"] += 1
             ctx.save()
             if path:

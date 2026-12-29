@@ -42,6 +42,15 @@ WORN_SHOWS = {
 }
 ANGLES = ("very close", "close", "medium", "wide", "very wide", "from above", "ground level", "side on",
           "head on", "from behind", "over the shoulder", "through something")
+# Jodie, 29 Dec 2026, on the first EP73 samples: clips stay in the racing world, at most ONE a film
+# may leave it, and only if it clearly fits its line. Studying form is part of racing.
+FORM_STUDY = ("pointing-at-a-newspaper", "reading-form-at-a-desk", "reading-an-old-magazine")
+OUTSIDE_MAX = 1
+DROPPED = ("calendar-days", "game-of-skill", "walking-the-dog")    # the pebbles, the draughts, the kelpie
+DROPPED_SHOWS = re.compile(r"\b(?:pebbles?|draughts|chess|jigsaw|kelpie)\b", re.I)
+# ... and covers are fresh but believable. No birds nesting in a jockey's cap.
+UNREAL = re.compile(r"\b(?:nest(?:s|ed|ing)?|surreal\w*|magical\w*|dream-?like|fairy-?tale|miniature|giant|gigantic|"
+                    r"levitat\w+|glowing|wearing (?:a |its )?(?:human|jockey's) \w+)\b", re.I)
 PICTURE_WORDS = {"sky", "turf", "grass", "blue sky", "green turf", "green grass"}
 
 # kind: (family, what it is, a word the prompt must contain or it isn't that scene)
@@ -111,6 +120,10 @@ SCENES = {
     "game-of-skill": ("home", "a jigsaw, chess, darts or bowls: skill beating luck", r"jigsaw|chess|dart|bowls|cards?|draughts"),
     "walking-the-dog": ("home", "a walk with a dog", r"dog|kelpie|labrador"),
 }
+
+
+def outside_racing(kind) -> bool:
+    return SCENES.get(kind, ("",))[0] == "home" and kind not in FORM_STUDY
 
 
 def applies(ep) -> bool:
@@ -198,6 +211,11 @@ def cover_faults(cover: dict, past: list[dict], history_too: bool = True) -> lis
             found.append(f"{where}: name at least two main colours besides the sky and the turf")
         if not str(s.get("people") or "").strip():
             found.append(f'{where}: say who is in it (age, man or woman, look), or "nobody"')
+        if history_too and not str(s.get("where") or "").strip():
+            found.append(f'{where}: "where" must say the real place and moment on a race day or at a stable where this could be photographed')
+        if history_too and (odd := UNREAL.search(prompt)):
+            found.append(f"{where} is not something you could really photograph on a race day or at a stable ({odd.group(0)!r}). "
+                         "Make it fresh but believable")
         out += found
         if s.get("kind") in SCENES:
             scenes[slot] = s
@@ -234,9 +252,17 @@ def clip_faults(broll: list[dict], past: list[dict]) -> list[str]:
         seen.setdefault(kind, b.get("target"))
         if kind in recent:
             out.append(f"{where} is {kind!r}, which EP{recent[kind]} used. Choose a kind that has not been on screen lately")
+        if kind in DROPPED or DROPPED_SHOWS.search(b.get("prompt") or ""):
+            out.append(f"{where} is one of the ideas Jodie dropped (pebbles, board games, dog walks). Choose a scene from racing")
+        if outside_racing(kind) and not str(b.get("why") or "").strip():
+            out.append(f'{where} leaves the racing world, so it needs "why": one sentence saying how it clearly fits its line')
         for worn, shows in WORN_SHOWS.items():
             if worn != kind and worn in recent and re.search(shows, b.get("prompt") or "", re.I):
                 out.append(f"{where} still shows {SCENES[worn][1]}, which EP{recent[worn]} used. Take that out of the picture")
+    away = [str(b.get("target")) for b in broll or [] if outside_racing(b.get("kind"))]
+    if len(away) > OUTSIDE_MAX:
+        out.append(f"{len(away)} clips leave the racing world ({', '.join(away)}). At most {OUTSIDE_MAX} may; change the others to "
+                   "horses, jockeys, strappers, trainers, stables, tracks, racegoers or form study")
     if broll and not any(SCENES.get(b.get("kind"), ("",))[0] == "racing" for b in broll):
         out.append("no clip shows horses racing. At least one does, seen a way the last few episodes did not use")
     return out
@@ -246,7 +272,7 @@ def clip_faults(broll: list[dict], past: list[dict]) -> list[str]:
 
 def _free(past) -> list[str]:
     used = {k for h in past[:CLIP_GAP] for k in h["clips"]} | {k for h in past[:WORN_GAP] for k in h["clips"] if k in WORN}
-    return [k for k in SCENES if k not in used]
+    return [k for k in SCENES if k not in used and k not in DROPPED]
 
 
 def _cover_line(h) -> str:
@@ -261,12 +287,15 @@ HOUSE = (
 
 
 def cover_brief(past, her_note: bool = False) -> str:
-    kinds = "\n".join(f"      {k}: {w}" for k, (_f, w, _r) in SCENES.items())
+    kinds = "\n".join(f"      {k}: {w}" for k, (_f, w, _r) in SCENES.items() if k not in DROPPED)
     out = (
         "THE TWO COVER IDEAS. Jodie, 29 Dec 2026: \"The covers seem to be getting a bit samey. They're either of a couple of "
         "horses racing or of a person... Get them to be a bit more creative.\"\n"
-        "  - Work out what THIS episode is about, choose a scene that says it, then make it surprising: the picture nobody "
-        "else would have thought of for this article. Pretty but could be on any episode is not good enough.\n"
+        "  - Work out what THIS episode is about, choose a scene that says it, then make it fresh: a moment, an angle or a "
+        "face we have not used. Pretty but could be on any episode is not good enough.\n"
+        "  - FRESH BUT BELIEVABLE: something you could really photograph on a race day or at a stable. Nothing staged, magical or "
+        "impossible. Jodie turned down birds nesting in a jockey's cap; a woman jockey in purple and orange silks laughing after a "
+        "win was just right.\n"
         "  - A and B are two different KINDS of scene. Never one person and one lot of horses racing.\n"
         "  - A cover stays in the world of racing: horses, jockeys, strappers, trainers, racegoers. The kinds from "
         "pointing-at-a-newspaper down are for clips only.\n"
@@ -276,7 +305,8 @@ def cover_brief(past, her_note: bool = False) -> str:
         "and helmets in the picture, and the subject across the middle, because the thumbnail is a wide crop of the same picture.\n"
         + HOUSE +
         "  - Beside each prompt put cover.hero_a_scene and cover.hero_b_scene: {\"kind\": one from the list below, \"angle\": "
-        f"one of {', '.join(ANGLES)}; \"colours\": the two or three main colours besides sky and turf; \"people\": who, or \"nobody\"}}.\n")
+        f"one of {', '.join(ANGLES)}; \"colours\": the two or three main colours besides sky and turf; \"people\": who, or \"nobody\"; "
+        "\"where\": the real place and moment it could be photographed}}.\n")
     if past and not her_note:
         out += (f"  - THE LAST COVERS, newest first. Not the same kind as any of the first {KIND_GAP}; not the same angle and "
                 f"colours as either of the first {LOOK_GAP}:\n"
@@ -290,7 +320,11 @@ def clip_brief(past) -> str:
         "THE B-ROLL IDEAS. Each broll entry carries \"kind\", one of the kinds of scene listed for the covers.\n"
         "  - NO TWO CLIPS IN THE EPISODE ARE THE SAME KIND, and every clip still matches the line it plays under. Match the "
         "meaning of the line, not just a word in it.\n"
-        "  - Not used lately, so free to choose for a clip: " + ", ".join(free) + ".\n"
+        "  - CLIPS STAY IN THE RACING WORLD: horses, jockeys, strappers, trainers, stables, tracks, racegoers, form study.\n"
+        "  - Not used lately, so free to choose: " + ", ".join(k for k in free if not outside_racing(k)) + ".\n"
+        "  - AT MOST ONE clip in the film may leave the racing world, and only if it clearly fits the line being spoken; none is "
+        "better than a weak one. It carries \"why\", one sentence on how it fits. No pebbles, board games or dog walks. Free for "
+        "that one: " + ", ".join(k for k in free if outside_racing(k)) + ".\n"
         "  - At least one clip is horses racing, seen a way the last few episodes did not use.\n" + HOUSE + "\n")
 
 

@@ -1446,7 +1446,10 @@ Model: `Profit Hunt Part 3: Last-Start Clues | Horse Racing Statistics`.
    either of the last **2**. The last 12 are kept: EP61 to EP72 from the real pictures, later ones by themselves.
 3. It fits what the episode is about, then surprises. Vary the camera and the people. **Not the brown felt hat.**
 4. A cover stays in the world of racing: horses, jockeys, racegoers. (Added while testing: one idea was a
-   man fishing.) **If she asks for something in her own words, that wins over 2 and 4.**
+   man fishing.) **If she asks for something in her own words, that wins over 2, 4 and 5.**
+5. **Fresh but believable** (Jodie, the same day, on the first samples): something you could really photograph
+   on a race day or at a stable. No birds nesting in a jockey's cap. A laughing woman jockey in purple and
+   orange silks was *"just right"*. Each idea says where it could be photographed.
 
 Everything else stays: clear blue sky, green turf, no words or numbers, right bodies, three people at
 most in focus, room for the title and the logo, whole heads, the 110 credits.
@@ -1461,6 +1464,10 @@ four she named (people pointing at a newspaper, someone reading form at a desk, 
 door, horses galloping away) wait until they have been off for 6. Every clip still matches its line.
 Same list, same check and same test as A41.
 
+**Clips stay in the racing world** (Jodie, the same day, on the first samples): horses, jockeys, strappers,
+trainers, stables, tracks, racegoers, form study. At most **one** clip in an episode may be outside it, and only
+if it clearly fits the line being spoken; it has to say how. White pebbles, draughts and a kelpie walk are dropped.
+
 ## A43 · 🔎 READABLE WORDS AND SADDLECLOTH NUMBERS ARE CAUGHT BY THE ENGINE, FROM EP73 · **Jodie**
 
 On EP72, "FORMGUIDE" on the cover and a "0" on a saddlecloth both got through.
@@ -1470,7 +1477,8 @@ On EP72, "FORMGUIDE" on the cover and a "0" on a saddlecloth both got through.
 2. A catch is handled without her: a clip gets a clean spare of the same kind from the library, or is
    made again **once**. A cover is made again once. All inside the 110 credits.
 3. **She is told only if that didn't work**, once, with what can be read and where. A look that could
-   not run is never a pass.
+   not run is never a pass. If the remake fails, or would go over the 110 credits, the first picture goes back
+   and the episode stops and tells her. It is never ordered a second time.
 4. Clips made and not used go into `PP Videos/Clip-Library/` by themselves, if they are clean and bright.
 
 **What it found on EP72, 29 December:** all four pictures that had to be cleaned by hand (the

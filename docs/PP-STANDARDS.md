@@ -788,7 +788,9 @@ surfaced, and the run is recorded in the episode's run log.**
 ## B-roll & all generated imagery with people
 - 🎨 🔒 **NOT SAMEY (Jodie, 29 Dec 2026, from EP73; single presenter; A41, A42).** Covers A and B are two
   different kinds of scene, unlike the last 4 covers. No two clips in an episode are the same kind, and none
-  repeats the last few episodes. The scenes to choose from, and the checks: `engine/scene_variety.py`.
+  repeats the last few episodes. **Clips stay in the racing world; at most ONE may leave it, and only if it clearly
+  fits its line. Covers are fresh but believable: something you could really photograph on a race day or at a
+  stable.** The scenes to choose from, and the checks: `engine/scene_variety.py`.
 - 🔎 🔒 **NOTHING READABLE (Jodie, 29 Dec 2026, from EP73; single presenter; A43).** The engine looks at every
   cover and clip full size for words, letters and saddlecloth numbers. A catch gets a clean spare or one
   remake inside the 110 credits; a person is asked only if that fails. `engine/words_check.py`.

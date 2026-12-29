@@ -31,7 +31,7 @@ ok("each says its kind, angle, colours and people, in the agreed words",
 
 
 def scene(kind, angle="from above", colours=("pink", "teal"), people="nobody"):
-    return {"kind": kind, "angle": angle, "colours": list(colours), "people": people}
+    return {"kind": kind, "angle": angle, "colours": list(colours), "people": people, "where": "the track on race day"}
 
 
 GOOD = {"hero_a_prompt": "Three jockeys in the starting barrier, gates bursting open, seen side on.",
@@ -72,9 +72,23 @@ ok("a scene that isn't what its prompt shows is refused", says(cov(hero_b_prompt
 ok("no scene, or one not on the list, is refused", says(cov(hero_a_scene=None), "needs") and says(cov(hero_a_scene=scene("nice")), "Choose one"))
 ok("what Jodie asks for beats the history", V.cover_faults({**GOOD, "hero_a_scene": scene("racing-three-quarter"), "hero_a_prompt": "three-quarter"}, [], False) == [])
 
-CLIPS = [("leaving-the-barrier", "horses leave the barrier"), ("horse-wash", "a hose, spray"), ("game-of-skill", "a jigsaw"), ("fishing", "a man fishing")]
-clips = [{"target": f"broll-{k}", "kind": k, "prompt": p} for k, p in CLIPS]
+nest = cov(hero_b_prompt=GOOD["hero_b_prompt"] + " Willie wagtails have built a nest in a jockey's cap.")
+ok("birds nesting in a jockey's cap are refused: not something you could photograph", says(nest, "believable"), nest)
+ok("a cover must say where it could really be photographed", says(cov(hero_b_scene={**GOOD["hero_b_scene"], "where": ""}), "photographed"))
+JOCKEY = "A woman jockey of about 30 in purple and orange silks, laughing after a win, her face flecked with grass except where her goggles were."
+ok("the laughing woman jockey in purple and orange passes", cov(hero_b_prompt=JOCKEY, hero_b_scene=scene("jockey-laughing", "close", ("purple", "orange"), "a woman of about 30")) == [])
+
+CLIPS = [("leaving-the-barrier", "horses leave the barrier"), ("horse-wash", "a hose, spray"), ("saddling-up", "a trainer saddling a horse"), ("fishing", "a man fishing")]
+clips = [{"target": f"broll-{k}", "kind": k, "prompt": p, "why": "it fits the line"} for k, p in CLIPS]
 ok("clips all of different, unused kinds pass", V.clip_faults(clips, past) == [], V.clip_faults(clips, past))
+two_out = V.clip_faults(clips + [{"target": "broll-train", "kind": "cooking-or-coffee", "prompt": "a cup of tea", "why": "it fits"}], past)
+ok("one clip away from racing is allowed, a second is refused", says(two_out, "2 clips leave the racing world"), two_out)
+ok("and that one must say how it fits its line", says(V.clip_faults([{**c, "why": ""} for c in clips], past), "leaves the racing world"))
+ok("studying form counts as racing, and so do racegoers and stables",
+   not any(V.outside_racing(k) for k in ("reading-form-at-a-desk", "person-with-notes", "arriving-at-the-races", "farrier")) and V.outside_racing("travelling"))
+for k, p in (("calendar-days", "She counts the days in white pebbles."), ("game-of-skill", "A game of draughts."), ("walking-the-dog", "They walk a kelpie."),
+             ("strapper-running-up", "A strapper running past a row of white pebbles.")):
+    ok(f"a dropped idea is refused, however it is labelled: {p}", says(V.clip_faults(clips[:3] + [{"target": "x", "kind": k, "prompt": p, "why": "w"}], past), "Jodie dropped"))
 found = V.clip_faults(clips + [{"target": "broll-2", "kind": "fishing", "prompt": "fishing"}], past)
 ok("two of a kind are refused", says(found, "same kind"), found)
 for k, p in (("pointing-at-a-newspaper", "pointing"), ("reading-form-at-a-desk", "desk"), ("horse-at-a-stable-door", "stable"), ("horses-galloping-away", "from behind")):
@@ -85,7 +99,7 @@ ok("horses leaving the barrier are not mistaken for horses galloping away from t
    V.clip_faults([{"target": "x", "kind": "leaving-the-barrier", "prompt": "They gallop away from the barrier towards the camera."}], past) == [])
 ok("an episode with no racing clip is refused", says(V.clip_faults(clips[1:], past), "horses racing"))
 free = V._free(past)
-ok("there is plenty left to choose from, racing included", len(free) >= 25 and sum(V.SCENES[k][0] == "racing" for k in free) >= 5, free)
+ok("there is plenty left to choose from inside racing", sum(not V.outside_racing(k) for k in free) >= 20 and sum(V.SCENES[k][0] == "racing" for k in free) >= 5, free)
 
 # a later episode counts itself, from its own file, and only the cover that was picked
 d = NOWHERE / "PP-EP73-Days-Off"
@@ -110,6 +124,8 @@ ok("picking an earlier round's cover records that one", V.history(NOWHERE, 74)[0
 ok("EP72, two-person episodes and no number are left alone", V.brief({"ep_number": 72}, NOWHERE) == "" and not V.applies({"ep_number": 73, "format": "two-way"}) and not V.applies({}))
 b = V.brief({"ep_number": 73}, NOWHERE)
 ok("the writer is told the history and what is free", "EP72: racegoer-portrait" in b and "Not used lately" in b and "Not the brown felt hat" in b)
+ok("and told to stay in racing and be believable, with the dropped ideas off the list", "AT MOST ONE clip" in b and "FRESH BUT BELIEVABLE" in b
+   and not any(k in b for k in V.DROPPED))
 
 # the standing lines must not pull every camera back to eye level
 up, _ = R.apply_frame_rules("Four racehorses on the turn seen from high above, green turf.")

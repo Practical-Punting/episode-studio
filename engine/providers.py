@@ -126,6 +126,10 @@ class EngineFlag(Exception):
         self.blockers = list(blockers)
 
 
+class JobFailed(RuntimeError):
+    """Higgsfield took the job and could not make the picture. Asking about it again cannot help."""
+
+
 # --- the capture check (card_guard.py, Jodie 23 Dec 2026, after EP64) ---------------
 CAPTURE_MARK = "CAPTURE CHECK FAILED"
 
@@ -2430,6 +2434,9 @@ class MockProvider:
     def replace_clip(self, ep, clip: str, why: list) -> str | None:
         return None
 
+    def put_back_clip(self, ep, clip: str) -> str | None:
+        return None
+
     def save_spare_clips(self, ep) -> list[str]:
         return []
 
@@ -3197,7 +3204,7 @@ class RealProvider:
             job = self._hf_job(job_id, label)     # proves it IS this job (§0a)
             status = job.get("status")
             if status in ("failed", "nsfw"):
-                raise RuntimeError(f"Higgsfield job for {label} came back {status}")
+                raise JobFailed(f"Higgsfield job for {label} came back {status}")
             if status == "completed":
                 url = job.get("result_url")
                 if not url:
@@ -3447,7 +3454,7 @@ class RealProvider:
         job = self._hf_job(job_id, clip)          # proves it IS this job (§0a)
         status = job.get("status")
         if status in ("failed", "nsfw"):
-            raise RuntimeError(f"Higgsfield job for {clip} came back {status}")
+            raise JobFailed(f"Higgsfield job for {clip} came back {status}")
         if status != "completed":
             time.sleep(10)                 # pace the polling; heartbeat stays live
             return None
@@ -4182,7 +4189,7 @@ class RealProvider:
                 paths[k].replace(old)
                 try:
                     self._generate_heroes(ep, [(k, paths[k])])
-                except EngineFlag as e:                # over the credit limit: keep what there is
+                except (EngineFlag, JobFailed) as e:   # over the credit limit, or it failed: keep what there is
                     print(f"    {k} was not made again: {e}")
                 finally:
                     if not paths[k].is_file():
@@ -4241,6 +4248,15 @@ class RealProvider:
             if not f.is_file():
                 away.replace(f)
             raise
+
+    def put_back_clip(self, ep, clip: str) -> str | None:
+        """The remake failed at Higgsfield: the first clip goes back, so there is one to show and to keep."""
+        f = self.dir(ep) / "broll" / f"{clip}.mp4"
+        away = f.parent / "_rejected" / f"{clip}-readable.mp4"
+        if f.is_file() or not away.is_file():
+            return None
+        shutil.copyfile(away, f)
+        return str(f)
 
     def _set_broll(self, ep, clip: str, **values) -> None:
         path = self.dir(ep) / "docs/episode.json"

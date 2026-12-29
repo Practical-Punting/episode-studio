@@ -100,7 +100,7 @@ def episode(n=73, covers=(b"clean A", b"clean B"), clips=()):
         "cover": {"hero_a_prompt": PAGE, "hero_b_prompt": HORSES},
         "broll": [{"target": t, "kind": k, "prompt": p} for t, k, p, _c in clips]}), encoding="utf-8")
     p = P.RealProvider.__new__(P.RealProvider)
-    p.pp, p.dir, p.made, p.next, p.refuse = pp, (lambda ep: d), [], [], False
+    p.pp, p.dir, p.made, p.next, p.refuse, p.fail = pp, (lambda ep: d), [], [], False, False
 
     def epj():
         return json.loads((d / "docs/episode.json").read_text(encoding="utf-8"))
@@ -120,17 +120,24 @@ def episode(n=73, covers=(b"clean A", b"clean B"), clips=()):
 
     def heroes(ep, want):
         for k, path in want:
+            if p.fail:
+                p.made.append(k)
+                raise P.JobFailed("came back failed")
             path.write_bytes(create(k))
     p._generate_heroes = heroes
 
     def submit(ep, clip):
-        p.landing = (clip, create(clip))
+        p.landing = (clip, None if p.fail else create(clip))
+        if p.fail:
+            p.made.append(clip)
         return f"job-{clip}"
     p.submit_broll = submit
 
     def poll(ep, clip, job, n):
         f = d / f"broll/{clip}.mp4"
         if not f.is_file():
+            if p.fail:
+                raise P.JobFailed("came back failed")
             f.write_bytes(p.landing[1])
         return str(f)
     p.poll_broll = poll
@@ -159,6 +166,12 @@ p, ep, d = episode(covers=(b"formguide", b"clean B"))
 p.refuse = True
 f = flagged(lambda: p._reject_readable_covers(ep))
 ok("over the credit limit: the cover is still there, and she is told", f and (d / "ebook/cover-src/hero-a.png").read_bytes() == b"formguide", f)
+p, ep, d = episode(covers=(b"formguide", b"zero"))
+p.fail = True
+f = flagged(lambda: p._reject_readable_covers(ep))
+ok("Higgsfield fails both remakes: both covers are still there, and she is told about both",
+   f and "Cover A" in f and "Cover B" in f and (d / "ebook/cover-src/hero-a.png").read_bytes() == b"formguide", f)
+ok("and it never orders them again", flagged(lambda: p._reject_readable_covers(ep)) is None and p.made == ["hero_A", "hero_B"], p.made)
 p, ep, d = episode(covers=(b"clean A", b"zero"))
 p.next = [b"grey new B"]
 f = flagged(lambda: p._reject_readable_covers(ep))
@@ -204,7 +217,8 @@ ok("a clean spare of the same kind is used first, and nothing is made", p.made =
    and (d / "broll/broll-race.mp4").read_bytes() == b"clean spare" and "Clip-Library" in entry["library_from"], entry)
 ok("a spare is only ever used once", L.spare(p.pp, "tight-finish") is None and L.entries(p.pp)[1]["used_in"] == 73)
 
-for why, setup in (("still readable", lambda p: p.next.append(b"zero")), ("over the credit limit", lambda p: setattr(p, "refuse", True))):
+for why, setup in (("still readable", lambda p: p.next.append(b"zero")), ("over the credit limit", lambda p: setattr(p, "refuse", True)),
+                   ("Higgsfield fails the remake", lambda p: setattr(p, "fail", True))):
     p, ep, d = episode(clips=CLIPS)
     setup(p)
     c = ctx(p, ep)
@@ -213,6 +227,42 @@ for why, setup in (("still readable", lambda p: p.next.append(b"zero")), ("over 
     made = list(p.made)
     ok(f"{why}: clearing the flag keeps the clip and spends nothing more",
        flagged(lambda: E.step_broll_collect(c)) is None and p.made == made and (d / "broll/broll-race.mp4").is_file())
+
+# killed or cut off between ordering the remake and collecting it: the same job is waited for, never a second one
+p, ep, d = episode(clips=CLIPS)
+p.next = [b"clean race"]
+c, real = ctx(p, ep), p.poll_broll
+p.poll_broll = lambda *a: (_ for _ in ()).throw(RuntimeError("the network dropped")) if p.made else real(*a)
+try:
+    E.step_broll_collect(c)
+    ok("a dropped connection is a retry, not a pass", False)
+except RuntimeError:
+    ok("a dropped connection is a retry, not a pass", True)
+p.poll_broll = real
+E.step_broll_collect(c)
+ok("and the retry collects the job already paid for", p.made == ["broll-race"] and (d / "broll/broll-race.mp4").read_bytes() == b"clean race", p.made)
+# an ordinary clip that failed still stops the step, exactly as before
+p, ep, d = episode(clips=CLIPS)
+(d / "broll/broll-race.mp4").unlink()
+p.fail, c = True, ctx(p, ep)
+c.state["jobs"]["broll"]["broll-race"].pop("file")
+try:
+    E.step_broll_collect(c)
+    ok("CONTROL: a first-time clip that failed is not passed over", False)
+except P.JobFailed:
+    ok("CONTROL: a first-time clip that failed is not passed over", p.made == [])
+
+# through the REAL credit guard, with a pretend Higgsfield: at the limit nothing is ordered
+import hf_guard as G                                                     # noqa: E402
+p, ep, d = episode(clips=CLIPS)
+(d / "docs/higgsfield-spend.json").write_text(json.dumps({"episode": "EP73", "jobs": [{"counted": 104}]}), encoding="utf-8")
+calls = []
+G._run = lambda args, timeout=180: calls.append(args[1]) or {"credits": 10}
+p.hf = pathlib.Path("no-such-hf.exe")
+p.submit_broll = lambda ep, clip: p._hf_create(ep, clip, "a-model", "--prompt", "x")
+f = flagged(lambda: E.step_broll_collect(ctx(p, ep)))
+ok("the real 110-credit guard: a remake that would pass it is refused, nothing is ordered, and Jodie is told",
+   f and "create" not in calls and "cost" in calls and (d / "broll/broll-race.mp4").read_bytes() == b"zero", (f, calls))
 
 # ── the library fills itself ──────────────────────────────────────────────────
 MADE = [("broll-race", "tight-finish", HORSES, b"clean 1"), ("broll-page", "cooking-or-coffee", PAGE, b"clean 2"),

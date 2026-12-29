@@ -131,7 +131,7 @@
   generates BOTH heroes upfront in the gens-first batch (~2 credits each) so the cover pick reaches
   the operator while Gordon is still rendering. They must be two genuinely different compositions —
   a real choice, not a near-duplicate. From EP73 (single presenter) they are two different KINDS of scene, and
-  `hero_a_scene` / `hero_b_scene` and each clip's `kind` are required (A41, A42). Missing prompts flag the episode before anything is spent.
+  `hero_a_scene` / `hero_b_scene` and each clip's `kind` are required (A41, A42). A cover scene also says `where` it could be photographed; a clip outside racing (one at most) says `why` it fits. Missing prompts flag the episode before anything is spent.
 - **card→beat and broll→beat are EXPLICIT** (in both `beats[]` and `cards[]/broll[]`). The assembler never decides placement.
 - **b-roll `flags`:** `turf` (must be grass), `saddled`, `crowd-diverse` (~75/9/9/5 mix, ~50% in hats), and `non-turf` for weigh-in / form / odds-board / studio shots so Claude Code's turf-QC doesn't false-flag them. No clip repeats within an episode.
 - **`layout` must be a MIX** — never all `fullscreen`; use `panel-push` on a good share of cards.
