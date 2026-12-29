@@ -45,6 +45,19 @@ def cloudy():
     a = np.asarray(sky((181, 207, 223))).copy(); a[20:60, :120] = (214, 214, 216)
     return Image.fromarray(a)
 check("a pale sky with cloud across it fails", S.verdict(S.measure(cloudy())))
+def beside(sky_rgb, thing, gap=0):
+    """A sky with something bright standing in front of the right half of it, up to the top edge."""
+    a = np.asarray(sky(sky_rgb)).copy(); a[:150, 100:] = thing; a[:150, 100:100 + gap] = (30, 30, 30)
+    return S.verdict(S.measure(Image.fromarray(a)))
+def fading():
+    """Bright blue on the left that fades into grey cloud on the right."""
+    a = np.asarray(sky((95, 165, 230))).astype(float); t = np.clip(np.linspace(0, 2.2, 200), 0, 1)[None, :, None]
+    a[:150] = a[:150] * (1 - t) + np.array((205, 206, 210)) * t
+    return S.verdict(S.measure(Image.fromarray(a.astype(np.uint8))))
+check("a white horse against a blue sky is not a grey sky (EP74)", beside((95, 165, 230), (214, 216, 220)) is None)
+check("nor is a white float door past a dark gap (EP73)", beside((95, 165, 230), (214, 216, 220), 20) is None)
+check("CONTROL: the same white horse against a grey sky stops", beside((190, 195, 200), (225, 226, 230)))
+check("CONTROL: a blue sky that fades into cloud still stops", fading())
 PP = Path(r"G:\My Drive\PP Videos")
 from ep_paths import episode_dir                # by number: a folder is renamed once it is published
 if episode_dir(72, PP).is_dir():
@@ -53,6 +66,10 @@ if episode_dir(72, PP).is_dir():
                        (71, "docs/cover-touch-up/hero-b-no-numbers.png", False)):
         p = next(episode_dir(n, PP).glob(f)); v = S.clip(p) if p.suffix == ".mp4" else S.picture(p)
         check(f"real: {p.parts[3]} {p.stem[:40]} {'passes' if good else 'stops'}", (v is None) == good, v)
+if episode_dir(74, PP).is_dir() and episode_dir(73, PP).is_dir():
+    for n, f in ((74, "broll/broll-a-farrier*.mp4"), (73, "broll/broll-a-chestnut-stepping-down-the-ramp*.mp4")):
+        for p in episode_dir(n, PP).glob(f):
+            v = S.clip(p); check(f"real: EP{n} {p.stem[:40]} passes, its sky is blue", v is None, v)
 check("a golden haze fails", S.verdict(S.measure(sky((240, 215, 170)))))
 check("no sky in view is not judged", S.verdict(S.measure(sky((60, 130, 40)))) is None)
 try:

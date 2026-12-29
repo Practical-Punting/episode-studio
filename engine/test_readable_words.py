@@ -78,6 +78,18 @@ ok("what was found is remembered, not looked for twice",
 pics["two"].write_bytes(b"two again")
 ok("a changed file is looked at again", W.Record(TMP).check(pics, reader(says)) == {} and len(looks) == count + 1)
 
+rec = W.Record(TMP)
+pics["two"].write_bytes(b"two, words left on")
+rec.check(pics, reader(lambda n, p: says(n, p, {b"two, words left on"})))
+count = len(looks)
+rec.accept(pics["two"], "Jodie, 29 Dec 2026")
+pics["three"].write_bytes(b"three, cleaned by hand")
+rec.accept(pics["three"], "Jodie, 29 Dec 2026")
+ok("a file she has accepted is not stopped on or looked at again", W.Record(TMP).check(pics, reader(says)) == {} and len(looks) == count)
+ok("  what was found on it stays written down", W.Record(TMP).book[W.Record._key(pics["two"])]["readable"] == ["“FORMGUIDE” on the page"])
+pics["two"].write_bytes(b"two, a new file")
+ok("  CONTROL: a different file in its place is looked at", list(W.Record(TMP).check(pics, reader(lambda n, p: says(n, p, {b"two, a new file"})))) == ["two"])
+
 # ── an episode, with stand-ins for Higgsfield and the reader ──────────────────
 READS = {}                                    # file bytes -> what a reader makes out
 W.look = lambda items, run=None: {n: READS.get(pathlib.Path(p).read_bytes(), []) for n, p in items.items()}

@@ -37,7 +37,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from author_cards import Halt, esc                            # noqa: E402
+from author_cards import Halt, esc, hero_place                # noqa: E402
 import packaging_gate as pg                                   # noqa: E402
 
 
@@ -360,7 +360,7 @@ def main():
         SLOT_TITLE_TAG: (f"<title>{esc(ep.get('title') or '')} — YouTube thumbnail</title>\n"
                          f"<!-- pp-canvas: {W}x{H} — THE canvas; the engine renders at "
                          f"exactly this. -->\n{MARKER}"),
-        SLOT_HERO_POS: f"object-position:{focus};display:block}}",
+        SLOT_HERO_POS: f"object-position:{hero_place(focus, th.get('hero_zoom'))};display:block}}",
         SLOT_L1: f'<div class="l1">{esc(th["l1"])}</div>',
         SLOT_L2: f'<div class="l2">{esc(th["l2"])}</div>' if th["l2"] else "",
         SLOT_PART: (f'<div class="part">{esc(th["part"])}</div>' if th.get("part") else ""),

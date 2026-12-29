@@ -1489,6 +1489,10 @@ get by.
 
 **Not proven until EP73:** a real remake, because testing one would have cost credits.
 
+**A picture she has accepted stays accepted** (29 Dec 2026): `words_check.Record.accept(file, who)` writes it in
+the episode's `docs/picture-check.json`, by the file's contents. Neither this check nor the sky check stops on it
+or remakes it. A different file in its place is looked at afresh.
+
 **Enforced:** `engine/words_check.py`, `engine/clip_library.py`. `engine/test_readable_words.py`.
 **Does NOT bring back** a b-roll approval step.
 

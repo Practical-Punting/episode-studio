@@ -278,5 +278,25 @@ case("it is labelled a fault-8-class change that only improves the odds",
      _it_is_labelled_probabilistic)
 
 
+def _zoom_is_optional_bounded_and_reported():
+    """EP73, 29 Dec 2026: no crop up or down kept HUNT off the left jockey's cap."""
+    from author_cards import Halt, hero_place
+    assert hero_place("center 24%") == "center 24%", "a page with no zoom must not change"
+    assert hero_place("0% 36%", 1.18) == "0% 36%;transform:scale(1.18);transform-origin:0% 36%"
+    for bad in (0.8, 3, "1.2", True, "1;} body{"):
+        try:
+            hero_place("center", bad)
+        except Halt:
+            continue
+        raise AssertionError(f"hero_zoom {bad!r} was accepted")
+    assert "808px tall" in providers.crop_report(W, H, "0% 36%", zoom=1.18), "the question must describe the zoomed picture"
+    ep = {"thumbnail": {"hero_focus": "0% 36%", "hero_zoom": 1.18}}
+    assert "808px tall" in providers.thumbnail_placement_message("x.png", None, (W, H), "0% 36%", 1.18)
+    assert providers.hero_size_and_focus(HERE, ep) == (None, "center", 1), "no picture, no measurement"
+
+
+case("hero_zoom: optional, bounded, and the question describes it", _zoom_is_optional_bounded_and_reported)
+
+
 print(f"\nE32 crop: {len(PASS)} passed, {len(FAIL)} failed")
 sys.exit(1 if FAIL else 0)

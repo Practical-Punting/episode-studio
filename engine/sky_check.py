@@ -38,6 +38,29 @@ PALE_EVEN_MIN = 15       # ... and this blue even where it is least blue (cloud 
 PALE_BRIGHT_MIN = 215    # ... and this bright (a dull sky is not)
 SKY_BRIGHT_MIN = 0.55    # darker than this is a tree line or a stand, not a sunny sky
 SKY_IN_VIEW = 0.04       # share of the whole frame, below which there is no sky to judge
+PATCH_EVEN_MIN = 40      # a patch of sky is trusted on its own only when it is clear blue all over
+
+
+def _clear_patch(sky, lift) -> bool:
+    """Is one side-by-side patch of this clear blue all over, and big enough to be the sky?
+
+    A white horse's side (EP74's farrier) and a white float's door (EP73) also run to the top of
+    the frame, bright and smooth, and were read as grey sky. Something solid is parted from the sky
+    by a gap or a sudden change of colour. Cloud is not: it fades, so it stays in one patch with
+    the blue round it and is still stopped. Of 87 real pictures only those two clips changed."""
+    cuts = [0]
+    for x in range(1, sky.shape[1]):
+        near = max(0, x - 3)
+        both = sky[:, x] & sky[:, near]
+        jump = np.median(np.abs(lift[both, x] - lift[both, near])) if both.any() else 99
+        if sky[:, x].sum() < 3 or sky[:, x - 1].sum() < 3 or jump > 25:
+            cuts.append(x)
+    for p, q in zip(cuts, cuts[1:] + [sky.shape[1]]):
+        here = lift[:, p:q][sky[:, p:q]]
+        if (here.size >= SKY_IN_VIEW * sky.size and np.median(here) >= BLUE_LIFT_MIN
+                and np.percentile(here, 10) >= PATCH_EVEN_MIN):
+            return True
+    return False
 
 
 def measure(im: Image.Image) -> dict:
@@ -54,7 +77,7 @@ def measure(im: Image.Image) -> dict:
     share = float(sky.mean())
     some = sky.any()
     lift = (b - r)[sky]
-    return {"share": round(share, 3),
+    return {"share": round(share, 3), "clear_patch": _clear_patch(sky, b - r),
             "lift": round(float(np.median(lift))) if some else 0,
             "even": round(float(np.percentile(lift, 10))) if some else 0,
             "bright": round(float(np.median(b[sky]))) if some else 0}
@@ -62,7 +85,7 @@ def measure(im: Image.Image) -> dict:
 
 def verdict(m: dict) -> str | None:
     """None when it is fine or there is no sky in view; otherwise what is wrong."""
-    if m["share"] < SKY_IN_VIEW or m["lift"] >= BLUE_LIFT_MIN:
+    if m["share"] < SKY_IN_VIEW or m["lift"] >= BLUE_LIFT_MIN or m.get("clear_patch"):
         return None
     if (m["lift"] >= PALE_LIFT_MIN and m["even"] >= PALE_EVEN_MIN
             and m["bright"] >= PALE_BRIGHT_MIN):
