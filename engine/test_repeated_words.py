@@ -103,6 +103,21 @@ h = heard("A sire with a one hundred dollars zero fee. A five hundred dollars ze
           "Collapses at anything over one thousand two hundred meters. Won a one thousand two hundred meters race.")
 check(rw.repeated_runs(h, rw.script_tokens(s4)) == [], "'hundred dollars zero' / 'meters' spellings: PASS")
 
+print("\n-- (j2) years written as figures by the transcriber, over and over (EP71, real) --")
+s5 = "This is from nineteen ninety-four. In nineteen ninety-four the rail moved. By nineteen eighty-nine it had not."
+check(rw.repeated_runs(heard("This is from 1994. In 1994, the rail moved. By 1989 it had not."),
+                       rw.script_tokens(s5)) == [], "'1994' x2 and '1989' for the years in words: PASS")
+h = heard("This is from 1994. In 1994 the rail moved. This is from 1994. In 1994 the rail moved. By 1989 it had not.")
+check(len(rw.repeated_runs(h, rw.script_tokens(s5))) == 1, "CONTROL: a sentence with a year in it, read twice, is still caught")
+
+print("\n-- (j3) one dollar something, over and over (EP70, real) --")
+s6 = ("One dollar to one dollar ninety-five. Two dollars to two dollars ninety-five. Horses in the one dollar to "
+      "one dollar ninety-five category lost.")
+check(rw.repeated_runs(heard("$1 to $1.95, $2 to $2.95. Horses in the $1 to $1.95 category lost."),
+                       rw.script_tokens(s6)) == [], "'$1.95' for 'one dollar ninety-five': PASS")
+h = heard("$1 to $1.95, $2 to $2.95. $1 to $1.95, $2 to $2.95. Horses in the $1 to $1.95 category lost.")
+check(len(rw.repeated_runs(h, rw.script_tokens(s6))) == 1, "CONTROL: the price list read twice is still caught")
+
 print("\n-- (k) REAL: the three EP56 master transcripts saved by the 13 Nov run --")
 EPD = pathlib.Path(r"G:\My Drive\PP Videos\PP-EP56-Class-Improvement-and-Bias-Blues-Part-3")
 for name, code, want in (("BB-master-cut2", "BB", "this is part three"), ("BB-master-cut3", "BB", None),
@@ -123,6 +138,20 @@ for name, code, want in (("BB-master-cut2", "BB", "this is part three"), ("BB-ma
                       [(x["at_s"], x["text"][:50]) for x in r])
         else:
             check(r == [], f"{name} ({p}): no repeat", [(x["at_s"], x["text"][:50]) for x in r])
+
+print("\n-- (l) REAL: EP75 (a passage said twice) and EP71 and EP76 (nothing said twice), from their own videos --")
+import json  # noqa: E402
+# words are stored as numbers: the check only asks whether two words are the same
+REAL = json.loads((HERE / "testdata/repeats-real-ep75-ep71-ep76.json").read_text(encoding="utf-8"))
+for p in ("stretches", "whole"):
+    r = rw.repeated_runs([tuple(x) for x in REAL["EP75"][p]], REAL["EP75"]["script"])
+    check(len(r) == 1 and any(98 < x < 103 for x in r[0]["occurrences_s"])
+          and any(118 < x < 123 for x in r[0]["occurrences_s"]),
+          f"CONTROL: EP75 ({p}) is caught, at about 1:40 and 2:00, and only that",
+          [(x["at_s"], x["occurrences_s"]) for x in r])
+    for clean in ("EP71", "EP76"):
+        r = rw.repeated_runs([tuple(x) for x in REAL[clean][p]], REAL[clean]["script"])
+        check(r == [], f"{clean} ({p}), full of years and figures, passes", r)
 
 print()
 if fails:

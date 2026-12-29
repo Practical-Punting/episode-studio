@@ -301,7 +301,8 @@ AFTER the render instead of during it — so a human waited on a machine that wa
 > 4. **While HeyGen works:** racing clips, cover pictures and still cards are made, and the cards are
 >    reviewed automatically (§Motion-graphic cards). **Jodie picks the cover and looks at the title card.**
 >    The e-book's cover page is made from her pick here, because the end card shows it.
-> 5. **Jodie listens to Gordon.** The film, the e-book and the thumbnail all wait for this.
+> 5. His video is checked for anything said twice (`PP-RULINGS.md` A53). A repeat stops and shows her the times.
+>    **Then Jodie listens to Gordon.** The film, the e-book and the thumbnail all wait for this.
 > 6. Timing, film, e-book, thumbnail, YouTube copy, then the machine's full check.
 > 7. **Jodie's four approvals** (video, e-book, thumbnail, title), then she publishes.
 >

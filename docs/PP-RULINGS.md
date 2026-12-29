@@ -1612,9 +1612,9 @@ HeyGen read only what was said, and refused L7. EP77 gets L8.
 white doors that swung shut again, horses that hardly moved. **REJECTED by Jodie: never used in EP75 or any later
 episode.** It sits in EP75's `broll/_rejected/`, which nothing is ever taken from.
 **Does NOT cover** covers, or greyhound, harness and two-person episodes.
-**The engine's own checks are on the branch `barrier-rule`** and go in when EP75 and EP76 are not building, so as
-not to interrupt them: `scene_variety.shows_a_barrier`, `words_check.OBJECT_PROMPT`. `test_scene_variety.py`,
-`test_readable_words.py`.
+**Enforced, live since 30 Dec 2026:** `scene_variety.shows_a_barrier` refuses the idea before anything is paid for;
+`words_check.OBJECT_PROMPT` looks at each finished clip. `test_scene_variety.py`, `test_readable_words.py`. Run on the
+real clips: EP75's barrier clip stops for running on the spot and for its gates; four accepted racing clips pass.
 
 ## A51 · ↻ A STEP THAT STARTS AGAIN SAYS SO ON THE BOARD · **Jodie**, 29 Dec 2026
 
@@ -1646,3 +1646,19 @@ of time every 30 minutes, left its helper running, and began again. The board lo
 **Does NOT cover** two-person episodes, or books already finished.
 **Enforced:** `ebook_edits.py`, `episode_rulings.book_cuts`, and `build_ebook.py`, which reads the finished PDF.
 `engine/test_ebook_leave_out.py`.
+
+## A53 · 🔁 GORDON SAYING SOMETHING TWICE IS CAUGHT BEFORE JODIE LISTENS · **Jodie**, 30 Dec 2026
+
+1. **Every single-presenter video is checked for anything said twice**, straight after it comes from HeyGen and before
+   Jodie is asked to listen.
+2. **A repeat stops the episode and the board gives the times and the words.** Pressing the button keeps the video as it
+   is. A check that can't run stops too; it is never a pass.
+3. **No second video is ever ordered because of it.** That needs her yes (A35).
+4. Her listen is still hers. This does not replace it.
+
+**The case:** EP75. HeyGen's video says "System one... Rule one... Rule two" twice, at 1:40 and 2:00 (1:47 and 2:07 in
+the film). The tool that finds this ran on two-person episodes only; the same gate for Gordon alone was written on
+18 November and never merged. **EP75 goes out as it is, by her choice.**
+**Does NOT cover** a stutter of one or two words, or episodes already finished.
+**Enforced:** `providers.check_false_starts`, called by `poll_heygen`. `engine/test_false_start_gate.py`,
+`engine/test_repeated_words.py`.

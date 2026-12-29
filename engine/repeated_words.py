@@ -70,10 +70,15 @@ BREAK = re.compile(r"<break[^>]*/>")
 
 
 def tokens(text: str) -> list[str]:
-    """Both sides folded the SRT step's own way (figures to words), hyphens split."""
+    """Both sides folded the SRT step's own way (figures as they are SAID), hyphens split.
+
+    A year is said in pairs. Read as "one thousand nine hundred and ninety four" it has more words
+    than the script's "nineteen ninety-four", so every year in EP71 looked like something extra,
+    said again (30 Dec 2026). And dollar and dollars are one word here: "$1.95" is written out as
+    "one dollars ninety five", which is not how the script says it (EP70)."""
     import align_to_script as ats
-    s = ats.spoken_form(text.replace("’", "'").replace("-", " ").replace("—", " "))
-    return re.findall(r"[a-z0-9']+", s.lower())
+    s = ats.say_figures(text.replace("’", "'").replace("-", " ").replace("—", " "))
+    return ["dollar" if t == "dollars" else t for t in re.findall(r"[a-z0-9']+", s.lower())]
 
 
 def script_tokens(script_text: str) -> list[str]:

@@ -1101,6 +1101,32 @@ $("start-form").addEventListener("submit", async (e) => {
   }
 });
 
+/* ALL FOUR TICKED MEANS READY, WHATEVER ORDER THE TICKS LANDED IN (EP75, 29 Dec 2026).
+ * The approve click decides "was that the fourth?" from this page's copy of the episode. EP75's
+ * last two ticks were seven seconds apart and the refresh between them had not come back, so the
+ * fourth click still saw the third one missing. All four were saved and nothing moved it on.
+ * So every refresh asks the saved row instead. It only moves the status: it never sets a tick, and
+ * the write itself says "only if all four are still ticked", so an Undo in between wins. */
+async function settleApprovals() {
+  for (const ep of EPISODES) {
+    if (ep.status !== "awaiting_approval" || !APPROVALS.every((a) => ep[a.field] === true)) continue;
+    const k = ep.id + ":settle";
+    if (inflight.has(k)) continue;
+    inflight.add(k);
+    try {
+      let q = db.from("episodes").update({ status: "ready", progress_step: null })
+        .eq("id", ep.id).eq("status", "awaiting_approval");
+      for (const a of APPROVALS) q = q.eq(a.field, true);
+      const { data, error } = await q.select("id");
+      if (!error && data && data.length) {
+        ep.status = "ready";
+        ep.progress_step = null;
+        toast("toast", "All four approved — ready to publish.", true);
+      }
+    } finally { inflight.delete(k); }        // a failed write is tried again at the next refresh
+  }
+}
+
 // ── load ─────────────────────────────────────────────────────────────────
 async function loadAll() {
   harvestDrafts();
@@ -1116,6 +1142,7 @@ async function loadAll() {
     return;
   }
   EPISODES = data || [];
+  await settleApprovals();
   pruneCoverAsked();
 
   // One query for every thread, rather than one per card.
@@ -1794,6 +1821,10 @@ function cardFor(ep) {
       h += '<a class="nl-shot" href="' + esc(shot) + '" target="_blank" rel="noopener">' +
            '<img src="' + esc(shot) + '" alt="What the engine is asking you to look at" ' +
            'loading="lazy"></a>';
+    }
+    if (nl.flagged && (ep.build_state || {}).flag_step === "heygen_download" && ep.heygen_video_id) {
+      h += '<div class="nl-m"><a class="doclink" target="_blank" rel="noopener" href="https://app.heygen.com/videos/' +
+           encodeURIComponent(ep.heygen_video_id) + '">▶ Watch Gordon’s video &nearr;</a></div>';
     }
     if (nl.flagged) {
       h += '<div class="nl-act"><button class="mini" data-act="clear-look" data-ep="' + ep.id +
@@ -2979,7 +3010,8 @@ $("lanes").addEventListener("click", async (e) => {
     const field = btn.getAttribute("data-field");
     const patch = {};
     patch[field] = false;
-    if (ep.status === "ready") patch.status = "awaiting_approval";  // pull it back
+    // Pull it back. Also when this page still says awaiting_approval: the saved row may be ready.
+    if (ep.status === "ready" || ep.status === "awaiting_approval") patch.status = "awaiting_approval";
     if (await writeEpisode(id, patch, id + ":" + field, btn)) toast("toast", "Approval removed.", true);
     return;
   }

@@ -667,6 +667,84 @@ def listen_to_the_master(ep_dir: Path, master: Path, message: str | None = None)
         "it in HeyGen, save the new file, and say so — nothing here is wasted yet."))
 
 
+REPEAT_LIMIT_S = 3600       # includes waiting its turn on the machine; the listening itself is minutes
+
+
+def _mmss(s: float) -> str:
+    s = int(max(0.0, float(s)))
+    return f"{s // 60}:{s % 60:02d}"
+
+
+def _repeat_lines(reps: list[dict]) -> str:
+    out = []
+    for r in reps[:6]:
+        times = sorted({_mmss(t) for t in r.get("occurrences_s") or [r.get("at_s", 0)]},
+                       key=lambda t: (int(t.split(":")[0]), t))
+        words = r.get("text", "").split()
+        said = " ".join(words[:14]) + (" ..." if len(words) > 14 else "")
+        out.append(f"At {' and '.join(times)}: \u201c{said}\u201d")
+    if len(reps) > 6:
+        out.append(f"And {len(reps) - 6} more.")
+    return "\n".join(out)
+
+
+def check_false_starts(ep_dir: Path, master: Path, run=proc_tree.run) -> str:
+    """🔁 GORDON SAYING SOMETHING TWICE STOPS THE BUILD THE MOMENT HIS VIDEO LANDS (A53).
+
+    `engine/repeated_words.py` was built on EP56's false start, and until 30 Dec 2026 only the
+    two-person episodes ran it. This gate was written on 18 Nov and never merged; EP75 then came
+    back from HeyGen with a whole passage said twice and nothing looked. Every single-presenter
+    video goes through here, straight after the download and the trim, before Jodie is asked to
+    listen.
+
+    Run as a SUBPROCESS, as the two-way path runs it: it takes the render lock itself, so it must
+    never be started inside a heavy turn.
+
+    ONCE PER VIDEO. The result is kept beside it, named after its SIZE AND MTIME (the key
+    `listen_to_the_master` uses), so a resume reads it and a new video is checked afresh. A repeat
+    is asked through `ask_once`: clearing the flag is a person's answer for THIS video. Nothing
+    here, or after it, asks HeyGen for another one.
+    """
+    st = master.stat()
+    tag = f"{st.st_size}-{int(st.st_mtime)}"
+    out = ep_dir / "renders" / f"repeats-master-{tag}.json"
+    script = ep_dir / "docs/spoken-words.txt"
+    if not out.is_file():
+        print("    repeats: listening to Gordon's video stretch by stretch "
+              "(engine/repeated_words.py) — this takes a few minutes", flush=True)
+        part = out.with_suffix(".part")          # never leave half a result where a resume reads it
+        part.unlink(missing_ok=True)
+        try:
+            r = run([sys.executable, str(Path(__file__).resolve().parent / "repeated_words.py"),
+                     str(master), str(script), "--json", str(part)], timeout=REPEAT_LIMIT_S)
+            code, said = r.returncode, (r.stdout or "") + (r.stderr or "")
+        except subprocess.TimeoutExpired:
+            code, said = None, f"stopped after {REPEAT_LIMIT_S}s"
+        if code not in (0, 1) or not part.is_file():
+            # The maintainer's half goes to the RUN LOG; the box gets plain words.
+            print(f"    [maintainer] repeated_words.py: exit {code}, no result.\n    {said.strip()[-800:]}")
+            raise EngineFlag(
+                "I could not check whether Gordon says anything twice in his video, so I have "
+                "stopped before asking you to listen. Nothing is lost and nothing has been spent. "
+                "You can press the button to try once more. If it stops here again, tell Claude Code.")
+        part.replace(out)
+    data = json.loads(out.read_text(encoding="utf-8"))
+    if data.get("ok"):
+        return (f"repeats: PASS — no run of {data.get('run_n', 3)}+ words said that the "
+                f"script does not say ({data.get('stretches', '?')} speech stretches heard)")
+    reps = data.get("repeats") or []
+    print("    repeats: FOUND\n      " + _repeat_lines(reps).replace("\n", "\n      "))
+    ask_once(ep_dir / "renders", f"repeats-{tag}", message=(
+        "It sounds like Gordon says something twice in his video. Please listen at these times:\n"
+        f"{_repeat_lines(reps)}\n"
+        "The times are from the start of Gordon's video. Start a little before each one.\n"
+        "If it sounds fine to you, press the button and this video is used as it is.\n"
+        "If he does repeat himself, don't press it. Tell Claude Code. Nothing has been put "
+        "together yet, and no other video will be made without your yes."))
+    return ("repeats: found in this video, and a person has let it through ("
+            + "; ".join(_mmss(r.get("at_s", 0)) for r in reps) + ")")
+
+
 def thumbnail_placement_review(ep_dir: Path, png: Path, url: str | None = None,
                                ep: dict | None = None):
     """Raise the ONE clearable flag this step is meant to raise.
@@ -3923,6 +4001,12 @@ class RealProvider:
         with heavy_turn(ep, "presenter trim"):
             print(f"    {trim_master_lead_in(master)}")
         t["trim"] = time.monotonic() - _t0
+        _t0 = time.monotonic()
+        # ANYTHING SAID TWICE (A53), on the TRIMMED master, which is the take that ships;
+        # before the matching and before Jodie is asked to listen. See check_false_starts.
+        card_review.set_label("Checking Gordon doesn't say anything twice")
+        print(f"    {check_false_starts(d, master)}")
+        t["repeats"] = time.monotonic() - _t0
         _t0 = time.monotonic()
         # STANDING STEP, immediately after the trim (Jodie, 29 Jul 2026). Everything
         # downstream — card leads, the midroll anchor, b-roll offsets, the shot map
