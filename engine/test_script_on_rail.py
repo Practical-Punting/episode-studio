@@ -341,9 +341,18 @@ def test_one_script_panel_serves_both_gates():
     assert APP.count("function scriptPanel(") == 1, "more than one script panel exists"
     assert 'scriptPanel(ep, "w-script-")' in APP, "the words gate does not use the shared panel"
     assert 'scriptPanel(ep, "r-script-")' in APP, "the render gate does not use the shared panel"
-    # and the markup lives ONLY in the shared function
-    assert APP.count('class="scriptbox"') == 1, \
-        "scriptbox markup appears more than once — that is the second panel that can drift"
+    # and the markup lives ONLY in the shared function, for everything Gordon says alone. A two-person
+    # episode shows a different thing (both readers, in film order, with the chips and the changes), in
+    # its one card, and never on a single-presenter episode.
+    two = APP.split("function gateTwoWayWords(ep)")[1].split("\nfunction ")[0]
+    assert two.count('class="scriptbox"') == 1 and "Gordon and Steve" in two
+    assert APP.count('class="scriptbox"') == 2, \
+        "scriptbox markup appears somewhere new — that is the second panel that can drift"
+    card = APP.split("function twoWayCard(ep)")[1].split("\nfunction ")[0]
+    assert card.count("gateTwoWayWords(ep)") == 1 and APP.count("gateTwoWayWords(") == 2, \
+        "the two-person script is shown somewhere other than the two-person card"
+    assert "if (isTwoWay(ep)) return twoWayCard(ep);" in APP and APP.count("twoWayCard(ep)") == 2, \
+        "the two-person card is drawn for something that is not a two-person episode"
 
 
 def test_the_render_gate_gives_her_the_script():

@@ -126,6 +126,20 @@ def main():
         b = mutate(fn)
         check(name, any(needle in x for x in b), f"reported: {b[:1]}")
 
+    # A style name drawn as words (29 Dec 2026): only caught when the cards were made, until now.
+    c5 = card(ep20, "C5")
+    real_block, tone = ac.load_block, next(b["tone"] for b in c5["content"]["bars"] if b.get("tone"))
+    good = ac.load_block(c5["block"])
+    bad_blk = dict(good, markup=good["markup"].replace("{{ITEM.label}}", "{{ITEM.tone}} {{ITEM.label}}"))
+    check("  (the block was doctored to print its style name)", bad_blk["markup"] != good["markup"], tone)
+    b = pc.rehearsal_faults(ac, c5, bad_blk)
+    check("a style name drawn on screen as words is caught in the early look",
+          any("STYLE TOKEN" in x for x in b), f"reported: {b[:1]}")
+    check("  and the same card on the real block is not", pc.rehearsal_faults(ac, c5, good) == [])
+    for page in ("title_card", "thumbnail"):
+        b = mutate(lambda d, p=page: d.setdefault(p, {}).__setitem__("hero_zoom", 9))
+        check(f"a {page} zoom the page cannot draw is caught", any("hero_zoom" in x for x in b), f"{b[:1]}")
+
     print("\n-- and it is SILENT on the episodes that are right --")
     check("EP20 as it now stands: zero blockers", not blockers(ep20),
           f"{blockers(ep20)[:2]}")
@@ -231,7 +245,8 @@ def main():
              "check_converted_odds", "check_mix"}             # return problem lists
     REH = {"esc", "_first_each", "expand_each", "fill", "fit_css", "apply_rail",
            "render_card", "assert_no_invented_text",
-           "assert_measured_items_show_a_figure"}             # reached by the rehearsal
+           "assert_measured_items_show_a_figure", "assert_enum_not_visible"}  # reached by the rehearsal
+    HERO = {"hero_place"}                                     # called by hero_zoom_faults
     # The capture lookup. `source_article_text` is now a one-line reading of
     # `source_article_raw` (the RAW file, which a lift needs because a markdown
     # table's rows live in its newlines), so both halt on the same two conditions —
@@ -247,7 +262,7 @@ def main():
     # merged SRT, which exists only after both renders and interleave, so no commission
     # route to it can exist — its halt IS the rule "never a guessed time".
     AUTHORING_ONLY = {"a17_attach"}
-    reached = NAMED | LISTY | REH | CAPTURE | A17 | AUTHORING_ONLY
+    reached = NAMED | LISTY | REH | CAPTURE | A17 | HERO | AUTHORING_ONLY
     import re as _re
     fn, orphans, sites = None, [], 0
     for line in src.splitlines():

@@ -30,7 +30,16 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 REAL = pathlib.Path(os.environ.get("PP_VIDEOS_DIR", r"G:\My Drive\PP Videos"))
 SAND = pathlib.Path(tempfile.mkdtemp(prefix="twoway_words_"))
 PAIRS = SAND / "twoway_pairs.json"
-shutil.copy2(HERE / "twoway_pairs.json", PAIRS)
+# EP66's close and chip lines were approved for real on 24 Dec 2026 and are in the real settings file, so
+# a plain copy has nothing left to approve. The sandbox starts from the day before: same file, not yet decided.
+_start = json.loads((HERE / "twoway_pairs.json").read_text(encoding="utf-8"))
+_mm = next(p for p in _start["pairs"] if p["id"] == "magic-multiples")
+_mm.update(close=None, close_approved=None)
+_mm.pop("roles_approved", None)
+for _w in _mm["writers"].values():
+    _w["role"] = None
+PAIRS.write_text(json.dumps(_start, ensure_ascii=False, indent=1), encoding="utf-8")
+SAND_PAIRS = PAIRS.read_bytes()
 os.environ["PP_TWOWAY_PAIRS_FILE"] = str(PAIRS)      # every tool the runner starts inherits it
 os.environ["PP_VIDEOS_DIR"] = str(SAND)
 REAL_PAIRS = (HERE / "twoway_pairs.json").read_bytes()
@@ -117,7 +126,7 @@ check("  the preview is posted with its sha, and every approval field is clear",
       bool(row["script_snapshot"]) and row["script_sha256"] == tw.sha256(row["script_snapshot"])
       and not row["script_read"] and not row["title_approved"] and row["words_approved_at"] is None)
 check("  NOTHING written as approved: no words file, settings untouched, no substitutions file",
-      not WF.exists() and PAIRS.read_bytes() == REAL_PAIRS
+      not WF.exists() and PAIRS.read_bytes() == SAND_PAIRS
       and not (WF.parent / "sanctioned-substitutions.json").exists())
 txt = row["script_snapshot"]
 dj = json.loads((WF.parent / "episode.json").read_text(encoding="utf-8"))
@@ -174,7 +183,7 @@ check("a changed draft: the new text is posted and her approval CLEARED",
       {k: row[k] for k in ("script_read", "title_approved", "words_approved_at")})
 check("  her change note is cleared for the new version (it stays recorded as an item)",
       row["script_notes"] is None and len((ep.gates().get("words") or {}).get("changes", [])) == 1)
-check("  and nothing was written as approved", not WF.exists() and PAIRS.read_bytes() == REAL_PAIRS)
+check("  and nothing was written as approved", not WF.exists() and PAIRS.read_bytes() == SAND_PAIRS)
 (DRAFTS / draft_real.name).write_text(good, encoding="utf-8")
 stop_of(ep)
 check("back to the real draft: its own text is posted again", row["script_snapshot"] == txt)
@@ -184,7 +193,7 @@ row.update(script_read=True, title_approved=True, words_approved_at="2026-12-23T
            script_sha256="f" * 64)
 s = stop_of(ep)
 check("approval fields set but the sha is not the posted text's: nothing written, approval cleared",
-      not WF.exists() and PAIRS.read_bytes() == REAL_PAIRS and not row["script_read"]
+      not WF.exists() and PAIRS.read_bytes() == SAND_PAIRS and not row["script_read"]
       and row["script_sha256"] == tw.sha256(txt), s and s.message)
 
 # ── E ──────────────────────────────────────────────────────────────────────────

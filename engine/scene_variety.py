@@ -122,6 +122,47 @@ SCENES = {
 }
 
 
+# A CLIP CANNOT SHOW A SADDLECLOTH SQUARE ON (Jodie, 29 Dec 2026, ruling A45). EP73 and EP74 spent most
+# of their credits remaking racing clips that came back with numbers on the cloths, whatever the prompt
+# said. So the cloth is kept out of the picture instead. Covers are not held to this.
+CLOTH_ON_SHOW = ("racing-side-on", "racing-three-quarter", "saddling-up", "jockey-legged-up")
+SIDE_VIEW = re.compile(r"\bside[- ]on\b|\b(?:from|to) the side\b|\bside view\b|\bin profile\b|\bbroadside\b|"
+                       r"\bthree[- ]quarter\b|\bfull[- ]length\b", re.I)
+SAFE_VIEW = re.compile(
+    r"\bhead[- ]on\b|\b(?:at|towards?|into) (?:the camera|us)\b|"
+    r"\bfrom (?:directly |right |close )?behind\b|\baway from (?:the camera|us)\b|"
+    r"\b(?:straight|directly|right) (?:down|above|overhead)\b|\bbird'?s[- ]eye\b|\btop[- ]down\b|"
+    r"\b(?:only|just|nothing but) (?:the |their |its )?(?:\w+ ){0,2}(?:hoo(?:f|ves)|legs|faces?|heads?|eyes?|silks|goggles)\b|"
+    r"\b(?:hoo(?:f|ves)|legs|faces?|heads?|eyes?|silks|shoulders)(?: and (?:\w+ ){0,2}\w+)? fills? (?:the|most of the) (?:whole )?(?:frame|picture)\b|"
+    r"\bfrom the (?:waist|chest|shoulders?) up\b", re.I)
+
+
+ANGLED_ABOVE = re.compile(r"\b(?:from|seen from) (?:very )?(?:high )?(?:above|overhead|up high)\b|\baerial\b", re.I)
+STRAIGHT_DOWN = re.compile(r"\b(?:straight|directly|right) (?:down|above|overhead)\b|\bbird'?s[- ]eye\b|\btop[- ]down\b", re.I)
+SADDLE = re.compile(r"\bsaddle\s?cloths?\b|\bsaddl(?:e|ed|ing)\b", re.I)
+
+
+def could_show_a_number(b: dict) -> str | None:
+    """Why this clip could come back with a number on a saddlecloth, or None."""
+    import broll_prompt_rules as R                                     # noqa: PLC0415
+    p, kind = b.get("prompt") or "", b.get("kind")
+    if kind in CLOTH_ON_SHOW:
+        return f"{SCENES[kind][1]} puts the saddlecloth in full view"
+    cloth = R.is_ridden(p) and R.shows_actual_horses(p) or R._affirms(SADDLE, p)
+    # EP74's home turn was "seen from high above" and came back with a 0 on a blue saddlecloth: that view
+    # looks down at an angle, along the horse's side. Straight down, the rider covers the cloth.
+    angled = ANGLED_ABOVE.search(p) and not STRAIGHT_DOWN.search(p)
+    if not cloth or R.NO_CLOTH_IN_VIEW.search(p) and not SIDE_VIEW.search(p) and not angled:
+        return None
+    if angled:
+        return "from above at an angle the saddlecloths still show; say the camera is high above, looking straight down"
+    if R._affirms(SIDE_VIEW, p):
+        return f"it is seen {SIDE_VIEW.search(p).group(0).lower()}, so the saddlecloth is in full view"
+    if not R._affirms(SAFE_VIEW, p):
+        return "its view would show a saddlecloth"
+    return None
+
+
 def outside_racing(kind) -> bool:
     return SCENES.get(kind, ("",))[0] == "home" and kind not in FORM_STUDY
 
@@ -250,6 +291,10 @@ def clip_faults(broll: list[dict], past: list[dict]) -> list[str]:
         seen.setdefault(kind, b.get("target"))
         if kind in recent:
             out.append(f"{where} is {kind!r}, which EP{recent[kind]} used. Choose a kind that has not been on screen lately")
+        if not b.get("library_from") and (seen_square := could_show_a_number(b)):
+            out.append(f"{where} could come back with a number on a saddlecloth: {seen_square}. Keep the same meaning but film it "
+                       "head on, from behind, from high above looking straight down, or so close on hooves, a face or silks that no saddlecloth is in "
+                       "view, and say so in the prompt")
         if kind in DROPPED or DROPPED_SHOWS.search(b.get("prompt") or ""):
             out.append(f"{where} is one of the ideas Jodie dropped (pebbles, board games, dog walks). Choose a scene from racing")
         if outside_racing(kind) and not str(b.get("why") or "").strip():
@@ -270,7 +315,7 @@ def clip_faults(broll: list[dict], past: list[dict]) -> list[str]:
 
 def _free(past) -> list[str]:
     used = {k for h in past[:CLIP_GAP] for k in h["clips"]} | {k for h in past[:WORN_GAP] for k in h["clips"] if k in WORN}
-    return [k for k in SCENES if k not in used and k not in DROPPED]
+    return [k for k in SCENES if k not in used and k not in DROPPED and k not in CLOTH_ON_SHOW]
 
 
 def _cover_line(h) -> str:
@@ -318,6 +363,11 @@ def clip_brief(past) -> str:
         "THE B-ROLL IDEAS. Each broll entry carries \"kind\", one of the kinds of scene listed for the covers.\n"
         "  - NO TWO CLIPS IN THE EPISODE ARE THE SAME KIND, and every clip still matches the line it plays under. Match the "
         "meaning of the line, not just a word in it.\n"
+        "  - NO CLIP MAY SHOW A SADDLECLOTH SQUARE ON. Computer-made clips keep putting numbers and made-up letters on them, and "
+        "remaking them costs money. So film horses with riders or saddles head on (\"galloping straight at the camera\"), from behind, "
+        "from high above looking STRAIGHT DOWN, or so close that only hooves, a face or silks fill the frame, and add \"no saddlecloth in view\" where that "
+        "is true. Never side on, in profile or three-quarter. Horses with no saddle (led, washed, grazing, at the farrier) are safe "
+        "from any side. The view still has to match the line being spoken.\n"
         "  - CLIPS STAY IN THE RACING WORLD: horses, jockeys, strappers, trainers, stables, tracks, racegoers, form study.\n"
         "  - Not used lately, so free to choose: " + ", ".join(k for k in free if not outside_racing(k)) + ".\n"
         "  - AT MOST ONE clip in the film may leave the racing world, and only if it clearly fits the line being spoken; none is "

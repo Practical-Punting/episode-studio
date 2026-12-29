@@ -8,7 +8,6 @@ REAL FINDING FIRST: EP59's own prompts, graded as if they were EP60's, must show
 saw (an empty clip, no racing). Then a clean set passes, and EP57–59 are not re-graded.
 """
 import json
-import os
 import pathlib
 import sys
 
@@ -16,6 +15,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import broll_prompt_rules as R  # noqa: E402
+from ep_paths import episode_dir  # noqa: E402
 
 fails = []
 
@@ -26,9 +26,8 @@ def check(label, ok, detail=""):
         fails.append(label)
 
 
-PP = pathlib.Path(os.environ.get("PP_VIDEOS_DIR", r"G:\My Drive\PP Videos"))
-ep59 = next(PP.glob("PP-EP59-*"), None)
-if ep59:
+ep59 = episode_dir(59)
+if ep59.is_dir():
     b59 = json.loads((ep59 / "docs/episode.json").read_text(encoding="utf-8"))["broll"]
     f = R.episode_mix(b59, 60)
     check("REAL: EP59's prompts (graded as EP60) flag a clip with neither people nor horses",

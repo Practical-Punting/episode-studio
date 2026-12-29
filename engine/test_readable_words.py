@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A43: readable words and saddlecloth numbers are caught, and handled with a spare or ONE remake.
+"""A43, A45: readable words and saddlecloth numbers are caught, then painted out free, or a spare, or ONE remake.
 
 Nothing here can spend: Higgsfield and the reader are both stand-ins. The proof on real pictures is
 `words_check.py` run on EP72's originals (docs/PP-RULINGS.md A43 has what it found)."""
@@ -90,9 +90,53 @@ ok("  what was found on it stays written down", W.Record(TMP).book[W.Record._key
 pics["two"].write_bytes(b"two, a new file")
 ok("  CONTROL: a different file in its place is looked at", list(W.Record(TMP).check(pics, reader(lambda n, p: says(n, p, {b"two, a new file"})))) == ["two"])
 
+# ── what a viewer would notice at normal speed, and things that appear from nowhere (A45) ─────────────
+BOX = [.3, .4, .4, .5]
+
+
+def one(r):
+    return W.look({"one": pics["one"]}, reader(lambda n, p: [{"picture": x, "shows": "horses in a race", "readable": [r]} for x in n]))["one"]
+
+
+mark = {"text": "8", "where": "on the yellow saddlecloth", "on_a_saddlecloth": True, "notice": True, "box": BOX}
+g = one(mark)
+ok("a big number on a saddlecloth stops, and says where the cloth is", list(g) and g.seeds == [[.1, BOX]] and g.cloth_only, vars(g))
+g = one({"text": "made-up lettering", "where": "down the white breeches", "on_a_saddlecloth": False, "notice": False})
+ok("a tiny mark on breeches does not stop anything, and is written down", not g and len(g.small) == 1, (g, g.small))
+for where, stops in (("on the girth", False), ("on the front of the helmet", False), ("on the collar", False), ("on a sign by the rail", True), ("on the saddlecloth", True)):
+    r = {"text": "AB", "where": where, "on_a_saddlecloth": "saddlecloth" in where}
+    ok(f"  an answer that leaves out whether it is noticeable: {where} {'stops' if stops else 'does not'}", bool(one(r)) is stops)
+ok("CONTROL: large print on a shirt still stops, and is never painted", list(g := one({"text": "ABC", "where": "across his shirt", "on_a_saddlecloth": False, "notice": True}))
+   and not g.cloth_only and not g.seeds)
+
+clip = TMP / "clip.mp4"
+import subprocess                                                        # noqa: E402
+subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=green:s=320x180:d=3:r=24", str(clip)], check=True)
+
+
+def both(odd, things=None):
+    def run(place, prompt, out, what, timeout):
+        names = sorted(p.name for p in place.glob("*.png"))
+        if out == "words.json":
+            return [{"picture": n, "shows": "a farrier at work", "readable": []} for n in names]
+        return [{"clip": "a", "things": things if things is not None else ["one file"] * len(names), "odd": odd}]
+    return run
+
+
+g = W.look({"c": clip}, both([{"what": "a second file appears", "picture": "a-07.png"}]))["c"]
+ok("a second file that appears from nowhere stops, and says when", list(g) == ["a second file appears, about 2.4 seconds in"], list(g))
+ok("  and is never painted: it is not on a saddlecloth", not g.cloth_only)
+ok("a clip where nothing appears goes through", not W.look({"c": clip}, both([]))["c"])
+for why, run in (("a look that skipped some of the pictures", both([], ["one file"])), ("a finding with no words", both([{}]))):
+    try:
+        W.look({"c": clip}, run)
+        ok(f"CONTROL: {why} is not a pass", False)
+    except card_review.ReviewStopped:
+        ok(f"CONTROL: {why} is not a pass", True)
+
 # ── an episode, with stand-ins for Higgsfield and the reader ──────────────────
 READS = {}                                    # file bytes -> what a reader makes out
-W.look = lambda items, run=None: {n: READS.get(pathlib.Path(p).read_bytes(), []) for n, p in items.items()}
+W.look = lambda items, run=None, painted=False: {n: READS.get(pathlib.Path(p).read_bytes(), []) for n, p in items.items()}
 sky_check.picture = lambda p: "grey" if b"grey" in pathlib.Path(p).read_bytes() else None
 sky_check.clip = lambda p, **k: sky_check.picture(p)
 HORSES = "Two racehorses gallop on green turf under a clear blue sky."
@@ -192,7 +236,7 @@ p, ep, d = episode(72, covers=(b"formguide", b"zero"))
 p._reject_readable_covers(ep)
 ok("EP72 and earlier are never touched", p.made == [] and p.readable_clips(ep) == {})
 p, ep, d = episode()
-keep, W.look = W.look, lambda items, run=None: (_ for _ in ()).throw(card_review.ReviewStopped("no answer"))
+keep, W.look = W.look, lambda items, run=None, painted=False: (_ for _ in ()).throw(card_review.ReviewStopped("no answer"))
 f = flagged(lambda: p._reject_readable_covers(ep))
 W.look = keep
 ok("CONTROL: a look that could not run stops the build, and says a retry helps", f and "look again" in f, f)
@@ -239,6 +283,44 @@ for why, setup in (("still readable", lambda p: p.next.append(b"zero")), ("over 
     made = list(p.made)
     ok(f"{why}: clearing the flag keeps the clip and spends nothing more",
        flagged(lambda: E.step_broll_collect(c)) is None and p.made == made and (d / "broll/broll-race.mp4").is_file())
+
+# painted out first, free (A45). The paint itself is proved on real clips; here, what is done with its answer
+import contextlib                                                        # noqa: E402
+import cloth_clean                                                       # noqa: E402
+P.heavy_turn = lambda *a, **k: contextlib.nullcontext()
+READS[b"painted, smudged"] = W.Found(["“smudge” on the yellow cloth"])
+
+
+def painter(result, why=()):
+    def clean(src, seeds, out):
+        painted_from.append((pathlib.Path(src).read_bytes(), seeds))
+        pathlib.Path(out).write_bytes(result)
+        return list(why)
+    return clean
+
+
+for name, result, why, used in (("clean", b"painted", (), True), ("not clean when measured", b"painted", ("part of the number still shows",), False),
+                                ("smudged, says a fresh reader", b"painted, smudged", (), False)):
+    READS[b"zero"], painted_from = W.Found(["“0” on the blue saddlecloth"], seeds=[[.1, BOX]], cloth_only=True), []
+    cloth_clean.clean = painter(result, why)
+    p, ep, d = episode(clips=CLIPS)
+    p.next = [b"clean race"]
+    c = ctx(p, ep)
+    E.step_broll_collect(c)
+    now = (d / "broll/broll-race.mp4").read_bytes()
+    ok(f"paint {name}: " + ("it is used, and nothing is made or paid for" if used else "it is not used, and the clip is made again"),
+       (now == b"painted" and p.made == [] and not c.state.get("clips_replaced")) if used else
+       (now == b"clean race" and p.made == ["broll-race"]), (now, p.made))
+    ok("  the paint was tried once, from the original, where the reader said", painted_from == [(b"zero", [[.1, BOX]])], painted_from)
+    ok("  the original is kept", any(f.read_bytes() == b"zero" for f in (d / "broll/_rejected").glob("*.mp4")))
+READS[b"zero"], painted_from = W.Found(["“0” on the blue saddlecloth", "a second hat appears, about 2.0 seconds in"], seeds=[[.1, BOX]], cloth_only=False), []
+p, ep, d = episode(clips=CLIPS)
+p.next = [b"clean race"]
+E.step_broll_collect(ctx(p, ep))
+again = json.loads((d / "docs/episode.json").read_text(encoding="utf-8"))["broll"][0]["prompt"]
+ok("something besides the saddlecloth is wrong: no paint, and it is made again", not painted_from and p.made == ["broll-race"])
+ok("  asking for nothing new to appear", "nothing new appears" in again, again)
+READS[b"zero"] = ["“0” on the blue saddlecloth"]
 
 # killed or cut off between ordering the remake and collecting it: the same job is waited for, never a second one
 p, ep, d = episode(clips=CLIPS)

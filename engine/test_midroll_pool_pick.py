@@ -26,6 +26,8 @@ SCRIPTS = os.environ.get("SCRIPTS_DIR") or os.path.join(
     _REPO, ".claude", "skills", "pp-episode-production", "scripts")
 POOL_MD = os.path.join(_REPO, "docs", "midroll-line-pool.md")
 REAL = r"G:\My Drive\PP Videos"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ep_paths  # noqa: E402
 
 fails = []
 
@@ -139,7 +141,7 @@ print("\n── the real folders ──")
 if os.path.isdir(REAL):
     lid, _, last = pick(os.path.join(REAL, "PP-GH01"))
     check(lid == "L6", "real PP-GH01 → L6", (lid, last))
-    lid, _, last = pick(os.path.join(REAL, "PP-EP56"))
+    lid, _, last = pick(str(ep_paths.episode_dir(56)))
     check(lid == "L7", "real EP56 → L7 (Jodie's ruling, 9 Nov)", (lid, last))
     # On the strict-rotation history the two rules agree from EP24 on. NOT EP23: EP14's
     # folder carries no pool line in any .txt (found 9 Nov 2026), so at EP23 L4 reads as

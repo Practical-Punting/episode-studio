@@ -10,6 +10,9 @@ FIXED:  a missing hyphen ("laststart" where the articles write "last-start"); an
         scanning errors that leave a non-word one well-known scanner mix-up away from a common word.
 LISTED, NOT CHANGED: anything that looks wrong but has more than one possible answer.
 
+`tidy_page` (Jodie, 29 Dec 2026, ruling A47) comes first: a sentence the old web page broke across two
+paragraphs is joined again, and the magazine's "NEXT MONTH: ..." line is left off the page. Both are listed.
+
 "Common" and "how the articles write it" are asked of the captured articles themselves.
 """
 from __future__ import annotations
@@ -242,7 +245,67 @@ def repair_page(body: str, folder: str, this_file: str):
     return out, fixed, once
 
 
-def report(fixed, asked) -> str:
-    lines = [f"TYPING SLIPS FIXED IN THE E-BOOK: {len(fixed)}"] + [f"  - {x}" for x in fixed]
+PARA = re.compile(r"<p\b([^>]*)>((?:(?!</?p\b).)*)</p>", re.S)
+TEASER = re.compile(r"\W*next month(?: in (?:the )?ppm)?\s*[:.]", re.I)
+BETWEEN = re.compile(r"(?:\s|<!--.*?-->|<img\b[^>]*>)*", re.S)
+
+
+def _plain(inner: str) -> str:
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<!--.*?-->|<[^>]+>", "", inner, flags=re.S))).strip()
+
+
+def _halves(a: str, b: str) -> bool:
+    """One sentence in two paragraphs: the first starts like a sentence and stops in mid-air, the second
+    carries on in small letters and finishes it. A list of short lines does not look like that."""
+    return bool(re.match(r"[\"'“‘(]*[A-Z0-9$]", a) and re.search(r"[A-Za-z0-9,]$", a)
+                and re.match(r"[a-z]", b) and re.search(r"[.!?][\"'’”)]*$", b))
+
+
+def tidy_page(body: str):
+    """(body, joined, dropped, asked): halves of one sentence joined, the "NEXT MONTH:" line left out."""
+    joined, dropped, asked = [], [], []
+
+    def teaser(m):
+        text = _plain(m.group(2))
+        if TEASER.match(text):
+            dropped.append(text)
+            return "\0"
+        if re.match(r"\W*next month\b", text, re.I):
+            asked.append(f"starts with \"next month\" but reads as part of the article: \"{text[:70]}…\"")
+        return m.group(0)
+
+    body = PARA.sub(teaser, body)
+    while re.search(r"<div\b[^>]*>\s*\0\s*</div>", body):          # a box that held nothing else goes with it
+        body = re.sub(r"<div\b[^>]*>\s*\0\s*</div>", "\0", body)
+    body = re.sub(r"\0\s*", "", body)
+
+    at = 0
+    while a := PARA.search(body, at):
+        at = a.end()
+        b = PARA.search(body, at)
+        if not b:
+            break
+        one, two = _plain(a.group(2)), _plain(b.group(2))
+        if not _halves(one, two):
+            continue
+        gap = body[a.end():b.start()]
+        note = f"\"…{one[-45:]}\" + \"{two[:45]}{'…' if len(two) > 45 else ''}\""
+        if not BETWEEN.fullmatch(gap) or b.group(1) != a.group(1):
+            asked.append(f"one sentence may be in two pieces: {note}")
+            continue
+        joined.append(note)
+        # a picture that stood between the halves goes after the whole sentence
+        body = (body[:a.start()] + f"<p{a.group(1)}>{a.group(2).rstrip()} {b.group(2).lstrip()}</p>"
+                + (gap.rstrip() if gap.strip() else "") + body[b.end():])
+    return body, joined, dropped, asked
+
+
+def report(fixed, asked, joined=(), dropped=()) -> str:
+    lines = []
+    if joined:
+        lines += [f"BROKEN SENTENCES JOINED: {len(joined)}"] + [f"  - {x}" for x in joined]
+    if dropped:
+        lines += [f"MAGAZINE \"NEXT MONTH\" LINES LEFT OUT: {len(dropped)}"] + [f"  - {x}" for x in dropped]
+    lines += [f"TYPING SLIPS FIXED IN THE E-BOOK: {len(fixed)}"] + [f"  - {x}" for x in fixed]
     lines += [f"LOOKED ODD, NOT CHANGED: {len(asked)}"] + [f"  - {x}" for x in asked]
     return "\n".join(lines)

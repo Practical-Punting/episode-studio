@@ -38,6 +38,7 @@ for _s in (sys.stdout, sys.stderr):
         pass
 
 import script_fidelity as F                                            # noqa: E402
+import ep_paths                                                        # noqa: E402
 import episode_rulings as R                                            # noqa: E402
 
 PP = Path(os.environ.get("PP_VIDEOS_DIR", str(Path("G:/My Drive") / "PP Videos")))
@@ -130,7 +131,7 @@ check("🔒 a changed WORD in the hook still BLOCKS",
 
 print("\n-- the real EP63 draft against the real article --")
 cap = next(iter(sorted((PP / "docs").glob("EP63-source-article-*.md"))), None)
-draft = PP / "PP-EP63" / "docs" / "spoken-words.txt"
+draft = ep_paths.episode_dir(63, PP) / "docs" / "spoken-words.txt"
 if cap and draft.is_file():
     import rail                                                        # noqa: E402
     row = rail._request("GET", "?select=hook,byline,script_notes,ep_number&ep_number=eq.63")[0]

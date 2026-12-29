@@ -4,6 +4,8 @@
     python engine/run_suite.py              # everything, both directories
     python engine/run_suite.py --engine     # engine/ only
     python engine/run_suite.py -k board     # only suites whose name contains "board"
+    python engine/run_suite.py -x render_lock_copy   # leave out suites whose name contains this
+    python engine/run_suite.py --part 1/3   # every third suite, so three runs can share the work
 
 TWO FAULTS THIS EXISTS FOR, BOTH PAID FOR ON 18 Aug 2026.
 
@@ -84,6 +86,9 @@ def main(argv=None):
     ap.add_argument("--engine", action="store_true", help="engine/ only")
     ap.add_argument("--skills", action="store_true", help="skills scripts only")
     ap.add_argument("-k", default="", help="only suites whose filename contains this")
+    ap.add_argument("-x", "--skip", action="append", default=[],
+                    help="leave out suites whose filename contains this; each one is NAMED at the end")
+    ap.add_argument("--part", default="", help="N/M: only every Mth suite, starting at the Nth")
     a = ap.parse_args(argv)
 
     groups = []
@@ -93,6 +98,12 @@ def main(argv=None):
         groups.append(("skills", SKILLS, sorted(SKILLS.glob("test_*.py"))))
     if a.k:
         groups = [(n, d, [t for t in ts if a.k in t.name]) for n, d, ts in groups]
+
+    skipped = [t.name for _n, _d, ts in groups for t in ts if any(x in t.name for x in a.skip)]
+    groups = [(n, d, [t for t in ts if t.name not in skipped]) for n, d, ts in groups]
+    if a.part:
+        i, m = (int(x) for x in a.part.split("/"))
+        groups = [(n, d, ts[i - 1::m]) for n, d, ts in groups]
 
     total = sum(len(ts) for _n, _d, ts in groups)
     t0 = time.time()
@@ -105,6 +116,8 @@ def main(argv=None):
         fails += f
 
     say(f"\n{total - len(fails)}/{total} suites green   ({time.time() - t0:.0f}s)")
+    if skipped:                          # never let "all green" cover one nobody ran
+        say(f"NOT RUN, left out on request: {', '.join(skipped)}")
     for name, rc, out in fails:
         say(f"\n{'=' * 78}\nFAILED: {name}  (exit {rc})\n{'=' * 78}")
         say("\n".join(out.strip().splitlines()[-40:]))

@@ -45,6 +45,7 @@ for _s in (sys.stdout, sys.stderr):
     except Exception:                                                  # noqa: BLE001
         pass
 
+import ep_paths                                                        # noqa: E402
 import episode_rulings as R                                            # noqa: E402
 import script_fidelity as sf                                           # noqa: E402
 
@@ -179,7 +180,7 @@ def brief_from(mod, ep, pp):
     try:
         prov = object.__new__(mod.RealProvider)
         prov.pp = pp
-        d = pp / "PP-EP60"
+        d = ep_paths.episode_dir(60, pp)
         mod.RealProvider._commission_script(prov, ep, d)
     finally:
         if old_mod is not None:

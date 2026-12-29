@@ -42,6 +42,7 @@ def check(label, ok, detail=""):
 
 # ── the pure parts ─────────────────────────────────────────────────────────────
 import card_guard  # noqa: E402
+import ep_paths  # noqa: E402
 
 check("'Barlow ExtraBold' is a face of Barlow", card_guard.is_family("Barlow ExtraBold", "Barlow"))
 check("'Anton' is Anton", card_guard.is_family("Anton", "Anton"))
@@ -72,7 +73,7 @@ check("card_names: C1 -> 'card 1', END -> 'the end card'",
       names == {"ep64-c01-x": "card 1", "end-card-template": "the end card"}, str(names))
 
 # ── the real card ──────────────────────────────────────────────────────────────
-ep = PP / "PP-EP64" / "overlay" / "export"
+ep = ep_paths.episode_dir(64, PP) / "overlay" / "export"
 page = ep / "ep64-c01-a-certain-limit.html"
 if not page.is_file():
     print("  SKIP  EP64's card 1 is not on this machine — the real-card cases did not run")

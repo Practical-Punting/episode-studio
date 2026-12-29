@@ -42,7 +42,7 @@ from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from author_cards import Halt, esc                            # noqa: E402
+from author_cards import Halt, esc, hero_place                # noqa: E402
 import packaging_gate as pg                                   # noqa: E402
 
 for _s in (sys.stdout, sys.stderr):
@@ -64,6 +64,8 @@ SLOT_SUBTITLE = ('<div class="subtitle">The promise line goes here &mdash; it ma
                  "<b>two or three lines</b> without ever colliding.</div>")
 SLOT_BYLINE = ('<div class="byline">From the Practical Punting archives &middot; '
                "with Gordon</div>")
+
+FOCUS = re.compile(r"^(center|\d{1,3}%)( (center|\d{1,3}%))?$")
 
 REQUIRED = ("title_setup", "title_payoff", "part", "part_inline", "byline")
 
@@ -99,6 +101,13 @@ def build_title(cover) -> str:
     # (EP65/EP66, 25 Dec 2026). Absent = the template's own size, so every other cover is unchanged.
     px = cover.get("part_px")
     size = f"<style>.title .part{{font-size:{int(px)}px}}</style>" if part and px else ""
+    # `hero_focus` / `hero_zoom`: where the photograph sits, when the engine moved it off a face (A48).
+    # Absent = the template's own position, so every other cover is unchanged.
+    focus = cover.get("hero_focus")
+    if focus and not FOCUS.match(str(focus)):
+        raise Halt(f"cover.hero_focus {focus!r} is not a CSS object-position like 'center 62%'.")
+    if focus or cover.get("hero_zoom"):
+        size += f"<style>.photo img{{object-position:{hero_place(focus or 'center 40%', cover.get('hero_zoom'))}}}</style>"
     return f'{size}<div class="title">{out}</div>'
 
 

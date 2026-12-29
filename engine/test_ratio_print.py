@@ -20,6 +20,8 @@ import tempfile
 import numpy as np
 from PIL import Image
 
+from ep_paths import episode_dir
+
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 HERE = pathlib.Path(__file__).resolve().parent
 SCRIPTS = HERE.parent / ".claude/skills/pp-episode-production/scripts"
@@ -48,7 +50,8 @@ def orange_bars(page_dir: pathlib.Path, epj: dict) -> int:
 
 
 check("the ratio block carries the print rule for winners", RULE in BLOCK.read_text(encoding="utf-8"))
-ep = next(PP.glob("PP-EP59-*"), None)
+ep = episode_dir(59, PP)
+ep = ep if ep.is_dir() else None
 if ep is not None:
     epj = json.loads((ep / "docs/episode.json").read_text(encoding="utf-8"))
     export = ep / "overlay/export"

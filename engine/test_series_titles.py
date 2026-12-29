@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -199,10 +200,15 @@ def inert():
                 moved.append((f.parts[-3], k, t))
     print(f"         {seen} titles read; differently: {moved}")
     assert seen > 60, "too few titles to mean anything"
-    return all(t.startswith("Trifecta Profits Part ") for _f, _k, t in moved)
+    # The form began at EP65 and Hugh has used it for each series since, so the test is WHERE it began and
+    # that each one splits into the series, its part and its own line; not a list of series names.
+    return bool(moved) and all(int(f[5:7]) >= 65 and k == "ebook_title" and ": " in t
+                               and re.fullmatch(r"Part \d+", pg.strip_part(t)[1])
+                               and t.startswith(pg.strip_part(t)[0] + " " + pg.strip_part(t)[1] + ": ")
+                               for f, k, t in moved)
 
 
-check("only the Trifecta Profits e-book titles change", inert)
+check("only e-book titles from EP65 on, where the form began, read differently", inert)
 
 print(f"\nseries titles: {len(PASS)} passed, {len(FAIL)} failed")
 sys.exit(1 if FAIL else 0)

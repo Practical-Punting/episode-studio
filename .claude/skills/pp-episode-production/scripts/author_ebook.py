@@ -2126,12 +2126,13 @@ def main():
         cap_file = source_article_path(ep, ep_dir)
         first = open(cap_file, encoding="utf-8").readline()
         try:
+            body, joined, dropped, odd = article_slips.tidy_page(body)            # A47
             body, fixed, asked = article_slips.repair_page(body, os.path.dirname(cap_file), cap_file)
             body = eh.set_heading(body, heading,
                                   [headline] + ([first[2:]] if first.startswith("# ") else []))
         except (eh.HeadingError, ValueError) as e:
             raise Halt(str(e))
-        slips = article_slips.report(fixed, asked)
+        slips = article_slips.report(fixed, odd + asked, joined, dropped)
         with open(os.path.join(a.out_dir, "typing-slips.txt"), "w", encoding="utf-8",
                   newline="\n") as fh:
             fh.write(slips + "\n")

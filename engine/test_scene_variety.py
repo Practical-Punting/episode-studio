@@ -79,7 +79,8 @@ ok("the note of where it could be photographed is asked for, but a missing one n
 JOCKEY = "A woman jockey of about 30 in purple and orange silks, laughing after a win, her face flecked with grass except where her goggles were."
 ok("the laughing woman jockey in purple and orange passes", cov(hero_b_prompt=JOCKEY, hero_b_scene=scene("jockey-laughing", "close", ("purple", "orange"), "a woman of about 30")) == [])
 
-CLIPS = [("leaving-the-barrier", "horses leave the barrier"), ("horse-wash", "a hose, spray"), ("saddling-up", "a trainer saddling a horse"), ("fishing", "a man fishing")]
+CLIPS = [("leaving-the-barrier", "Four racehorses burst from the barrier, galloping straight at the camera, no saddlecloth in view."),
+         ("horse-wash", "a hose, spray"), ("grooming", "a strapper brushing a horse with no saddle on"), ("fishing", "a man fishing")]
 clips = [{"target": f"broll-{k}", "kind": k, "prompt": p, "why": "it fits the line"} for k, p in CLIPS]
 ok("clips all of different, unused kinds pass", V.clip_faults(clips, past) == [], V.clip_faults(clips, past))
 two_out = V.clip_faults(clips + [{"target": "broll-train", "kind": "cooking-or-coffee", "prompt": "a cup of tea", "why": "it fits"}], past)
@@ -98,6 +99,30 @@ ok("and so is one slipped into a clip called something else (the EP73 dry run)",
    says(V.clip_faults(clips + [{"target": "x", "kind": "calendar-days", "prompt": "She counts the days in pebbles. A chestnut looks over its stable door."}], past), "still shows"))
 ok("horses leaving the barrier are not mistaken for horses galloping away from the camera",
    V.clip_faults([{"target": "x", "kind": "leaving-the-barrier", "prompt": "They gallop away from the barrier towards the camera."}], past) == [])
+
+# ── no clip can show a number on a saddlecloth (A45) ───────────────────────────
+RACE = "Three racehorses gallop {} on green turf under a clear blue sky, jockeys in bright silks."
+
+
+def number(kind, prompt, **more):
+    return says(V.clip_faults([{"target": "x", "kind": kind, "prompt": prompt, **more}], []), "number on a saddlecloth")
+
+
+for kind, prompt in (("tight-finish", RACE.format("side on past the winning post")), ("country-track", RACE.format("around a small country track")),
+                     ("racing-three-quarter", RACE.format("head on, seen from a three-quarter angle")), ("past-the-stand", RACE.format("in profile past the stand, no saddlecloth in view")),
+                     ("turn-from-above", "Four horses round the home turn, seen from high above, jockeys in bright silks, no saddlecloth in view."),
+                     ("saddling-up", "A trainer settling a light saddle on a dark bay in a stable yard."), ("jockey-legged-up", "A trainer gives a jockey a leg up onto a horse.")):
+    ok(f"CONTROL: refused, it would show a saddlecloth: {kind}", number(kind, prompt))
+for kind, prompt in (("racing-head-on", RACE.format("head on")), ("tight-finish", RACE.format("straight at the camera past the winning post")),
+                     ("country-track", RACE.format("on a country track, the camera high above, looking straight down")), ("horses-galloping-away", RACE.format("away from the camera")),
+                     ("hooves-and-turf", "Hooves and flying turf fill the frame as racehorses gallop past."), ("farrier", "A farrier rasping the hoof of a quiet grey horse, seen side on."),
+                     ("strapper-leading", "A strapper leads a bay horse, side on."), ("jockey-and-trainer", "A jockey in emerald silks and a trainer talk on the lawn.")):
+    ok(f"  allowed: {kind}", not number(kind, prompt), V.clip_faults([{"target": "x", "kind": kind, "prompt": prompt}], []))
+ok("a clean spare from the library is not judged by its prompt", not number("tight-finish", RACE.format("side on"), library_from="Clip-Library/a.mp4"))
+far = "Three racehorses gallop straight at the camera on green turf, no saddlecloth in view."
+ok("the standing lines do not draw a saddlecloth back in", "saddlecloths, no numbers" not in R.apply_rules(far)[0].lower() and not number("racing-head-on", R.apply_rules(far)[0]), R.apply_rules(far)[0])
+ok("CONTROL: a plain racing prompt is still given plain saddlecloths", "plain saddlecloths, no numbers" in R.apply_rules(RACE.format("head on"))[0].lower())
+ok("the writer is told, and the kinds that show a cloth are not on offer", "NO CLIP MAY SHOW A SADDLECLOTH" in V.clip_brief(past) and not set(V.CLOTH_ON_SHOW) & set(V._free(past)))
 ok("an episode with no racing clip is refused", says(V.clip_faults(clips[1:], past), "horses racing"))
 free = V._free(past)
 ok("there is plenty left to choose from inside racing", sum(not V.outside_racing(k) for k in free) >= 20 and sum(V.SCENES[k][0] == "racing" for k in free) >= 5, free)

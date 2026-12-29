@@ -31,9 +31,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SCRIPTS = HERE.parent / ".claude/skills/pp-episode-production/scripts"
-sys.path.insert(0, str(SCRIPTS))
+sys.path[:0] = [str(SCRIPTS), str(HERE)]
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 import author_title_card as T  # noqa: E402
+import ep_paths  # noqa: E402
 
 fails: list[str] = []
 
@@ -88,10 +89,12 @@ r = T.measure_size("HORSE RACING BET TYPES EXPLAINED", ["HORSE RACING BET", "TYP
 check(r[0] == 155 and r[2] is True, "measured live: two lines at 155px", str(r))
 
 print("E. end to end through author_title_card.py")
-EPJ = Path(r"G:\My Drive\PP Videos\PP-EP60\docs\episode.json")
+EPJ = ep_paths.episode_dir(60) / "docs/episode.json"
 tmp = Path(tempfile.mkdtemp(prefix="titlecard-"))
 try:
     src = json.loads(EPJ.read_text(encoding="utf-8"))
+    # The split as it was that day; the published episode later moved it to HORSE RACING / BET TYPES EXPLAINED.
+    src["cover"].update(title_setup="HORSE RACING BET", title_payoff="TYPES EXPLAINED")
     (tmp / "a").mkdir()
     (tmp / "a/episode.json").write_text(json.dumps(src), encoding="utf-8")
     p = subprocess.run([sys.executable, str(SCRIPTS / "author_title_card.py"),

@@ -381,10 +381,20 @@ def main():
     # UnicodeEncodeError on '→' — an ARROW, in text the writer returned.
     # The engine's stdout is a redirected cp1252 file on this machine, so any
     # log line or halt carrying the writer's prose could kill the step.
+    # The stream IS cp1252 here, whatever mode this suite was started in: under the all-tests runner
+    # python's own output can be UTF-8, and _safe rightly leaves an arrow alone when the log can take one.
+    import io
+    real_out = sys.stdout
+    sys.stdout = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
     arrows = "the table maps S=5 → 6-4 on → minimum 4 – unreadable"
     e = halts(lambda: run_commission(tmp, envelope(verdict(
         status="halt", saw=arrows, could=[arrows], retry=False))))
+    sys.stdout = real_out
+    check("CONTROL: the arrow in it could not have been written to that log", not _encodable(arrows))
     check("a writer halt full of arrows still produces a halt", e is not None)
+    sys.stdout = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+    e2 = halts(lambda: run_commission(tmp, envelope("→ not an object →")))
+    sys.stdout = real_out
     for label, s in [("message", e.message if e else ""), ("detail", e.detail if e else "")]:
         try:
             s.encode("cp1252")
@@ -392,7 +402,6 @@ def main():
         except UnicodeEncodeError:
             ok = False
         check(f"  the {label} survives a cp1252 log stream", ok)
-    e2 = halts(lambda: run_commission(tmp, envelope("→ not an object →")))
     check("an unparseable answer full of arrows is cp1252-safe too",
           e2 is not None and _encodable(e2.detail))
 

@@ -13,7 +13,7 @@ the engine now fills them:
     failed upload, is a log line and an empty column — never a stopped build (her ruling).
 
 CONTROL FIRST (CLAUDE.md 4b): the same checks are run against the two step functions
-AS THEY ARE AT git HEAD — before this change — and must FAIL there. A check that also
+AS THEY WERE BEFORE this change (commit 675eddc) and must FAIL there. A check that also
 passes on the old code proves nothing about the new.
 
 REAL DATA: EP52's own -youtube.txt and output folder, read only. Nothing is uploaded and
@@ -40,10 +40,11 @@ for _s in (sys.stdout, sys.stderr):
 
 import engine                                                          # noqa: E402
 import providers                                                       # noqa: E402
+from ep_paths import episode_dir                                       # noqa: E402
 
 PASS, FAIL = [], []
 
-EP52_DIR = Path(r"G:\My Drive\PP Videos\PP-EP52-Getting-together-with-the-International-Experts-Part-4")
+EP52_DIR = episode_dir(52)            # in G:\My Drive\PP Videos, whatever it is called
 EP52_TXT = EP52_DIR / "output" / (EP52_DIR.name + "-youtube.txt")
 EP52_TITLE = "Getting together with the International Experts - Part 4 | How to Win at Horse Racing"
 
@@ -88,10 +89,13 @@ def written(ctx, key):
     return [w[key] for w in ctx.writes if key in w]
 
 
-def head_versions():
-    """step_web_copies and step_youtube_copy exactly as committed at HEAD, bound to the
+BEFORE = "675eddc^"          # by commit: "HEAD" stopped being the old code the day the change landed
+
+
+def old_versions():
+    """step_web_copies and step_youtube_copy exactly as they were BEFORE the change, bound to the
     live engine module's globals — the CONTROL."""
-    src = subprocess.run(["git", "show", "HEAD:engine/engine.py"], cwd=HERE.parent,
+    src = subprocess.run(["git", "show", BEFORE + ":engine/engine.py"], cwd=HERE.parent,
                          capture_output=True, text=True, encoding="utf-8", check=True).stdout
     tree = ast.parse(src)
     wanted = {"step_web_copies", "step_youtube_copy"}
@@ -99,7 +103,7 @@ def head_versions():
                            if isinstance(n, ast.FunctionDef) and n.name in wanted],
                      type_ignores=[])
     ns = dict(engine.__dict__)
-    exec(compile(mod, "<HEAD engine.py>", "exec"), ns)               # noqa: S102
+    exec(compile(mod, "<old engine.py>", "exec"), ns)               # noqa: S102
     return ns["step_web_copies"], ns["step_youtube_copy"]
 
 
@@ -171,10 +175,10 @@ def main():
     for cls in (providers.MockProvider, providers.RealProvider):
         check(f"{cls.__name__} has publish_cover_lowres", callable(getattr(cls, "publish_cover_lowres", None)))
 
-    print("\n-- 🔴 CONTROL: the same checks against the steps AS AT git HEAD must FAIL --")
-    old_web, old_yt = head_versions()
-    n_old = run_checks(old_web, old_yt, "HEAD", quiet=True)
-    check(f"the checks catch the old code ({n_old} of 5 fail on HEAD)", n_old >= 3,
+    print("\n-- 🔴 CONTROL: the same checks against the steps AS THEY WERE must FAIL --")
+    old_web, old_yt = old_versions()
+    n_old = run_checks(old_web, old_yt, "BEFORE", quiet=True)
+    check(f"the checks catch the old code ({n_old} of 5 fail on it)", n_old >= 3,
           "the checks pass on code that never wrote either field — they prove nothing")
 
     print("\n-- the steps as they are now --")
