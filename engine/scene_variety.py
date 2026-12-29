@@ -142,6 +142,17 @@ STRAIGHT_DOWN = re.compile(r"\b(?:straight|directly|right) (?:down|above|overhea
 SADDLE = re.compile(r"\bsaddle\s?cloths?\b|\bsaddl(?:e|ed|ing)\b", re.I)
 
 
+# NO STARTING BARRIERS OR STALLS IN A CLIP (Jodie, 29 Dec 2026, ruling A50). EP75's came back as white doors
+# that swung shut again. However the clip is labelled.
+BARRIER = re.compile(r"\bbarriers?\b|\bstarting[- ](?:gates?|stalls?)\b|\b(?:the|their|open|opening) stalls\b|"
+                     r"\bgates? (?:swing\w*|burst\w*|fly\w*|open\w*)\b", re.I)
+
+
+def shows_a_barrier(b: dict) -> bool:
+    import broll_prompt_rules as R                                     # noqa: PLC0415
+    return b.get("kind") == "leaving-the-barrier" or R._affirms(BARRIER, b.get("prompt") or "")
+
+
 def could_show_a_number(b: dict) -> str | None:
     """Why this clip could come back with a number on a saddlecloth, or None."""
     import broll_prompt_rules as R                                     # noqa: PLC0415
@@ -295,6 +306,9 @@ def clip_faults(broll: list[dict], past: list[dict]) -> list[str]:
             out.append(f"{where} could come back with a number on a saddlecloth: {seen_square}. Keep the same meaning but film it "
                        "head on, from behind, from high above looking straight down, or so close on hooves, a face or silks that no saddlecloth is in "
                        "view, and say so in the prompt")
+        if shows_a_barrier(b):
+            out.append(f"{where} shows a starting barrier or stalls, which come out wrong. Keep the same meaning with horses already "
+                       "out on the open turf, or choose another kind of scene")
         if kind in DROPPED or DROPPED_SHOWS.search(b.get("prompt") or ""):
             out.append(f"{where} is one of the ideas Jodie dropped (pebbles, board games, dog walks). Choose a scene from racing")
         if outside_racing(kind) and not str(b.get("why") or "").strip():
@@ -315,7 +329,8 @@ def clip_faults(broll: list[dict], past: list[dict]) -> list[str]:
 
 def _free(past) -> list[str]:
     used = {k for h in past[:CLIP_GAP] for k in h["clips"]} | {k for h in past[:WORN_GAP] for k in h["clips"] if k in WORN}
-    return [k for k in SCENES if k not in used and k not in DROPPED and k not in CLOTH_ON_SHOW]
+    return [k for k in SCENES if k not in used and k not in DROPPED and k not in CLOTH_ON_SHOW
+            and k != "leaving-the-barrier"]
 
 
 def _cover_line(h) -> str:
@@ -368,6 +383,9 @@ def clip_brief(past) -> str:
         "from high above looking STRAIGHT DOWN, or so close that only hooves, a face or silks fill the frame, and add \"no saddlecloth in view\" where that "
         "is true. Never side on, in profile or three-quarter. Horses with no saddle (led, washed, grazing, at the farrier) are safe "
         "from any side. The view still has to match the line being spoken.\n"
+        "  - NO STARTING BARRIERS, GATES OR STALLS in a clip: they come out wrong. Show the horses already out on the open turf.\n"
+        "  - RUNNING HORSES REALLY MOVE FORWARD. Say so in the prompt: the ground streams under them and every stride brings them "
+        "clearly closer, or carries them clearly further on.\n"
         "  - CLIPS STAY IN THE RACING WORLD: horses, jockeys, strappers, trainers, stables, tracks, racegoers, form study.\n"
         "  - Not used lately, so free to choose: " + ", ".join(k for k in free if not outside_racing(k)) + ".\n"
         "  - AT MOST ONE clip in the film may leave the racing world, and only if it clearly fits the line being spoken; none is "

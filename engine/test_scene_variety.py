@@ -79,7 +79,7 @@ ok("the note of where it could be photographed is asked for, but a missing one n
 JOCKEY = "A woman jockey of about 30 in purple and orange silks, laughing after a win, her face flecked with grass except where her goggles were."
 ok("the laughing woman jockey in purple and orange passes", cov(hero_b_prompt=JOCKEY, hero_b_scene=scene("jockey-laughing", "close", ("purple", "orange"), "a woman of about 30")) == [])
 
-CLIPS = [("leaving-the-barrier", "Four racehorses burst from the barrier, galloping straight at the camera, no saddlecloth in view."),
+CLIPS = [("racing-head-on", "Four racehorses race up the straight, galloping straight at the camera, no saddlecloth in view."),
          ("horse-wash", "a hose, spray"), ("grooming", "a strapper brushing a horse with no saddle on"), ("fishing", "a man fishing")]
 clips = [{"target": f"broll-{k}", "kind": k, "prompt": p, "why": "it fits the line"} for k, p in CLIPS]
 ok("clips all of different, unused kinds pass", V.clip_faults(clips, past) == [], V.clip_faults(clips, past))
@@ -97,8 +97,26 @@ for k, p in (("pointing-at-a-newspaper", "pointing"), ("reading-form-at-a-desk",
     ok(f"one of the four worn-out kinds is refused: {k}", says(V.clip_faults(clips + [{"target": "x", "kind": k, "prompt": p}], past), "used"))
 ok("and so is one slipped into a clip called something else (the EP73 dry run)",
    says(V.clip_faults(clips + [{"target": "x", "kind": "calendar-days", "prompt": "She counts the days in pebbles. A chestnut looks over its stable door."}], past), "still shows"))
-ok("horses leaving the barrier are not mistaken for horses galloping away from the camera",
-   V.clip_faults([{"target": "x", "kind": "leaving-the-barrier", "prompt": "They gallop away from the barrier towards the camera."}], past) == [])
+ok("horses leaving the trees behind are not mistaken for horses galloping away from the camera",
+   V.clip_faults([{"target": "x", "kind": "country-track", "prompt": "They gallop away from the country gum trees towards the camera."}], past) == [])
+
+# ── no starting barriers or stalls in a clip (A50) ─────────────────────────────
+EP75 = ("Three Australian thoroughbred racehorses, a dark bay, a grey and a chestnut, burst out of a plain white starting barrier and gallop "
+        "straight at the camera on lush green turf, the gates swinging open behind them, no saddlecloth in view.")
+
+
+def barrier(kind, prompt):
+    return says(V.clip_faults([{"target": "x", "kind": kind, "prompt": prompt}], []), "starting barrier or stalls")
+
+
+for kind, prompt in (("leaving-the-barrier", EP75), ("racing-head-on", EP75), ("racing-head-on", "Horses gallop at the camera out of the starting gates."),
+                     ("racing-head-on", "Horses gallop at the camera, the stalls behind them.")):
+    ok(f"CONTROL: refused, however it is labelled: {kind}: {prompt[:40]}", barrier(kind, prompt))
+for kind, prompt in (("racing-head-on", "Horses gallop at the camera on open turf. No starting barrier in the picture."),
+                     ("arriving-at-the-races", "Friends walk in through the front gates of the course."), ("grooming", "A strapper brushes a horse in its stall.")):
+    ok(f"  allowed: {prompt[:45]}", not barrier(kind, prompt))
+ok("the writer is told both rules, and is not offered the barrier", "NO STARTING BARRIERS" in V.clip_brief(past)
+   and "REALLY MOVE FORWARD" in V.clip_brief(past) and "leaving-the-barrier" not in V._free(past))
 
 # ── no clip can show a number on a saddlecloth (A45) ───────────────────────────
 RACE = "Three racehorses gallop {} on green turf under a clear blue sky, jockeys in bright silks."

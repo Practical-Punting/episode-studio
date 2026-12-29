@@ -89,9 +89,16 @@ OBJECT_PROMPT = (
     "DO NOT report: anything that comes in from the edge of the picture or goes out of it; anything uncovered or hidden by "
     "movement, or by the camera moving; blur; light and shadow; small changes in a crowd, in grass or far away; or a cut to "
     "a different view. If you are not sure it was not simply hidden, it is not a fault.\n\n"
+    "THEN ANSWER ONE MORE QUESTION FOR EVERY CLIP, in \"running\": do its galloping horses get anywhere? Compare the first "
+    "picture with the last: how tall is each horse, and is it still beside the same rails, posts, gates, trees or marks on the grass?\n"
+    "  \"none\": no horse gallops in it.\n"
+    "  \"moving\": they clearly grow or shrink, cross the picture, leave things behind, or the ground slides past because the camera "
+    "travels with them. Horses far off that come straight at the camera grow slowly: that is moving.\n"
+    "  \"on the spot\": their legs gallop for seconds, but they are still right beside the thing they started from.\n"
+    "Also report a gate or door that opens and then shuts again by itself.\n\n"
     "WRITE objects.json: a JSON list with one object per clip, in order:\n"
     '  {{"clip": "a", "things": ["what you wrote down for each picture, one line a picture, in order"], "odd": [{{"what": '
-    '"a few plain words, such as: a second file appears on the ground", "picture": "the first picture it is wrong in"}}]}}  '
+    '"a few plain words, such as: a second file appears on the ground", "picture": "the first picture it is wrong in"}}], "running": "none, moving or on the spot"}}  '
     "(odd is an empty list when there is nothing)")
 EVERY_S = 0.4
 OBJECT_WIDE = 1280
@@ -212,6 +219,8 @@ def _object_reader(items: list[tuple[str, Path]], run) -> dict[str, list[str]]:
         raise card_review.ReviewStopped("the look for things that appear did not come back with an answer for every picture")
     out = {key: [] for key, _ in items}
     for g in got:
+        if str(g.get("running") or "").strip().lower().startswith("on the spot"):
+            out[tags[g["clip"]]].append("the horses run on the spot and don't move forward")
         for o in g["odd"]:
             what = str(o.get("what") or "").strip() if isinstance(o, dict) else ""
             if not what:
