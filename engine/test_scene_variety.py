@@ -74,7 +74,8 @@ ok("what Jodie asks for beats the history", V.cover_faults({**GOOD, "hero_a_scen
 
 nest = cov(hero_b_prompt=GOOD["hero_b_prompt"] + " Willie wagtails have built a nest in a jockey's cap.")
 ok("birds nesting in a jockey's cap are refused: not something you could photograph", says(nest, "believable"), nest)
-ok("a cover must say where it could really be photographed", says(cov(hero_b_scene={**GOOD["hero_b_scene"], "where": ""}), "photographed"))
+ok("the note of where it could be photographed is asked for, but a missing one never stops an episode",
+   cov(hero_b_scene={k: v for k, v in GOOD["hero_b_scene"].items() if k != "where"}) == [] and '"where"' in V.brief({"ep_number": 73}, NOWHERE))
 JOCKEY = "A woman jockey of about 30 in purple and orange silks, laughing after a win, her face flecked with grass except where her goggles were."
 ok("the laughing woman jockey in purple and orange passes", cov(hero_b_prompt=JOCKEY, hero_b_scene=scene("jockey-laughing", "close", ("purple", "orange"), "a woman of about 30")) == [])
 

@@ -211,8 +211,6 @@ def cover_faults(cover: dict, past: list[dict], history_too: bool = True) -> lis
             found.append(f"{where}: name at least two main colours besides the sky and the turf")
         if not str(s.get("people") or "").strip():
             found.append(f'{where}: say who is in it (age, man or woman, look), or "nobody"')
-        if history_too and not str(s.get("where") or "").strip():
-            found.append(f'{where}: "where" must say the real place and moment on a race day or at a stable where this could be photographed')
         if history_too and (odd := UNREAL.search(prompt)):
             found.append(f"{where} is not something you could really photograph on a race day or at a stable ({odd.group(0)!r}). "
                          "Make it fresh but believable")

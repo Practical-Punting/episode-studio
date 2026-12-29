@@ -1449,7 +1449,7 @@ Model: `Profit Hunt Part 3: Last-Start Clues | Horse Racing Statistics`.
    man fishing.) **If she asks for something in her own words, that wins over 2, 4 and 5.**
 5. **Fresh but believable** (Jodie, the same day, on the first samples): something you could really photograph
    on a race day or at a stable. No birds nesting in a jockey's cap. A laughing woman jockey in purple and
-   orange silks was *"just right"*. Each idea says where it could be photographed.
+   orange silks was *"just right"*. The writer is asked to say where it could be photographed.
 
 Everything else stays: clear blue sky, green turf, no words or numbers, right bodies, three people at
 most in focus, room for the title and the logo, whole heads, the 110 credits.
