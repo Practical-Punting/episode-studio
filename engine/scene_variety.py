@@ -148,6 +148,10 @@ BARRIER = re.compile(r"\bbarriers?\b|\bstarting[- ](?:gates?|stalls?)\b|\b(?:the
                      r"\bgates? (?:swing\w*|burst\w*|fly\w*|open\w*)\b", re.I)
 
 
+# Never offered to a writer (A50, A57). It stays in SCENES so an older episode that used it still loads.
+NOT_OFFERED = ("leaving-the-barrier",)
+
+
 def shows_a_barrier(b: dict) -> bool:
     import broll_prompt_rules as R                                     # noqa: PLC0415
     return b.get("kind") == "leaving-the-barrier" or R._affirms(BARRIER, b.get("prompt") or "")
@@ -234,13 +238,22 @@ def same_look(a, b) -> bool:
 
 def _named(kind, prompt, where) -> list[str]:
     if kind not in SCENES:
-        return [f"{where} has no scene kind from the list (it says {kind!r}). Choose one of: {', '.join(SCENES)}"]
+        offered = ", ".join(k for k in SCENES if k not in NOT_OFFERED)
+        return [f"{where} has no scene kind from the list (it says {kind!r}). Choose one of: {offered}"]
     if not re.search(SCENES[kind][2], prompt or "", re.I):
         return [f"{where} is called {kind!r} but its prompt does not show that: {SCENES[kind][1]}"]
     return []
 
 
 BROWN_HAT = re.compile(r"\bbrown\b[^.,;]{0,24}\b(?:hat|akubra)\b", re.I)
+
+
+def _empty_field(prompt, where) -> list[str]:
+    import broll_prompt_rules as R                                     # noqa: PLC0415
+    found = R.EMPTY_FIELD.search(prompt or "")
+    return ([f"{where} says {found.group(0)!r}, which leaves people standing in an empty field. Name a real racing place "
+             "instead (the mounting yard, the members' lawn, a white fence, a heritage grandstand, a crowd close behind)"]
+            if found else [])
 
 
 def cover_faults(cover: dict, past: list[dict], history_too: bool = True) -> list[str]:
@@ -250,6 +263,11 @@ def cover_faults(cover: dict, past: list[dict], history_too: bool = True) -> lis
     for slot in "ab":
         s, prompt = cover.get(f"hero_{slot}_scene"), cover.get(f"hero_{slot}_prompt") or ""
         where = f"cover {slot.upper()}"
+        # A50 on covers too (A57), whatever the scene is called, and even when she asked for new ones.
+        if shows_a_barrier({"kind": s.get("kind") if isinstance(s, dict) else None, "prompt": prompt}):
+            out.append(f"{where} shows a starting barrier or stalls, which come out wrong. Keep the same meaning with horses "
+                       "already out on the open turf, or choose another kind of scene")
+        out += _empty_field(prompt, where)
         if not isinstance(s, dict):
             out.append(f'{where} needs cover.hero_{slot}_scene: {{"kind", "angle", "colours", "people"}}')
             continue
@@ -297,6 +315,7 @@ def clip_faults(broll: list[dict], past: list[dict]) -> list[str]:
     for b in broll or []:
         where, kind = f"clip {b.get('target', '?')}", b.get("kind")
         out += _named(kind, b.get("prompt"), where)
+        out += _empty_field(b.get("prompt"), where)
         if kind in seen:
             out.append(f"{where} is the same kind of clip as {seen[kind]} ({kind}). No two clips in an episode are the same kind")
         seen.setdefault(kind, b.get("target"))
@@ -330,22 +349,28 @@ def clip_faults(broll: list[dict], past: list[dict]) -> list[str]:
 def _free(past) -> list[str]:
     used = {k for h in past[:CLIP_GAP] for k in h["clips"]} | {k for h in past[:WORN_GAP] for k in h["clips"] if k in WORN}
     return [k for k in SCENES if k not in used and k not in DROPPED and k not in CLOTH_ON_SHOW
-            and k != "leaving-the-barrier"]
+            and k not in NOT_OFFERED]
 
 
 def _cover_line(h) -> str:
     return "; or ".join(f"{c['kind']}, {c['angle']}, {', '.join(_colour_list(c))}; {c['people']}" for c in h["covers"])
 
 
-HOUSE = (
-    "  - Every cover and outdoor clip: a bright, clear blue sunny sky. Green turf, never dirt or sand. Present-day Australia.\n"
-    "  - No readable words, letters or numerals anywhere, and plain saddlecloths. Leave out formguides, newspapers, signs, "
-    "badges and name tags unless the line needs one; then its pages are turned away or far out of focus.\n"
-    "  - Never more than three people in focus. Bodies, hands and legs right. No real people, no brands, no falls.\n")
+def _house() -> str:
+    import broll_prompt_rules as R                                     # noqa: PLC0415
+    return (
+        "  - Every cover and outdoor clip: golden hour, never grey. Write '" + R.LIGHTING_OUTDOOR + "'. Green turf, never "
+        "dirt or sand. Present-day Australia.\n"
+        "  - " + R.REAL_PLACES + "\n"
+        "  - A jockey on a horse or ready to ride: '" + R.headgear_for("one jockey") + "' (use 'her' for a woman rider).\n"
+        "  - NO STARTING BARRIERS, GATES OR STALLS in a cover or a clip: they come out wrong.\n"
+        "  - No readable words, letters or numerals anywhere, and plain saddlecloths. Leave out formguides, newspapers, signs, "
+        "badges and name tags unless the line needs one; then its pages are turned away or far out of focus.\n"
+        "  - Never more than three people in focus. Bodies, hands and legs right. No real people, no brands, no falls.\n")
 
 
 def cover_brief(past, her_note: bool = False) -> str:
-    kinds = "\n".join(f"      {k}: {w}" for k, (_f, w, _r) in SCENES.items() if k not in DROPPED)
+    kinds = "\n".join(f"      {k}: {w}" for k, (_f, w, _r) in SCENES.items() if k not in DROPPED + NOT_OFFERED)
     out = (
         "THE TWO COVER IDEAS. Jodie, 29 Dec 2026: \"The covers seem to be getting a bit samey. They're either of a couple of "
         "horses racing or of a person... Get them to be a bit more creative.\"\n"
@@ -361,7 +386,7 @@ def cover_brief(past, her_note: bool = False) -> str:
         "men and women, a natural Australian mix). Not the brown felt hat.\n"
         "  - The big title sits LOW on the left and the logo TOP LEFT, so keep those two places calm. Whole heads, hats "
         "and helmets in the picture, and the subject across the middle, because the thumbnail is a wide crop of the same picture.\n"
-        + HOUSE +
+        + _house() +
         "  - Beside each prompt put cover.hero_a_scene and cover.hero_b_scene: {\"kind\": one from the list below, \"angle\": "
         f"one of {', '.join(ANGLES)}; \"colours\": the two or three main colours besides sky and turf; \"people\": who, or \"nobody\"; "
         "\"where\": the real place and moment it could be photographed}}.\n")
@@ -391,7 +416,7 @@ def clip_brief(past) -> str:
         "  - AT MOST ONE clip in the film may leave the racing world, and only if it clearly fits the line being spoken; none is "
         "better than a weak one. It carries \"why\", one sentence on how it fits. No pebbles, board games or dog walks. Free for "
         "that one: " + ", ".join(k for k in free if outside_racing(k)) + ".\n"
-        "  - At least one clip is horses racing, seen a way the last few episodes did not use.\n" + HOUSE + "\n")
+        "  - At least one clip is horses racing, seen a way the last few episodes did not use.\n" + _house() + "\n")
 
 
 def brief(ep, pp) -> str:

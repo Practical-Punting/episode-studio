@@ -3151,7 +3151,9 @@ class RealProvider:
                if capture else "")
             + "THE HOUSE RULES, which are not negotiable and must be inside BOTH "
               "prompts:\n"
-              "  · photoreal, portrait 2:3, present day, bright natural daylight\n"
+            + ("  · photoreal, portrait 2:3, present day, golden hour\n" if varied else
+               "  · photoreal, portrait 2:3, present day, bright natural daylight\n")
+            +
               "  · TURF ONLY — no dirt or sand, no US signage\n"
               "  · hats varied (A15a): Akubra-style in a range of natural colours, no "
               "two neighbours the same\n"
@@ -3199,7 +3201,9 @@ class RealProvider:
             except com.CommissionHalt:
                 # She asked for new covers and there are two. A missing label or two alike is not
                 # worth refusing her; no new prompts at all still is.
-                if not find():
+                c = json.loads(epj_path.read_text(encoding="utf-8")).get("cover") or {}
+                barrier = any(scene_variety.shows_a_barrier({"prompt": c.get(f"hero_{s}_prompt")}) for s in "ab")
+                if not find() or barrier:          # a barrier comes out wrong whoever asked (A57)
                     raise
                 print("    the two new cover ideas still have a variety fault — using them, because she asked")
         else:
@@ -4336,14 +4340,14 @@ class RealProvider:
         return (self._publish_asset(a, f"{folder}/cover-A{sfx}.png"),
                 self._publish_asset(b, f"{folder}/cover-B{sfx}.png"))
 
-    SKY_AGAIN = ("The whole sky is a deep, saturated, cloudless bright blue, lit by strong "
-                 "midday sun")
+    SKY_AGAIN = ("The whole sky is clear and cloudless, rich warm gold at the horizon rising to "
+                 "clean deep blue above, lit by a low late-afternoon sun")
 
     def _reject_grey_skies(self, ep, made) -> None:
         """A cover just made with a grey, cloudy or hazy sky is made again, ONCE.
 
-        ☀️ Jodie, 28 Dec 2026: every horse episode's cover has a clear, bright blue sunny
-        sky. Only pictures made in THIS call are judged, never one a person staged. The
+        🌅 Jodie, 30 Dec 2026: every horse episode's cover is golden hour under a clear sky,
+        never grey. Only pictures made in THIS call are judged, never one a person staged. The
         prompt gains a stronger sky line, which changes its ledger key, so the second try
         is a real create through the same guard and ceiling. The grey one is kept beside
         it. Still grey: a person decides, once."""
@@ -4351,7 +4355,7 @@ class RealProvider:
         def grey():
             prompts = dict(zip(("hero_A", "hero_B"), self._cover_prompts(ep)))
             return [(k, p, sky_check.picture(p)) for k, p in made
-                    if broll_prompt_rules.wants_a_blue_sky(prompts[k])
+                    if broll_prompt_rules.wants_a_golden_sky(prompts[k])
                     and sky_check.picture(p)]
         bad = grey()
         if not bad:
@@ -4367,7 +4371,7 @@ class RealProvider:
         if still:
             raise EngineFlag(
                 f"Cover {' and '.join(still)} came back with a grey, cloudy or hazy sky twice, and "
-                "every horse episode needs a clear blue one. Press “It’s sorted” to KEEP what is "
+                "every horse episode needs a clear golden or blue one. Press “It’s sorted” to KEEP what is "
                 "there. To have new ones made, ask Claude Code for new covers before you press it.")
 
     # ── READABLE WORDS AND SADDLECLOTH NUMBERS (A43, 29 Dec 2026) ────────────────────────
@@ -4432,7 +4436,7 @@ class RealProvider:
         rec = words_check.Record(self.dir(ep))
         still = [k for k in bad if not rec.marked(paths[k], "asked")]
         import sky_check                                               # noqa: PLC0415
-        grey = [k for k in again if k not in still and broll_prompt_rules.wants_a_blue_sky(prompts[k])
+        grey = [k for k in again if k not in still and broll_prompt_rules.wants_a_golden_sky(prompts[k])
                 and sky_check.picture(paths[k])]
         for k in still:
             rec.mark(paths[k], "asked")
@@ -4575,7 +4579,7 @@ class RealProvider:
         for b in self.epjson(ep).get("broll") or []:
             prompt, f = b.get("prompt") or "", self.dir(ep) / "broll" / f"{b['target']}.mp4"
             if (f.is_file() and not rec.marked(f, "accepted") and broll_prompt_rules.shows_actual_horses(prompt)
-                    and broll_prompt_rules.wants_a_blue_sky(prompt)):
+                    and broll_prompt_rules.wants_a_golden_sky(prompt)):
                 why = sky_check.clip(f)
                 if why:
                     print(f"    {b['target']}: {why}")

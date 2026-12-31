@@ -34,8 +34,8 @@ def scene(kind, angle="from above", colours=("pink", "teal"), people="nobody"):
     return {"kind": kind, "angle": angle, "colours": list(colours), "people": people, "where": "the track on race day"}
 
 
-GOOD = {"hero_a_prompt": "Three jockeys in the starting barrier, gates bursting open, seen side on.",
-        "hero_a_scene": scene("leaving-the-barrier", "side on"),
+GOOD = {"hero_a_prompt": "A small country track under a huge sky, three horses seen side on by the white fence.",
+        "hero_a_scene": scene("country-track", "side on"),
         "hero_b_prompt": "A bay horse being washed, spray catching the sun, seen from the ground.",
         "hero_b_scene": scene("horse-wash", "ground level", ("silver", "bay"), "a young strapper")}
 
@@ -117,6 +117,30 @@ for kind, prompt in (("racing-head-on", "Horses gallop at the camera on open tur
     ok(f"  allowed: {prompt[:45]}", not barrier(kind, prompt))
 ok("the writer is told both rules, and is not offered the barrier", "NO STARTING BARRIERS" in V.clip_brief(past)
    and "REALLY MOVE FORWARD" in V.clip_brief(past) and "leaving-the-barrier" not in V._free(past))
+
+# ── and none in a cover either (A57) ───────────────────────────────────────────
+for slot, kind, prompt in (("a", "leaving-the-barrier", EP75), ("b", "horse-wash", "A horse being washed beside the starting barrier."),
+                           ("a", "country-track", "A country track, horses bursting from the starting stalls.")):
+    found = cov(**{f"hero_{slot}_scene": scene(kind), f"hero_{slot}_prompt": prompt})
+    ok(f"CONTROL: cover {slot.upper()} with a starting barrier is refused: {prompt[:40]}", says(found, f"cover {slot.upper()}", "starting barrier"), found)
+found = V.cover_faults({**GOOD, "hero_a_prompt": EP75}, [], False)
+ok("CONTROL: and refused when she asked for new covers", says(found, "starting barrier"), found)
+fine = cov(hero_a_prompt=GOOD["hero_a_prompt"] + " No starting barrier in the picture.")
+ok("  'no starting barrier in the picture' passes", fine == [], fine)
+ok("the cover writer is told, and is not offered the barrier",
+   "NO STARTING BARRIERS" in V.cover_brief(past) and "leaving-the-barrier:" not in V.cover_brief(past))
+ok("an older episode that used the barrier still loads", "leaving-the-barrier" in V.SCENES
+   and V._cover_line({"covers": [scene("leaving-the-barrier")]}).startswith("leaving-the-barrier"))
+
+# ── real racing places (A56) ──────────────────────────────────────────────────
+for b in (V.cover_brief(past), V.clip_brief(past), R.commission_brief()):
+    ok("the writer is told to name a real racing place with people around", "REAL RACING PLACES" in b and "mounting yard" in b
+       and "heritage grandstand" in b)
+ok("the cover writer is told golden hour and the hard helmet", R.LIGHTING_OUTDOOR in V.cover_brief(past)
+   and "hard-shell racing helmet" in V.cover_brief(past) and "blue sunny sky" not in V.cover_brief(past))
+for words in ("on a wide green lawn", "with nobody else in the picture"):
+    ok(f"CONTROL: refused on a cover: {words}", says(cov(hero_b_prompt=GOOD["hero_b_prompt"] + " " + words), "cover B says"))
+    ok(f"CONTROL: and on a clip: {words}", says(V.clip_faults([{"target": "x", "kind": "farrier", "prompt": "A farrier " + words}], []), "says"))
 
 # ── no clip can show a number on a saddlecloth (A45) ───────────────────────────
 RACE = "Three racehorses gallop {} on green turf under a clear blue sky, jockeys in bright silks."

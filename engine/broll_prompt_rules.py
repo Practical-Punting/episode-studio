@@ -193,13 +193,12 @@ ORIENTATION_NEEDS = [r"upright orientation", r"horizon level", r"sky at the top"
 # model cannot draw "not dark": it has to choose an exposure, and told nothing it chooses
 # the safe middle, which prints murky. The line says what the light IS, and names the
 # indoor case explicitly because "golden hour" means nothing at a desk.
-# ☀️ BRIGHT BLUE SKY, NOT GOLDEN HOUR (Jodie, 28 Dec 2026, EP70 and EP71). Her words: every
-# horse episode's cover, title card and thumbnail, and every outdoor racing clip, needs a
-# clear, bright blue sunny sky, never grey, dull or hazy. This REPLACES the golden-hour
-# rule of 15 Aug: a low sun drew a pale, greyish sky. Greyhound and harness prompts keep
-# the old line — she ruled that theirs stay as they are.
-LIGHTING_OUTDOOR = ("Bright, clear midday sunshine under a vivid, clear blue sky, crisp true "
-                    "colours, generously exposed")
+# 🌅 GOLDEN HOUR IS BACK, AND NEVER GREY (Jodie, 30 Dec 2026, ruling A54). Every horse
+# episode's cover, title card, thumbnail and outdoor clip. This REPLACES her 28 Dec
+# "midday, bright blue sky" ruling. Greyhound, harness and indoor light are unchanged.
+LIGHTING_OUTDOOR = ("Low late-afternoon sun, rich warm golden-hour light, a clear warm sky "
+                    "glowing from gold at the horizon to clean blue above, crisp true colours, "
+                    "generously exposed")
 LIGHTING_SUB_SERIES = ("Warm golden-hour light from a low late-afternoon sun, bright and "
                        "generously exposed")
 SUB_SERIES_WORDS = re.compile(r"\b(greyhounds?|harness (?:rac\w+|horses?)|pacers?|trotters?|"
@@ -210,7 +209,7 @@ LIGHTING_INDOOR = ("Warmly and generously lit, warm sunlight through a window an
 # carrying the golden-hour sun AND the indoor window-and-lamp case, so every outdoor clip
 # was told about a desk and every desk about a sunset, at 330 characters. The fact is
 # the same — say what the light IS — and the shot decides which half it needs.
-# (Golden hour was Jodie's 15 Aug rule until 28 Dec 2026; see LIGHTING_OUTDOOR.)
+# (The outdoor words have changed twice since; see LIGHTING_OUTDOOR.)
 LIGHTING = LIGHTING_OUTDOOR
 INDOOR_WORDS = re.compile(
     r"\b(indoors?|kitchen|desk|office|room|study|lounge|interior|weighing room|"
@@ -226,43 +225,52 @@ def lighting_for(text: str) -> str:
     return LIGHTING_SUB_SERIES if SUB_SERIES_WORDS.search(text or "") else LIGHTING_OUTDOOR
 
 
-def wants_a_blue_sky(prompt: str) -> bool:
-    """An outdoor picture for a horse episode: the 28 Dec 2026 sky rule applies to it."""
+def wants_a_golden_sky(prompt: str) -> bool:
+    """An outdoor picture for a horse episode: the 30 Dec 2026 golden-hour rule applies to it."""
     return lighting_for(prompt) is LIGHTING_OUTDOOR
 
 
-# The old light, in the wordings writers actually used. Replaced, not added to: a prompt
-# asking for a low sun AND a midday blue sky is a contradiction the model settles its own way.
-_ADJ = r"(?:(?:long|warm|bright|soft|low|dramatic|rich|strong|gentle|late),?\s+(?:and\s+)?)*"
-_LOW_SUN = (r"(?:\s*(?:from|of|with|under|and)\s+(?:a|the)?\s*" + _ADJ
-            + r"(?:golden[- ]hour|late[- ]afternoon|afternoon|evening|setting|golden)?\s*sun)?")
+# A prompt must never ask for two lights. Midday and grey wording, in the ways writers have
+# actually put it, is swapped for the golden light; golden-hour wording is left as written.
+_ADJ = (r"(?:(?:long|warm|bright|soft|low|flat|clear|harsh|strong|full|gentle|late|pale|dull|"
+        r"moody|heavy|dark),?\s+(?:and\s+)?)*")
 OLD_OUTDOOR_LIGHT = re.compile(
-    r"\b" + _ADJ + r"(?:golden[- ]hour|golden|sunset|dusk|late[- ]afternoon|evening)\s+"
-    r"(?:light|sunlight|sunshine|sun|glow|backlight)\b" + _LOW_SUN
-    + r"|\b(?:at |in |during )?(?:the )?golden[- ]hour\b"
-    r"|\b" + _ADJ + r"overcast (?:daylight|light|afternoon|morning|day)\b", re.I)
-GREY_SKY = re.compile(r"\b(?:(?:pale|soft|dull|dark|heavy|moody|dramatic|light),?\s+)*"
-                      r"(?:gr[ea]y|overcast|cloudy|hazy|misty|stormy|leaden|dull|white|pale)"
-                      r"\s+(sky|skies)\b", re.I)
-SUNNY_APPLIED = "the old low-sun or grey-sky wording became bright, clear sunshine"
+    r"\b" + _ADJ + r"(?:midday|mid-day|noon|noonday|high[- ]noon)\s+(?:sunshine|sunlight|sun|light)\b"
+    r"|\bbright,?\s+clear\s+sunshine\b"
+    r"|\b" + _ADJ + r"(?:overcast|cloudy|gr[ea]y|hazy|misty)\s+(?:(?:late[- ])?(?:afternoon|morning)\s+)?"
+    r"(?:daylight|light|afternoon|morning|day|weather)\b", re.I)
+AT_MIDDAY = re.compile(r"\b(?:at|around) (?:midday|mid-day|noon)\b|\bin the middle of the day\b", re.I)
+HAZE = re.compile(r"\b(in|under|through|with) (?:a |the )?(?:(?:soft|light|gr[ea]y|heavy|thin) )*"
+                  r"(?:haze|mist|overcast|cloud cover|cloud)\b", re.I)
+# "a grey sky", "a pale, hazy sky", and the old "vivid, clear blue sky": all become "clear sky".
+OTHER_SKY = re.compile(
+    r"\b(?:(?:pale|soft|dull|dark|heavy|moody|dramatic|light|vivid|bright|clear|deep|sunny|cloudless),?\s+)*"
+    r"(?:gr[ea]y|overcast|cloudy|hazy|misty|stormy|leaden|dull|white|pale|blue)(?:,?\s+sunny)?"
+    r"\s+(sky|skies)\b", re.I)
+SUNNY_APPLIED = "the midday or grey-sky wording became clear golden-hour light"
 
 
 def sunny_light(prompt: str) -> tuple[str, bool]:
-    """Turn old light and grey skies into clear sunshine. Outdoor horse prompts only."""
-    if not prompt or not wants_a_blue_sky(prompt):
+    """Turn midday and grey-sky wording into golden hour. Outdoor horse prompts only."""
+    if not prompt or not wants_a_golden_sky(prompt):
         return prompt, False
-    def swap(m):
-        return "Bright, clear sunshine" if m.group(0)[0].isupper() else "bright, clear sunshine"
-    new = GREY_SKY.sub(lambda m: "clear blue " + m.group(1).lower(), prompt)
-    new = OLD_OUTDOOR_LIGHT.sub(swap, new)
+    def cased(m, words):
+        return words[0].upper() + words[1:] if m.group(0)[0].isupper() else words
+    new = OTHER_SKY.sub(lambda m: cased(m, "clear " + m.group(m.lastindex).lower()), prompt)
+    new = OLD_OUTDOOR_LIGHT.sub(lambda m: cased(m, "warm golden-hour light"), new)
+    new = AT_MIDDAY.sub(lambda m: cased(m, "at golden hour"), new)
+    new = HAZE.sub(lambda m: m.group(1) + " warm golden-hour light", new)
     return new, new != prompt
 
 
-BLUE_SKY_NEEDS = [r"\bblue[ -]sk(?:y|ies)\b"]
+# The sky AND the gold, in one sentence.
+GOLDEN_SKY_NEEDS = [r"golden[- ]hour[^.]{0,160}\bsk(?:y|ies)\b",
+                    r"\bsk(?:y|ies)\b[^.]{0,100}\b(?:gold\w*|amber)\b",
+                    r"\b(?:gold\w*|amber)\s+(?:\w+\s+)?sk(?:y|ies)\b"]
 
 
 def lighting_needs(prompt: str) -> list[str]:
-    return BLUE_SKY_NEEDS if wants_a_blue_sky(prompt) else LIGHTING_NEEDS
+    return GOLDEN_SKY_NEEDS if wants_a_golden_sky(prompt) else LIGHTING_NEEDS
 # Any ONE of these says the fact. "Bright natural daylight" is deliberately NOT enough:
 # it is what the cover brief already said while EP26 came back dim, and a pattern that
 # the failing prompts already match is a rule that changes nothing.
@@ -624,12 +632,9 @@ def rail_line_for(prompt: str) -> str:
             f"camera, open green turf infield beyond it")
 
 
-# 🔴 JOCKEY HEADGEAR — Jodie's ruling, 5 Oct 2026. It REPLACES both the old "safety
-# helmets with the silk cover on" and EP49's "no brim, no peak". The Rules of Racing
-# require a helmet (AR 122); in racing it is called a SKULL CAP, and the silk cap over it
-# is in the owner's colours and, in flat racing, normally has a short peak. "Safety
-# helmet" alone made the model draw a generic riding or bike helmet that did not match
-# the silks. ⚠️ Watch the first test clip for the peak turning into a baseball cap.
+# 🔴 JOCKEY HEADGEAR (Jodie, 30 Dec 2026, ruling A55). It REPLACES the 5 Oct "skull cap
+# covered by a silk cap", which was drawn as a cloth hood. Say the HARD helmet and what it
+# looks like. A woman rider takes "her"; a mixed field takes "their".
 WOMAN_WORDS = re.compile(r"\b(woman|women|female|she|her)\b", re.I)
 
 
@@ -639,8 +644,33 @@ def headgear_for(prompt: str) -> str:
         pron = "their"           # a mixed field: one sentence must cover every rider
     else:
         pron = "her" if _affirms(WOMAN_WORDS, p) else "his"
-    return (f"each jockey wears a racing skull cap covered by a silk cap in the same "
-            f"colours as {pron} silks, with a short peak, goggles pushed up on the cap")
+    return (f"each jockey wears a modern hard-shell racing helmet with a smooth satin cover "
+            f"in the same colour as {pron} silks, a small stiff peak at the front, a black chin "
+            f"strap, ears uncovered, goggles resting on the front of the helmet above the peak")
+
+
+# The 5 Oct sentence, still in older prompts and in writers' habits. It is swapped, never
+# added to: the two descriptions together would draw the hood again.
+OLD_CAP_SENTENCE = re.compile(
+    r"\b(?:a )?(?:racing )?skull ?cap (?:covered by|under) a (?:\w+ )?silk cap"
+    r"(?: in the same colou?rs? as (?P<whose>his|her|their) silks| in (?:his|her|their|the) (?:racing )?colou?rs)?"
+    r"(?:,? with a (?:short|small) peak)?(?:,? (?:and )?(?:with )?goggles (?:pushed|resting|pulled) (?:up )?"
+    r"(?:on|over) (?:the|his|her|their) (?:silk )?cap)?", re.I)
+
+
+def new_headgear(prompt: str) -> tuple[str, bool]:
+    """Swap the old skull-cap words for the hard helmet. Returns (prompt, changed)."""
+    def helmet(m):
+        whose = m.group("whose") or "his"
+        words = headgear_for("one jockey").split(" wears ", 1)[1].replace(" his silks", f" {whose} silks")
+        return words[0].upper() + words[1:] if m.group(0)[0].isupper() else words
+    new = OLD_CAP_SENTENCE.sub(helmet, prompt or "")
+    new = re.sub(r"\b(?:racing )?skull ?cap(s?)\b", r"racing helmet\1", new, flags=re.I)
+    new = re.sub(r"\bsilk cap(s?)\b", r"satin helmet cover\1", new, flags=re.I)
+    return new, new != (prompt or "")
+
+
+HEADGEAR_APPLIED = "the old skull-cap wording became the hard-shell racing helmet"
 
 
 def a_rider_in_shot(prompt: str) -> bool:
@@ -782,13 +812,12 @@ CONDITIONAL = [
     ),
     dict(
         key="headgear",
-        name="the jockey's skull cap and peaked silk cap",
-        needs=[r"skull ?cap.{0,120}short peak"],
+        name="the jockey's hard-shell racing helmet",
+        needs=[r"hard[- ]shell racing helmet.{0,200}peak"],
         when=a_rider_in_shot,
-        why=("Jodie, 5 Oct 2026: the Rules of Racing require a helmet (AR 122), called a "
-             "SKULL CAP in racing, under a silk cap in the owner's colours with a short "
-             "peak. 'Safety helmet' alone draws a generic riding or bike helmet that does "
-             "not match the silks."),
+        why=("Jodie, 30 Dec 2026: 'skull cap covered by a silk cap' draws a cloth hood. Say "
+             "the hard-shell racing helmet, its satin cover in the silks' colour, the small "
+             "stiff peak, the chin strap, the ears and the goggles."),
     ),
     dict(
         key="strides",
@@ -1053,9 +1082,8 @@ def check_prompt(prompt: str, shot: str | None = None) -> list[dict]:
             "key": "old-headgear",
             "name": "the old jockey headgear wording",
             "why": ('says "' + OLD_HEADGEAR.search(prompt).group(0) + '". Jodie, 5 Oct '
-                    "2026: each jockey wears a racing skull cap covered by a silk cap in "
-                    "his colours, with a SHORT PEAK. 'Safety helmet' draws a bike helmet, "
-                    "and EP49's 'no peak' is now wrong. Replace the phrase."),
+                    "2026: " + headgear_for("one jockey") + ". 'Safety helmet' draws a "
+                    "bike helmet, and 'no peak' is wrong. Replace the phrase."),
         })
     front = rail_in_front(prompt)
     if front and shows_actual_horses(prompt):    # a crowd at a rail is not a rail fault
@@ -1205,8 +1233,10 @@ def apply_rules(prompt: str) -> tuple[str, list[str], list[str]]:
     nobody checks.
     """
     prompt, spread = spread_out(prompt)          # EP60 — before the gaps are read
-    prompt, sunny = sunny_light(prompt)          # 28 Dec 2026 - before the gaps too
-    pre = ([SPREAD_APPLIED] if spread else []) + ([SUNNY_APPLIED] if sunny else [])
+    prompt, sunny = sunny_light(prompt)          # 30 Dec 2026 - before the gaps too
+    prompt, helmet = new_headgear(prompt)
+    pre = (([SPREAD_APPLIED] if spread else []) + ([SUNNY_APPLIED] if sunny else [])
+           + ([HEADGEAR_APPLIED] if helmet else []))
     gaps = {g["key"] for g in check_prompt(prompt)}
     if not gaps:
         return prompt, pre, []
@@ -1350,8 +1380,10 @@ def apply_frame_rules(prompt: str) -> tuple[str, list[str]]:
     # EP60: the cover heroes read the same PP-STANDARDS line, so the same translation —
     # one definition, both doors (A22).
     prompt, spread = spread_out(prompt)
-    prompt, sunny = sunny_light(prompt)          # 28 Dec 2026 - before the gaps too
-    pre = ([SPREAD_APPLIED] if spread else []) + ([SUNNY_APPLIED] if sunny else [])
+    prompt, sunny = sunny_light(prompt)          # 30 Dec 2026 - before the gaps too
+    prompt, helmet = new_headgear(prompt)
+    pre = (([SPREAD_APPLIED] if spread else []) + ([SUNNY_APPLIED] if sunny else [])
+           + ([HEADGEAR_APPLIED] if helmet else []))
     gaps = {g["key"] for g in check_prompt(prompt or "")} & set(FRAME_KEYS)
     if not gaps:
         return prompt, pre
@@ -1448,6 +1480,17 @@ def check_episode(broll: list[dict], ep_number: int | None) -> list[str]:
     return findings
 
 
+# ══ REAL RACING PLACES, WITH PEOPLE AROUND (Jodie, 30 Dec 2026, ruling A56) ══════════
+# Clips and covers looked random, with people standing in the middle of empty fields.
+REAL_PLACES = (
+    "REAL RACING PLACES, WITH PEOPLE AROUND: every outdoor prompt at the races names a real "
+    "racing place, for example the mounting yard, the members' lawn, a white fence, a heritage "
+    "grandstand, or a crowd in summer hats close behind. Never 'a wide green lawn' or 'nobody "
+    "else in the picture'. Stables, trackwork and paddock scenes are fine as they are. Signs "
+    "and clothing stay plain and blank.")
+EMPTY_FIELD = re.compile(r"\bwide,? (?:open,? )?green lawn\b|\bnobody else (?:is )?in (?:the )?(?:picture|shot|frame)\b", re.I)
+
+
 # ══ THE WRITER'S BRIEF — the same rules, said to whoever WRITES the prompts ═══════
 # (Jodie, 5 Oct 2026.) The checker is the BACKSTOP. Rule (a) and its siblings are a
 # finding for a person, so a commissioned prompt that asks for "a field" stops the
@@ -1479,8 +1522,9 @@ def commission_brief() -> str:
         "say so. Where one could still be glimpsed, write 'plain saddlecloths, no numbers'.\n"
         "  - JOCKEY HEADGEAR: '" + headgear_for("one jockey") + "' (use 'her' for a "
         "woman rider). Never 'safety helmet', never 'no peak'.\n"
-        "  - OUTDOORS IS ALWAYS a clear, bright blue sunny sky, generously exposed: write '"
-        + LIGHTING_OUTDOOR + "'. Never golden hour, a low or late sun, sunset, overcast, "
-        "grey, cloudy or hazy. Indoors is warm window and lamp light.\n"
+        "  - OUTDOORS IS ALWAYS golden hour under a clear sky, never grey: write '"
+        + LIGHTING_OUTDOOR + "'. Never midday light, overcast, grey, cloudy, dull or hazy. "
+        "Indoors is warm window and lamp light.\n"
+        "  - " + REAL_PLACES + "\n"
         "  - Subject first; keep each prompt short — a prompt is a description of a "
         "photograph, not a list of requirements.\n\n")

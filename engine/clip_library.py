@@ -7,7 +7,7 @@ library.json saying what each one shows. The ones already used in an episode sta
 are listed in docs/broll-registry.md.
 
 A clip gets in only when it has been looked at for readable words and numbers (words_check) and, with
-horses under the sky, has a clear blue one (sky_check). `spare` gives back one that shows the same
+horses under the sky, has a clear golden or blue one (sky_check). `spare` gives back one that shows the same
 kind of scene (scene_variety.SCENES) and has never been used.
 
     python -X utf8 engine/clip_library.py            what is in it

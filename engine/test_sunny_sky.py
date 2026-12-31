@@ -1,8 +1,8 @@
-"""Jodie's sunny-sky rule and the measured film level (28 Dec 2026)."""
-import sys, tempfile, types
+"""Jodie's golden-hour, never-grey sky rule (30 Dec 2026, A54) and the measured film level."""
+import re, sys, tempfile, types
 from pathlib import Path
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 sys.path.insert(0, str(Path(__file__).parent))
 sys.path.insert(0, str(Path(__file__).parents[1] / ".claude/skills/pp-episode-production/scripts"))
 import broll_prompt_rules as R
@@ -18,19 +18,30 @@ def check(name, ok, detail=""):
 
 GOLD = "Two racehorses gallop on green turf, jockeys in silks. Warm golden-hour light from a low late-afternoon sun."
 out, _, _ = R.apply_rules(GOLD)
-check("golden hour becomes a blue sky", "blue sky" in out and "golden" not in out.lower()
-      and "afternoon" not in out, out)
-for words in ("under a grey sky", "in overcast afternoon light", "under a pale, hazy sky", "at golden hour"):
+check("golden hour STAYS golden hour", "golden-hour light" in out and "midday" not in out.lower()
+      and "sunshine" not in out.lower(), out)
+check("  and is given the golden sky", "glowing from gold at the horizon" in out, out)
+for words in ("under a grey sky", "in overcast afternoon light", "under a pale, hazy sky", "in cloudy weather",
+              "through a soft haze", "in bright, clear midday sunshine under a vivid, clear blue sky",
+              "in the midday sun", "at noon", "in bright, clear sunshine under a bright blue sunny sky"):
     o, _ = R.apply_frame_rules(f"Three racehorses gallop on green turf {words}.")
-    check(f"the cover door corrects {words!r}", "blue sky" in o and not
-          any(w in o for w in ("grey", "overcast", "hazy", "golden")), o)
-check("a grey HORSE is left alone", "a grey" in R.sunny_light("A bay and a grey gallop under a blue sky.")[0])
-check("indoors is never given a sky", "blue sky" not in R.apply_rules("A man at a kitchen table with a form guide.")[0])
+    low = o.lower()
+    check(f"the cover door corrects {words!r}", "golden-hour light" in low and not
+          re.search(r"\b(grey|overcast|hazy|haze|cloudy|midday|noon|sunshine|blue sky|blue sunny)\b", low), o)
+check("the old 28 Dec standing line is taken out, not doubled",
+      "midday" not in R.apply_rules("Two racehorses gallop. Bright, clear midday sunshine under a vivid, clear blue sky, "
+                                    "crisp true colours, generously exposed.")[0].lower())
+check("a grey HORSE is left alone", "a grey" in R.sunny_light("A bay and a grey gallop under a golden sky.")[0])
+check("indoors is never given a sky", " sky" not in R.apply_rules("A man at a kitchen table with a form guide.")[0])
 for sub in ("Four greyhounds race on sand.", "A pacer and its sulky on a harness racing track."):
     o = R.apply_rules(sub + " Warm golden-hour light.")[0]
-    check("greyhound and harness keep their light", "golden-hour" in o and "blue sky" not in o, o)
+    check("greyhound and harness keep their light", "golden-hour" in o and "glowing from gold" not in o, o)
 again = R.apply_rules(out)[0]
 check("correcting twice changes nothing", again == out)
+check("the writer is told golden hour, never grey",
+      R.LIGHTING_OUTDOOR in R.commission_brief() and "midday sunshine" not in R.commission_brief())
+check("the second try for a grey cover asks for gold, and survives the clean-up",
+      R.sunny_light(P.RealProvider.SKY_AGAIN)[0] == P.RealProvider.SKY_AGAIN and "midday" not in P.RealProvider.SKY_AGAIN)
 
 def sky(rgb, turf=(70, 140, 50)):
     a = np.zeros((300, 200, 3), np.uint8); a[:150] = rgb; a[150:] = turf
@@ -70,7 +81,42 @@ if episode_dir(74, PP).is_dir() and episode_dir(73, PP).is_dir():
     for n, f in ((74, "broll/broll-a-farrier*.mp4"), (73, "broll/broll-a-chestnut-stepping-down-the-ramp*.mp4")):
         for p in episode_dir(n, PP).glob(f):
             v = S.clip(p); check(f"real: EP{n} {p.stem[:40]} passes, its sky is blue", v is None, v)
-check("a golden haze fails", S.verdict(S.measure(sky((240, 215, 170)))))
+def graded(*stops):
+    """A sky that runs smoothly through these colours, top to horizon."""
+    a = np.asarray(sky((0, 0, 0))).copy().astype(float)
+    at = np.linspace(0, 1, len(stops))
+    for c in range(3):
+        a[:150, :, c] = np.interp(np.linspace(0, 1, 150), at, [s[c] for s in stops])[:, None]
+    return a
+def says(a):
+    return S.verdict(S.measure(Image.fromarray(a.astype(np.uint8))))
+for name, rgb in (("gold", (250, 200, 110)), ("amber", (245, 165, 70)), ("pale gold", (253, 225, 180)),
+                  ("peach", (237, 193, 163))):
+    check(f"a clear {name} sky passes", S.verdict(S.measure(sky(rgb))) is None, S.measure(sky(rgb)))
+gold_blue = graded((95, 150, 215), (200, 215, 225), (240, 225, 195), (250, 190, 110))
+check("a clear gold-to-blue sky passes", says(gold_blue) is None, says(gold_blue))
+check("a grey overcast sky fails", S.verdict(S.measure(sky((200, 200, 198)))))
+check("a warm grey, dull sky fails", S.verdict(S.measure(sky((170, 150, 130)))))
+check("a washed-out golden haze fails", S.verdict(S.measure(sky((240, 232, 218)))))
+check("a white sky with a little warmth fails", S.verdict(S.measure(sky((250, 242, 228)))))
+def clouded(img, box, colour):
+    """A soft-edged cloud laid over a sky: a real cloud has no hard rim."""
+    m = Image.new("L", img.size, 0); ImageDraw.Draw(m).rectangle(box, fill=255)
+    return Image.composite(Image.new("RGB", img.size, colour), img, m.filter(ImageFilter.GaussianBlur(8)))
+c = S.verdict(S.measure(clouded(sky((250, 200, 110)), (-20, 25, 135, 95), (200, 196, 192))))
+check("a golden sky with grey cloud across most of it fails", c)
+g = S.verdict(S.measure(clouded(Image.fromarray(gold_blue.astype(np.uint8)), (30, 10, 165, 70), (190, 188, 186))))
+check("a gold-to-blue sky with grey cloud across it fails", g)
+h = np.asarray(sky((250, 200, 110))).copy(); h[:150, 130:] = (225, 226, 230)
+check("a white horse against a golden sky is not a grey sky", S.verdict(S.measure(Image.fromarray(h))) is None)
+check("a blue sky that runs down into grey haze fails", says(graded((95, 165, 230), (190, 200, 210), (205, 205, 205), (200, 198, 196))))
+def one(n, f):
+    return next(episode_dir(n, PP).glob(f))
+if all(episode_dir(n, PP).is_dir() for n in (29, 34, 46, 50, 62, 67, 68)):
+    for n, f, good in ((34, "hero-a", True), (29, "hero-b", True), (46, "hero-b", True), (62, "hero-b", True),
+                       (67, "hero-b", True), (68, "hero-b", True), (50, "hero-a", False), (50, "hero-b", False)):
+        v = S.picture(one(n, f"ebook/cover-src/{f}.png"))
+        check(f"real golden-hour: EP{n} {f} {'passes' if good else 'stops'}", (v is None) == good, v)
 check("no sky in view is not judged", S.verdict(S.measure(sky((60, 130, 40)))) is None)
 try:
     S.clip("nothing-here.mp4"); check("an unreadable clip is never a pass", False)
@@ -91,14 +137,14 @@ def covers(second):
     return st, d
 st, d = covers((95, 165, 230))
 check("a grey cover is made again once, then accepted", st["made"] == 1 and not st["flag"], st)
-check("  with a stronger sky line, and the grey one kept", "saturated" in st["p"] and (d / "hero-a-grey-sky.png").is_file())
+check("  with a stronger sky line, and the grey one kept", P.RealProvider.SKY_AGAIN in st["p"] and (d / "hero-a-grey-sky.png").is_file())
 st, _ = covers((190, 195, 200))
 check("grey twice asks a person, and does not keep spending", st["made"] == 1 and "Cover A" in (st["flag"] or ""), st)
 
 for f in ("author_title_card.py", "../assets/youtube-thumbnail-template.html"):
     t = (Path(L.__file__).parent / f).read_text(encoding="utf-8")
-    check(f"{Path(f).name}: the standard shade is navy, not black",
-          "6,28,62" in t and "8,10,14,0.94" not in t and "15,15,15,0.90" not in t)
+    check(f"{Path(f).name}: the standard shade is warm, not navy or black",
+          "82,34,4" in t and "rgba(6,28,62" not in t and "8,10,14,0.94" not in t and "15,15,15,0.90" not in t)
 
 def level(readings):
     p = P.RealProvider.__new__(P.RealProvider); r = iter(readings); asked = []

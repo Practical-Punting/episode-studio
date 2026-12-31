@@ -562,8 +562,8 @@ byline (sentence case — never omit) · PP logo chip bottom-left.**
   `python scripts/render_still.py ep-xx-thumbnail.html ../output/PP-EPxx-thumbnail.png 1280 720`.
 - **NO WORD CROSSES A FACE, CAP OR HELMET (A48, single presenter from EP73).** On the title card, thumbnail and
   e-book cover the engine moves the PICTURE to clear them (`engine/head_clear.py`). A position a person sets stays.
-- **The sky is clear, sunny and blue (PP-STANDARDS, B-roll; pale blue passes, A38).** The stormy-sky lines below are
-  about EP01's old picture. Don't ask for one, and don't let the shade grey a blue sky.
+- **Golden hour under a clear sky, never grey (PP-STANDARDS, B-roll, A54; pale blue still passes, A38).** The stormy-sky lines below are
+  about EP01's old picture. Don't ask for one, and don't let the shade grey the sky.
 - Placement is the craft — VIEW the hero first, then decide. All text over the
   clearest, darkest, subject-free region (horses charging from the right → text
   upper-LEFT, EP02/EP03; a head-on field under a stormy sky → text in the dark

@@ -22,8 +22,8 @@
          before the nearest horse; narrow it (or drop a few px) if it collides.
        - SCRIM = full-bleed ANGLED linear gradient only. NEVER a part-height or
          part-width band (hard edges) or a radial (visible oval) — the banner
-         lesson. NAVY AND LIGHT, never near-black (Jodie, 28 Dec 2026): the sky must
-         still look bright blue. If a word is hard to read, strengthen the glow
+         lesson. WARM AND LIGHT, never navy or near-black (30 Dec 2026): the sky must
+         still look clear and golden. If a word is hard to read, strengthen the glow
          behind that word, not the shade over the whole picture.
        - Headline BIG and bold so it reads on a phone. Real brand fonts only
          (Anton headline, Barlow elsewhere); render_still.py waits for webfonts.
@@ -39,14 +39,14 @@
   .hero{position:absolute;inset:0;width:1280px;height:720px;object-fit:cover;object-position:center;display:block}
   /* Full-bleed angled scrim: darkest at the top-left where the title sits,
      fading to clear across the subject. Tune the % stops / opacities per hero. */
-  /* LIGHT NAVY, NOT BLACK (Jodie, 28 Dec 2026): the black shade was much of why a blue
-     sky looked grey. It covers the words' side only; the sky beyond stays clear. */
+  /* WARM, NEVER BLACK OR NAVY (30 Dec 2026, A54): black greyed a blue sky, and navy turned a
+     golden one slate grey. It covers the words' side only; the sky beyond stays clear. */
   .scrim{position:absolute;inset:0;background:linear-gradient(105deg,
-    rgba(6,28,62,0.80) 0%,
-    rgba(6,28,62,0.66) 18%,
-    rgba(6,28,62,0.34) 33%,
-    rgba(6,28,62,0.08) 46%,
-    rgba(6,28,62,0) 54%)}
+    rgba(82,34,4,0.80) 0%,
+    rgba(82,34,4,0.66) 18%,
+    rgba(82,34,4,0.34) 33%,
+    rgba(82,34,4,0.08) 46%,
+    rgba(82,34,4,0) 54%)}
   /* gentle bottom weight so the logo sits on something */
   .scrim-b{position:absolute;inset:0;background:linear-gradient(to top,
     rgba(8,10,14,0.30) 0%, rgba(8,10,14,0) 20%)}

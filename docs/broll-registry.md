@@ -95,8 +95,8 @@ word about legs. *It did what it was told; it was told the wrong thing.*
 
 ### 2. AUSTRALIAN RACING ATTIRE, ON EVERY RIDER, EVERY TIME
 **Say it, every clip containing a mounted rider — not only the racing ones:**
-> *"jockeys in bright Australian racing silks and matching caps, white or cream breeches,
-> black riding boots, safety helmets with the silk cover on"*
+> *"jockeys in bright Australian racing silks, white or cream breeches, black riding boots,
+> modern hard-shell racing helmets with smooth satin covers"* *(helmet wording A55, 30 Dec 2026)*
 
 **EP16 at 8:11 (`broll-provincial-meeting-small-field`):** riders in **tweed jackets, flat
 caps, waistcoats and cream jumpers** — English point-to-point clothing, on an Australian
@@ -244,15 +244,17 @@ are the REASONING and the evidence; this is the checklist.)**
 > strides, hooves landing at different moments, legs out of phase across the field.
 > Anatomically correct horses — four legs, one head, no fused or extra limbs. Jockeys up
 > and crouched in the irons, actively riding, in bright and VARIED Australian racing
-> silks and matching caps, white or cream breeches, black riding boots, safety helmets
-> with the silk cover on. Crowd in present-day Australian dress, Akubra-style hats in a
+> silks, white or cream breeches, black riding boots, each in a modern hard-shell racing
+> helmet with a smooth satin cover in the colour of the silks, a small stiff peak at the
+> front, a black chin strap, ears uncovered, goggles resting on the front of the helmet
+> above the peak. Crowd in present-day Australian dress, Akubra-style hats in a
 > VARIETY of natural colours — fawn, sand, tan, brown, grey, black, olive — worn at
 > different angles, no two neighbours alike; the Australian ethnic mix and a wide range
 > of ages. **The white running rail is ONE CLEAN UNBROKEN LINE that follows the track —
 > true and even along the straights, a single smooth even sweeping curve through the
 > bends — with evenly spaced upright posts and a level top rail.** Photoreal, cinematic.
-> **Bright, clear midday sunshine under a vivid, clear blue sky, crisp true colours,
-> generously exposed.*** *(Light changed by Jodie, 28 Dec 2026; it was golden hour.)*
+> **Low late-afternoon sun, rich warm golden-hour light, a clear warm sky glowing from gold at the horizon to clean blue above, crisp true colours, generously exposed.*** *(Light changed by Jodie, 30 Dec 2026, A54. Name a real racing place
+> with people around it, A56. No starting barriers, A50 and A57.)*
 
 **Every clause is there because something went wrong without it** — the rail side (EP23),
 the strides (EP16 1:25), the silks (EP16 8:11), the hat range (EP18), the turf (US dirt
@@ -605,9 +607,14 @@ The corrector's own stride line ends *"…across the field"*, so a led yearling,
 - **`strides` and `orientation` have the same fault, not yet fixed.** On EP55's single standing, walking and galloping horses, the corrector still adds *"each horse at a different point of its stride … across the field"* and *"green turf and track at the bottom … horses upright and running along the ground"*. That puts running into a walk and turf and a track into a stable yard.
 - **The `silks` FIX says "safety helmets with the silk cover on"**, against the 20 Sep skullcap rule. It now reaches only ridden horses, but it still says helmet.
 - **The rail fix says "the whole field"**, even when there is one horse.
-- ☀️ **SUPERSEDED 28 Dec 2026: outdoor light is now a bright, clear blue sunny sky** (PP-STANDARDS, B-roll). *What stood before:* **Lighting is golden hour (Jodie, 5 Oct: her 15 Aug rule stands).** *"Bright overcast daylight"* was never a ruling; it crept into EP49's prompts. It is gone from EP55's.
+- 🌅 **30 Dec 2026: outdoor light is golden hour under a clear sky, never grey** (A54, PP-STANDARDS, B-roll). It replaced the 28 Dec bright blue sky. *What stood before:* **Lighting is golden hour (Jodie, 5 Oct: her 15 Aug rule stands).** *"Bright overcast daylight"* was never a ruling; it crept into EP49's prompts. It is gone from EP55's.
 
-### 🪖 RULING — JOCKEY HEADGEAR (Jodie, 5 October 2026). It REPLACES "safety helmets with the silk cover on" AND EP49's "no brim, no peak".
+### 🪖 RULING — JOCKEY HEADGEAR (Jodie, 30 December 2026, A55). It REPLACES the 5 October wording below.
+> **"each jockey wears a modern hard-shell racing helmet with a smooth satin cover in the same colour as his silks, a small stiff peak at the front, a black chin strap, ears uncovered, goggles resting on the front of the helmet above the peak"** — *"her"* where the rider is a woman.
+
+The 5 October "skull cap covered by a silk cap" drew a cloth hood. **The section below is history: do not write from it.**
+
+### (REPLACED) JOCKEY HEADGEAR (Jodie, 5 October 2026). It REPLACES "safety helmets with the silk cover on" AND EP49's "no brim, no peak".
 > **"each jockey wears a racing skull cap covered by a silk cap in the same colours as his silks, with a short peak, goggles pushed up on the cap"** — *"her"* where the rider is a woman.
 
 **Why:** the Rules of Racing require a helmet (AR 122). In racing it is called a **skull cap**, and the cap over it matches the owner's colours and, in flat racing, normally has a **short peak**. "Safety helmet" on its own made the model draw a generic riding or bike helmet that did not match the silks.

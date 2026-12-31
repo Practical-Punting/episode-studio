@@ -1304,7 +1304,7 @@ def step_broll_collect(ctx):
         if grey:
             names = ", ".join(g.removeprefix("broll-").replace("-", " ") for g in grey)
             raise EngineFlag(
-                f"These racing clips have a grey, cloudy or hazy sky instead of a clear blue one: "
+                f"These racing clips have a grey, cloudy or hazy sky instead of a clear golden or blue one: "
                 f"{names}. Press “It’s sorted” to KEEP them as they are. To have them made again, which "
                 f"uses Higgsfield credits, ask Claude Code before you press it.")
     return {"spent_credits": spent, "generated": generated}

@@ -176,22 +176,33 @@ check("CONTROL: a rail with nowhere to stand still gets one", "stands behind" in
 
 print("\n-- 7. lighting: OUTDOOR or INDOOR, never both --")
 o = R.apply_rules(GALLOP)[0]
-check("an outdoor shot gets a bright blue sky (28 Dec 2026) and no window or lamp",
-      "clear blue sky" in o and "golden" not in o and "window" not in o and "lamp" not in o, o[-200:])
+check("an outdoor shot gets golden hour (30 Dec 2026) and no midday, window or lamp",
+      "golden-hour light" in o and "midday" not in o and "window" not in o and "lamp" not in o, o[-260:])
 i = R.apply_rules(GALLOP + " One horse is clear on the inside of the rail.")[0]
 check("'the inside' of the rail is a racing word, not a room — still outdoor",
-      "clear blue sky" in i and "window" not in i, i[-200:])
+      "golden-hour light" in i and "window" not in i, i[-260:])
 d = R.apply_rules("Photoreal close shot of a man's hands at a kitchen table, a ring binder open.")[0]
 check("an indoor shot gets window and lamp and no sunset",
-      "window" in d and "blue sky" not in d and "sunset" not in d, d[-200:])
+      "window" in d and "golden" not in d and "sunset" not in d, d[-200:])
 
-print("\n-- 8. jockey headgear (Jodie, 5 Oct 2026) --")
+print("\n-- 8. jockey headgear (Jodie, 30 Dec 2026) --")
 o = R.apply_rules(GALLOP)[0].lower()
-check("a ridden shot is given the skull cap under a peaked silk cap",
-      "racing skull cap covered by a silk cap" in o and "short peak" in o, o[-400:])
+check("a ridden shot is given the hard-shell racing helmet",
+      all(x in o for x in ("modern hard-shell racing helmet with a smooth satin cover", "same colour as",
+                           "small stiff peak at the front", "black chin strap", "ears uncovered",
+                           "goggles resting on the front of the helmet above the peak")), o[-500:])
+check("  and never the old cloth-hood words", "skull cap" not in o and "silk cap" not in o, o[-500:])
+OLD = (" Each jockey wears a racing skull cap covered by a silk cap in the same colours as her silks, "
+       "with a short peak, goggles pushed up on the cap.")
+s, applied, unfix = R.apply_rules(GALLOP + OLD)
+check("the old 5 Oct sentence is swapped for the helmet, not added to",
+      "skull cap" not in s.lower() and "silk cap" not in s.lower() and s.lower().count("hard-shell racing helmet") == 1
+      and "as her silks" in s and not unfix, (s, unfix))
+c, _ = R.apply_frame_rules("Portrait cover hero, a jockey in a skull cap and silk cap smiles.")
+check("  on a cover too", "skull cap" not in c.lower() and "silk cap" not in c.lower(), c)
 check("  and never a 'safety helmet'", "safety helmet" not in o)
 w = R.apply_rules("One horse gallops on the turf, a woman rider in bright silks.")[0].lower()
-check("a single woman rider is 'her silks'", "colours as her silks" in w, w[-300:])
+check("a single woman rider is 'her silks'", "colour as her silks" in w, w[-300:])
 check("'safety helmet' in a ridden prompt is a finding for a person",
       "old-headgear" in keys(GALLOP + " Each rider in a safety helmet."))
 check("EP49's 'no brim, no peak' is too",
@@ -228,7 +239,8 @@ _calls = [n for n in ast.walk(_fn) if isinstance(n, ast.Call)
 check("the episode.json commission CALLS broll_prompt_rules.commission_brief()", bool(_calls))
 _b = R.commission_brief() if hasattr(R, "commission_brief") else ""
 for phrase in ("four", "never 'a field'", "riderless and led", "behind the horses",
-               "plain saddlecloths, no numbers", "skull cap", "short peak"):
+               "plain saddlecloths, no numbers", "hard-shell racing helmet", "small stiff peak",
+               "real racing place", "mounting yard", "never 'a wide green lawn'"):
     check(f"  and the brief says {phrase!r}", phrase in _b.lower() or phrase in _b, _b[:120])
 
 print(f"\nshot-aware b-roll rules: {len(PASS)} passed, {len(FAIL)} failed")

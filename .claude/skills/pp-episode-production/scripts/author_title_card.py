@@ -103,10 +103,10 @@ span{font-family:'Anton',sans-serif;font-weight:400;font-size:100px;
 <span id="p"></span>"""
 
 
-DEFAULT_SCRIM = ('linear-gradient(105deg, rgba(6,28,62,0.80) 0%, rgba(6,28,62,0.68) 22%, rgba(6,28,62,0.40) 40%, rgba(6,28,62,0.10) 55%, rgba(6,28,62,0) 64%)')
-"""The single-presenter wash: navy on the left where the type sits, gone by two thirds
-across. It was black and reached the right edge until Jodie's sunny-sky ruling of 28 Dec
-2026 (EP70 and EP71): the black was much of why a blue sky looked grey."""
+DEFAULT_SCRIM = ('linear-gradient(105deg, rgba(82,34,4,0.80) 0%, rgba(82,34,4,0.68) 22%, rgba(82,34,4,0.40) 40%, rgba(82,34,4,0.10) 55%, rgba(82,34,4,0) 64%)')
+"""The single-presenter wash: a deep warm shade on the left where the type sits, gone by two
+thirds across. It was black until 28 Dec 2026 (the black was much of why a blue sky looked
+grey), then navy, which turned a golden sky slate grey (30 Dec 2026, A54)."""
 
 DEFAULT_TYPE_TOP = 'top:0;bottom:0;justify-content:center;'
 """Vertically centred, which is where the type has sat since EP11."""

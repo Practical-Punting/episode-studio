@@ -1,26 +1,26 @@
-"""IS THE SKY BLUE? — the measured half of Jodie's sunny-sky rule (28 and 29 Dec 2026).
+"""IS THE SKY CLEAR? — the measured half of Jodie's golden-hour rule (30 Dec 2026, A54).
 
-Every horse episode's cover, title card and thumbnail, and every outdoor racing clip, needs
-a clear, sunny blue sky, never grey, cloudy, dull or hazy. A clear, sunny, PALE blue sky PASSES
-(Jodie, 29 Dec 2026, ruling A38: "I'm happy to keep the Pale Sky"). The prompt asks for it
+Every horse episode's cover, title card and thumbnail, and every outdoor racing clip, is golden
+hour under a CLEAR sky: gold, amber, gold rising to blue, or blue. Never grey, cloudy, dull or
+hazy. A clear, sunny, PALE blue sky PASSES (A38). The prompt asks for it
 (`broll_prompt_rules.LIGHTING_OUTDOOR`); this looks at what came back.
 
 HOW. The sky is what you reach coming DOWN FROM THE TOP EDGE through bright, smooth pixels
 that are not green. No sky in view is NOT a pass or a fail: many good racing clips are shot
 down onto the turf, and there is nothing to judge.
 
-THE NUMBERS ARE MEASURED (28 Dec 2026), blue minus red, 0-255:
-    the two covers Jodie approved .............. 131 and 137
-    genuinely blue covers, EP60 B and EP63 A ... 63 and 76
-    the two covers she sent back, EP70 / EP71 .. 46 and 22
-CLEAR AND PALE (29 Dec 2026) is told from grey and cloudy by being blue ALL OVER and bright:
-"even" is the blueness of the least blue tenth of the sky, "bright" its blue channel.
-    EP72 three horses (she kept it) . lift 41, even 30, bright 223   passes
-    EP71 the field going away ....... lift 23, even 18, bright 235   passes
-    EP70 A, broken cloud ............ lift 42, even  7               stops
-    EP70 B and EP71 B, sent back .... lift 21 and 18, even below 0   stops
+THE NUMBERS ARE MEASURED on real pictures, blue minus red, 0-255:
+    BLUE (28 Dec)  the two covers Jodie approved 131 and 137; EP60 B and EP63 A 63 and 76
+    PALE (29 Dec)  blue ALL OVER and bright: "even" is the least blue tenth, "bright" the blue channel
+                   EP72 three horses, kept ... lift 41, even 30, bright 223   passes
+                   EP70 A, broken cloud ...... lift 42, even  7               stops
+                   EP70 B and EP71 B ......... lift 21 and 18, even below 0   stops
+    GOLD (30 Dec)  red minus blue 48 to 80, and coloured all over (least coloured tenth 0.14 to
+                   0.29): covers of EP46, EP52, EP62, EP67, EP68. Cream cloud and haze: 0.09 and under.
+    GOLD TO BLUE   clear blue at the top, clearly warm at the bottom, and each row even across
+                   (80th-percentile spread 33 to 34 on EP16, EP29, EP34; a clouded one, EP68 A, 50).
 It never decides anything about greyhound or harness pictures: callers ask
-`broll_prompt_rules.wants_a_blue_sky(prompt)` first.
+`broll_prompt_rules.wants_a_golden_sky(prompt)` first.
 """
 from __future__ import annotations
 
@@ -39,10 +39,57 @@ PALE_BRIGHT_MIN = 215    # ... and this bright (a dull sky is not)
 SKY_BRIGHT_MIN = 0.55    # darker than this is a tree line or a stand, not a sunny sky
 SKY_IN_VIEW = 0.04       # share of the whole frame, below which there is no sky to judge
 PATCH_EVEN_MIN = 40      # a patch of sky is trusted on its own only when it is clear blue all over
+WARM_MIN = 45            # a gold or amber sky: red minus blue, the median ...
+WARM_SAT_MIN = 0.12      # ... coloured even where it is least coloured (white, grey and cloud are not) ...
+WARM_BRIGHT_MIN = 200    # ... and bright (a dull brown sky is not)
+BLEND_TOP_MIN = 35       # gold-to-blue: this blue at the top ...
+BLEND_BOTTOM_MIN = 40    # ... this warm at the bottom ...
+BLEND_SPREAD_MAX = 35    # ... and each row this even across (cloud is not)
+BLEND_BRIGHT_MIN = 185   # ... and bright, allowing for the deep blue at the top
+WARM_PATCH_SHARE = 0.5   # a gold patch speaks for the sky only when it is most of it: gold beside
+                         # a white horse, not the clear corner of a clouded sky
 
 
-def _clear_patch(sky, lift) -> bool:
-    """Is one side-by-side patch of this clear blue all over, and big enough to be the sky?
+def _clear_gold(rgb) -> bool:
+    """Are these sky pixels (N x 3) a clear gold or amber all over?"""
+    top = rgb.max(1)
+    sat = (top - rgb.min(1)) / np.maximum(top, 1)
+    return bool(np.median(rgb[:, 0] - rgb[:, 2]) >= WARM_MIN
+                and np.percentile(sat, 10) >= WARM_SAT_MIN and np.median(top) >= WARM_BRIGHT_MIN)
+
+
+def _sky_mask(a, pale_is_sky=False):
+    """What is reached coming down from the top edge through bright, smooth pixels that are not
+    green. `pale_is_sky`: where gold fades into blue the sky passes through a cream that leans
+    faintly green, which is not turf."""
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    grey = a.mean(2)
+    step = np.abs(np.diff(grey, axis=0, prepend=grey[:1]))
+    green = (g > b + 6) & (g >= r)
+    if pale_is_sky:
+        green &= ~((a.min(2) >= 180) & (g - b <= 30))
+    ok = (a.max(2) / 255 > SKY_BRIGHT_MIN) & (step < 12) & ~green
+    return np.logical_and.accumulate(ok, axis=0)
+
+
+def _gold_to_blue(a) -> bool:
+    """Blue above, gold at the horizon, and no cloud across it."""
+    sky = _sky_mask(a, pale_is_sky=True)
+    lift = a[..., 2] - a[..., 0]
+    ys = np.nonzero(sky)[0]
+    if not ys.size:
+        return False
+    top = lift[sky][ys <= np.percentile(ys, 20)]
+    bottom = lift[sky][ys >= np.percentile(ys, 80)]
+    spread = [np.percentile(lift[y][sky[y]], 90) - np.percentile(lift[y][sky[y]], 10)
+              for y in range(a.shape[0]) if sky[y].sum() > 20]
+    return bool(spread and np.median(top) >= BLEND_TOP_MIN and -np.median(bottom) >= BLEND_BOTTOM_MIN
+                and np.percentile(spread, 80) <= BLEND_SPREAD_MAX
+                and np.median(a.max(2)[sky]) >= BLEND_BRIGHT_MIN)
+
+
+def _clear_patch(sky, lift, a) -> bool:
+    """Is one side-by-side patch of this clear blue or gold all over, and big enough to be the sky?
 
     A white horse's side (EP74's farrier) and a white float's door (EP73) also run to the top of
     the frame, bright and smooth, and were read as grey sky. Something solid is parted from the sky
@@ -57,27 +104,28 @@ def _clear_patch(sky, lift) -> bool:
             cuts.append(x)
     for p, q in zip(cuts, cuts[1:] + [sky.shape[1]]):
         here = lift[:, p:q][sky[:, p:q]]
-        if (here.size >= SKY_IN_VIEW * sky.size and np.median(here) >= BLUE_LIFT_MIN
-                and np.percentile(here, 10) >= PATCH_EVEN_MIN):
+        if here.size < SKY_IN_VIEW * sky.size:
+            continue
+        if np.median(here) >= BLUE_LIFT_MIN and np.percentile(here, 10) >= PATCH_EVEN_MIN:
+            return True
+        if here.size >= WARM_PATCH_SHARE * sky.sum() and _clear_gold(a[:, p:q][sky[:, p:q]]):
             return True
     return False
 
 
 def measure(im: Image.Image) -> dict:
     """{'share': how much of the frame is sky, 'lift': how blue it is, 'even': how blue where it
-    is least blue, 'bright': its blue channel}."""
+    is least blue, 'bright': its blue channel, 'golden': a clear gold, amber or gold-to-blue}."""
     im = im.convert("RGB")
     im.thumbnail((320, 320))
     a = np.asarray(im).astype(float)
-    r, g, b = a[..., 0], a[..., 1], a[..., 2]
-    grey = a.mean(2)
-    step = np.abs(np.diff(grey, axis=0, prepend=grey[:1]))
-    ok = (a.max(2) / 255 > SKY_BRIGHT_MIN) & (step < 12) & ~((g > b + 6) & (g >= r))
-    sky = np.logical_and.accumulate(ok, axis=0)
+    r, b = a[..., 0], a[..., 2]
+    sky = _sky_mask(a)
     share = float(sky.mean())
     some = sky.any()
     lift = (b - r)[sky]
-    return {"share": round(share, 3), "clear_patch": _clear_patch(sky, b - r),
+    return {"share": round(share, 3), "clear_patch": _clear_patch(sky, b - r, a),
+            "golden": bool(some and (_clear_gold(a[sky]) or _gold_to_blue(a))),
             "lift": round(float(np.median(lift))) if some else 0,
             "even": round(float(np.percentile(lift, 10))) if some else 0,
             "bright": round(float(np.median(b[sky]))) if some else 0}
@@ -85,12 +133,12 @@ def measure(im: Image.Image) -> dict:
 
 def verdict(m: dict) -> str | None:
     """None when it is fine or there is no sky in view; otherwise what is wrong."""
-    if m["share"] < SKY_IN_VIEW or m["lift"] >= BLUE_LIFT_MIN or m.get("clear_patch"):
+    if m["share"] < SKY_IN_VIEW or m["lift"] >= BLUE_LIFT_MIN or m.get("clear_patch") or m.get("golden"):
         return None
     if (m["lift"] >= PALE_LIFT_MIN and m["even"] >= PALE_EVEN_MIN
             and m["bright"] >= PALE_BRIGHT_MIN):
         return None                          # clear, sunny and pale: Jodie keeps these (A38)
-    return (f"the sky is grey, cloudy, dull or hazy, not a clear blue (blueness {m['lift']}, "
+    return (f"the sky is grey, cloudy, dull or hazy, not a clear gold or blue (blueness {m['lift']}, "
             f"least blue part {m['even']}, brightness {m['bright']})")
 
 

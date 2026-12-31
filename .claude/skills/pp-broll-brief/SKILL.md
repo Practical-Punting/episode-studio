@@ -18,7 +18,7 @@ description: >
 
 ---
 
-> **WHERE THE RULES LIVE.** `docs/PP-RULINGS.md` (clips and covers: A38, A41 to A43, A45, A48) and
+> **WHERE THE RULES LIVE.** `docs/PP-RULINGS.md` (clips and covers: A38, A41 to A43, A45, A48, A54 to A57) and
 > `docs/PP-STANDARDS.md` (B-roll). This page is the craft. **If anything here disagrees with them, they win.**
 
 ---
@@ -33,7 +33,7 @@ word the prompt:
 - **Use:** head on · from behind · looking **straight down** from high above · hooves · faces · stables · silks
   with no saddlecloth in view.
 - **"From high above" at an angle is NOT safe.** EP74's home-turn clip was asked for that way and shows a soft 0.
-- **No starting barriers, gates or stalls** (Jodie, 29 Dec 2026, A50). They come out wrong: EP75's looked like white doors
+- **No starting barriers, gates or stalls, in a clip or a cover** (Jodie, A50 and A57). They come out wrong: EP75's looked like white doors
   and swung shut again. Show the horses already out on the open turf.
 - **Running horses must really move forward** (A50). Say so in the prompt, and check it: compare the first and last pictures.
   Legs that gallop while the horse stays put are a fault.
@@ -62,7 +62,7 @@ word the prompt:
 - [ ] **Field size plausible** for the race implied, and consistent between shots of the same race.
 - [ ] **Silks differ** between horses; no two runners in identical colours.
 - [ ] **Gear and tack correct and complete** — saddle, bridle and a **plain saddlecloth with no number or letters** (A45).
-- [ ] **No starting barrier or stalls in a clip** (A50). **Running rail and winning post** correctly formed if visible.
+- [ ] **No starting barrier or stalls in a clip or cover** (A50, A57). **Running rail and winning post** correctly formed if visible.
 - [ ] **Running horses gain ground** from the first picture to the last (A50).
 - [ ] **The number of horses and people is the number asked for**, and no two riders match.
 - [ ] **Track surface and going match the claim** — a wet-track shot must actually look wet.
@@ -144,7 +144,10 @@ memory of the order things happened in.*
 ---
 
 ## 4. The house look
-- **A clear, bright blue sunny sky outdoors, always** (Jodie, 28 Dec 2026; greyhound and harness excepted). Never grey, dull, hazy or golden hour. Reject a grey sky in any picture or clip. **Ask for vivid blue; a clear, sunny, PALE blue sky passes** (A38).
+- **Golden hour outdoors, never grey** (Jodie, 30 Dec 2026, A54; greyhound and harness excepted). Write *"Low late-afternoon sun, rich warm golden-hour light, a clear warm sky glowing from gold at the horizon to clean blue above, crisp true colours, generously exposed."*
+  Reject a grey, cloudy, dull or hazy sky in any picture or clip. A clear pale blue sky still passes (A38).
+- **Real racing places, with people around** (A56): every outdoor prompt at the races names a real racing place (the mounting yard, the members' lawn, a white fence, a heritage grandstand, a crowd in summer hats close behind). Never "a wide green lawn" or "nobody else in the picture". Stables, trackwork and paddock scenes are fine as they are. Signs and clothing stay plain and blank.
+- **The jockey's helmet** (A55): *"each jockey wears a modern hard-shell racing helmet with a smooth satin cover in the same colour as his silks, a small stiff peak at the front, a black chin strap, ears uncovered, goggles resting on the front of the helmet above the peak"* (*"her"* for a woman). Never "skull cap" or "silk cap".
 - Australian racing, natural light. Documentary rather than glossy.
 - **Nothing that reads as stock-photo triumphalism** — no fists in the air, no confetti, no slow-motion glory.
 - Consistent grade across a single episode; b-roll from one episode should look like it belongs to that episode. **The same look, never the same scene:** no two clips in an episode are the same kind, and none is a kind used in the last 3 episodes (A42). Covers A and B are two different kinds of scene (A41).
@@ -153,7 +156,7 @@ memory of the order things happened in.*
 ---
 
 ## 5. Writing the prompt
-1. **State the racing situation first**, in plain terms — *"three horses galloping straight towards the camera on lush green turf, seen head on, the running rail behind them, bright, clear sunshine under a vivid blue sky."* Pick the angle from §0 first. Four horses at most.
+1. **State the racing situation first**, in plain terms — *"three horses galloping straight towards the camera on lush green turf, seen head on, the running rail behind them, the grandstand beyond, low late-afternoon sun and rich warm golden-hour light, a clear sky glowing from gold to blue."* Pick the angle from §0 first. Four horses at most.
 2. **Name what must be true** rather than what must not: *"all horses travelling the same direction, single running rail on the outside."* Negative prompts are less reliable than positive statements.
 3. **Specify the rider mix** where riders are visible — **including female jockeys**.
 4. ~~**Say the era** if it matters.~~ **RETIRED 29 July 2026 — see §2a.** The imagery is

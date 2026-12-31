@@ -591,9 +591,10 @@ point to the source sentence, it does not ship"* finally became something a mach
   commission is handed; the checker in the same file is the backstop. In short: **four horses or
   people at most** (never "a field"); **a walking or parading horse is riderless and led**, and a
   jockey appears only at a gallop or canter; **the rail stands behind the horses**; **plain
-  saddlecloths, no numbers**; and **each jockey wears a racing skull cap covered by a silk cap in
-  the same colours as his silks, with a short peak, goggles pushed up on the cap** — never "safety
-  helmet", never "no peak". Light: bright, clear sunshine and a vivid blue sky outdoors (Jodie, 28 Dec 2026; never golden hour, grey or hazy), window and lamp light indoors.
+  saddlecloths, no numbers**; and **each jockey wears a modern hard-shell racing helmet with a smooth satin cover in the same colour as his silks, a small stiff peak at the front, a black chin strap, ears uncovered, goggles resting on the front of the helmet above the peak** (A55; never "skull cap", "silk cap", "safety
+  helmet" or "no peak"). Light: golden hour outdoors, never grey — *"Low late-afternoon sun, rich warm golden-hour light, a clear warm sky glowing from gold at the horizon to clean blue above, crisp true colours, generously exposed"* (Jodie, 30 Dec 2026, A54) — and
+  window and lamp light indoors. **Real racing places with people around** (A56), and **no starting barriers in a
+  clip or a cover** (A50, A57).
 - **Everyone fully and appropriately dressed; no AI anatomy/artifact weirdness** (no rider-detached
   horses, no object-through-body, no extra/missing/fused limbs). "Invisible at speed" is **not** the
   bar — these get caught and rejected. (Engine exports a 6-up contact sheet for a human glance.)

@@ -804,21 +804,23 @@ surfaced, and the run is recorded in the episode's run log.**
     and only a clean result is used. Then a spare, then one remake.
   - 👀 **ONLY WHAT A VIEWER WOULD NOTICE STOPS ANYTHING (A45).** A big saddlecloth number does. Tiny marks on
     breeches, girths, collars or helmets do not. An object that appears from nowhere mid-clip does.
-- ☀️ 🔒 **BRIGHT BLUE SUNNY SKY, ALWAYS (Jodie, 28 Dec 2026 — RULED, from EP72).** Every horse
-  episode's cover, title card and thumbnail, and every outdoor racing clip, needs a clear, bright
-  blue sunny sky, **never grey, cloudy, dull or hazy**. **A clear, sunny, PALE blue sky passes** (Jodie,
-  29 Dec 2026, A38). This REPLACES the golden-hour, "low late-afternoon
-  sun" wording of 15 Aug 2026. **Greyhound and harness rules stay as they are.**
-  - **In the instructions:** *"Bright, clear midday sunshine under a vivid, clear blue sky, crisp
-    true colours, generously exposed."* `broll_prompt_rules` adds it, and turns old low-sun or
-    grey-sky wording into it, for clips and covers alike.
-  - **In the check:** `engine/sky_check.py` measures any sky in view. A grey cover is made again
-    once by itself; if it is grey twice, or a racing clip is grey, a person is asked. A clip with no
-    sky in view is not judged, so look at it. **By eye as well: reject a grey sky wherever you see one.**
-  - **The shade behind the words is light navy, never near-black**, on the thumbnail and title card,
-    and clear by about two thirds across. The black shade was much of why a blue sky looked grey. Every
-    word must still read on a phone: strengthen the glow behind a faint word, not the shade.
-  - **The case:** EP70 and EP71 were changed on 28 Dec 2026, before publishing, at Jodie's request.
+- 🌅 🔒 **GOLDEN HOUR, NEVER GREY (Jodie, 30 Dec 2026, A54 — RULED).** Every horse episode's cover, title card
+  and thumbnail, and every outdoor racing clip, is golden hour under a clear sky, **never grey, cloudy, dull or
+  hazy**. **A clear, sunny, PALE blue sky still passes** (A38). This REPLACES the 28 Dec 2026 "bright blue sunny
+  sky" wording. **Greyhound, harness and indoor lighting stay as they are.**
+  - **In the instructions:** *"Low late-afternoon sun, rich warm golden-hour light, a clear warm sky glowing from gold at the horizon to clean blue above, crisp true colours, generously exposed."* `broll_prompt_rules` adds it, and turns midday or grey-sky wording into
+    golden light, for clips and covers alike.
+  - **In the check:** `engine/sky_check.py` measures any sky in view: clear gold, amber, gold-to-blue and blue
+    pass. A grey cover is made again once by itself; if it is grey twice, or a racing clip is grey, a person is
+    asked. A clip with no sky in view is not judged, so look at it. **By eye as well: reject a grey sky wherever
+    you see one.**
+  - **The shade behind the words is a deep warm tone, never navy or near-black**, on the thumbnail and title card,
+    and clear by about two thirds across. Black greyed a blue sky and navy greys a golden one. Every word must
+    still read on a phone: strengthen the glow behind a faint word, not the shade.
+- 🪖 🔒 **THE JOCKEY'S HELMET (Jodie, 30 Dec 2026, A55).** *"Each jockey wears a modern hard-shell racing helmet with a smooth satin cover in the same colour as his silks, a small stiff peak at the front, a black chin strap, ears uncovered, goggles resting on the front of the helmet above the peak."* Never "skull cap
+  covered by a silk cap": it draws a cloth hood.
+- 🏇 🔒 **REAL RACING PLACES, WITH PEOPLE AROUND (Jodie, 30 Dec 2026, A56):** every outdoor prompt at the races names a real racing place (the mounting yard, the members' lawn, a white fence, a heritage grandstand, a crowd in summer hats close behind). Never "a wide green lawn" or "nobody else in the picture". Stables, trackwork and paddock scenes are fine as they are. Signs and clothing stay plain and blank.
+- 🚧 **NO STARTING BARRIERS OR STALLS, IN CLIPS OR COVERS** (A50, A57).
 - **HARD-FAIL list (locked 25 Jul 2026):** riderless / rider-detached / broken-anatomy horses;
   people undressed or partly undressed; any object passing through a body; extra/missing/fused
   limbs. Any clip showing these is regenerated — never shipped. The engine exports a 6-up

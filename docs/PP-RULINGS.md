@@ -1412,6 +1412,8 @@ hyphened form is the usual one across our captured articles), and it is always r
 Only grey, cloudy, dull or hazy skies stop. **NARROWS** the 28 December "bright blue sunny sky" rule: a
 sky doesn't have to be a deep blue, it has to be clear. The words we ASK Higgsfield for stay the same.
 
+**THE 28 DECEMBER SKY RULING IS REPLACED for horse episodes by A54** (30 Dec 2026). A clear pale blue sky still passes.
+
 **Enforced:** `engine/sky_check.py`: a pale sky passes when it is bright and evenly blue. EP72's clip
 of three horses passes; the grey covers from EP70 and EP71 still stop. `engine/test_sunny_sky.py`.
 
@@ -1662,3 +1664,51 @@ the film). The tool that finds this ran on two-person episodes only; the same ga
 **Does NOT cover** a stutter of one or two words, or episodes already finished.
 **Enforced:** `providers.check_false_starts`, called by `poll_heygen`. `engine/test_false_start_gate.py`,
 `engine/test_repeated_words.py`.
+
+## A54 · 🌅 GOLDEN HOUR IS BACK, NEVER GREY · **Jodie**, 30 Dec 2026
+
+**REPLACES her 28 December "midday, bright blue sky" ruling, for horse episodes only:** covers, title cards,
+thumbnails and outdoor clips. **Greyhound, harness and indoor lighting stay exactly as they are.**
+
+1. The words asked for: *"Low late-afternoon sun, rich warm golden-hour light, a clear warm sky glowing from gold at the horizon to clean blue above, crisp true colours, generously exposed."*
+2. Golden-hour wording is left as written. Midday, grey, overcast, cloudy and hazy wording is taken out and the
+   golden light put in, so a prompt never asks for two lights.
+3. A clear gold, amber, gold-to-blue or blue sky passes. Grey, cloudy, dull and hazy skies still stop. A clear pale
+   blue sky still passes (A38).
+4. The shade behind the thumbnail and title card words is a deep warm tone, not navy: navy turned a golden sky
+   slate grey (checked on the real thumbnail layout over six golden covers).
+
+**Its limit:** a very pale cream sky, close to white, is read as haze and made again once. A small or thin cloud low
+against a cream horizon can get by, so reject a grey sky by eye as well.
+
+**Enforced:** `broll_prompt_rules.LIGHTING_OUTDOOR` and `sunny_light`, `engine/sky_check.py`,
+`author_title_card.DEFAULT_SCRIM`, the thumbnail template. `engine/test_sunny_sky.py`.
+
+## A55 · 🪖 A PROPER AUSTRALIAN JOCKEY'S HELMET · **Jodie**, 30 Dec 2026
+
+**REPLACES the 5 October "skull cap covered by a silk cap" wording**, which drew a cloth hood.
+
+> *"each jockey wears a modern hard-shell racing helmet with a smooth satin cover in the same colour as his silks, a small stiff peak at the front, a black chin strap, ears uncovered, goggles resting on the front of the helmet above the peak"* — *"her"* for a woman rider, *"their"* for a mixed field.
+
+A prompt still carrying the old sentence has it swapped, never added to. "Safety helmet" and "no peak" still go to
+a person. The cover writer is given the same words.
+
+**Enforced:** `broll_prompt_rules.headgear_for` and `new_headgear`. `engine/test_broll_shot_aware_rules.py`.
+
+## A56 · 🏇 REAL RACING PLACES, WITH PEOPLE AROUND · **Jodie**, 30 Dec 2026
+
+Clips and covers looked random, with people standing in the middle of empty fields. So every outdoor prompt at the races names a real racing place (the mounting yard, the members' lawn, a white fence, a heritage grandstand, a crowd in summer hats close behind). Never "a wide green lawn" or "nobody else in the picture". Stables, trackwork and paddock scenes are fine as they are. Signs and clothing stay plain and blank.
+The running-rail rules, the no-numbers rules (A45) and the racing-world rule (A42) all stand.
+
+**Enforced:** the writer is told (`broll_prompt_rules.REAL_PLACES`), and the two banned phrases send a cover or clip
+idea back to the writer. Whether a named place really shows is judged by eye. `engine/test_scene_variety.py`.
+
+## A57 · 🚧 NO STARTING BARRIERS IN COVERS EITHER · **Jodie**, 30 Dec 2026
+
+**WIDENS A50** from clips to both cover prompts, including a pair she asks for in her own words. The writer is no
+longer offered the "leaving-the-barrier" scene. An older episode that used it still loads. *"No starting barrier in
+the picture"* passes. **The case:** EP79's cover A was asked for with a starting barrier.
+**Covers** single-presenter horse episodes. **Does NOT cover** greyhound, harness and two-person episodes, or
+episodes already finished.
+
+**Enforced:** `scene_variety.cover_faults` and `NOT_OFFERED`. `engine/test_scene_variety.py`.
