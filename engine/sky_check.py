@@ -19,6 +19,14 @@ THE NUMBERS ARE MEASURED on real pictures, blue minus red, 0-255:
                    0.29): covers of EP46, EP52, EP62, EP67, EP68. Cream cloud and haze: 0.09 and under.
     GOLD TO BLUE   clear blue at the top, clearly warm at the bottom, and each row even across
                    (80th-percentile spread 33 to 34 on EP16, EP29, EP34; a clouded one, EP68 A, 50).
+A MAYBE PASSES, WITH A NOTE IN THE LOG (Jodie, 31 Dec 2026): she sees every cover when she picks
+one, so a remake is never paid for on a maybe.
+    pale blue warming to gold, or a little light cloud: blueness 23 and up, least blue -6 and up,
+        brightness 210 and up. Kept: finish 26/0/223, friends at the fence 47/10/216. Stopped:
+        EP70 B 21/-9/208, EP71 B 18/-5/218. EP70 A (42/7/231, broken cloud) NOW PASSES: it is
+        bluer and brighter than the finish picture she ruled good, so nothing measured here
+        can stop one and keep the other.
+    mostly gold with a little light cloud: warm, and coloured over four fifths of it.
 It never decides anything about greyhound or harness pictures: callers ask
 `broll_prompt_rules.wants_a_golden_sky(prompt)` first.
 """
@@ -46,6 +54,9 @@ BLEND_TOP_MIN = 35       # gold-to-blue: this blue at the top ...
 BLEND_BOTTOM_MIN = 40    # ... this warm at the bottom ...
 BLEND_SPREAD_MAX = 35    # ... and each row this even across (cloud is not)
 BLEND_BRIGHT_MIN = 185   # ... and bright, allowing for the deep blue at the top
+MAYBE_LIFT_MIN = 23      # a maybe, let through with a note: this blue ...
+MAYBE_EVEN_MIN = -6      # ... with no more than a soft warm or cloudy part ...
+MAYBE_BRIGHT_MIN = 210   # ... and bright
 WARM_PATCH_SHARE = 0.5   # a gold patch speaks for the sky only when it is most of it: gold beside
                          # a white horse, not the clear corner of a clouded sky
 
@@ -122,29 +133,65 @@ def measure(im: Image.Image) -> dict:
     r, b = a[..., 0], a[..., 2]
     sky = _sky_mask(a)
     share = float(sky.mean())
+    mostly_gold = False
+    if sky.any():
+        px = a[sky]
+        top = px.max(1)
+        sat = (top - px.min(1)) / np.maximum(top, 1)
+        mostly_gold = bool(np.median(px[:, 0] - px[:, 2]) >= WARM_MIN
+                           and np.percentile(sat, 20) >= WARM_SAT_MIN and np.median(top) >= WARM_BRIGHT_MIN)
     some = sky.any()
     lift = (b - r)[sky]
     return {"share": round(share, 3), "clear_patch": _clear_patch(sky, b - r, a),
             "golden": bool(some and (_clear_gold(a[sky]) or _gold_to_blue(a))),
             "lift": round(float(np.median(lift))) if some else 0,
             "even": round(float(np.percentile(lift, 10))) if some else 0,
-            "bright": round(float(np.median(b[sky]))) if some else 0}
+            "bright": round(float(np.median(b[sky]))) if some else 0,
+            "mostly_gold": mostly_gold}
+
+
+def _clear(m: dict) -> bool:
+    """Clearly fine, or no sky in view to judge."""
+    if m["share"] < SKY_IN_VIEW or m["lift"] >= BLUE_LIFT_MIN or m.get("clear_patch") or m.get("golden"):
+        return True
+    return bool(m["lift"] >= PALE_LIFT_MIN and m["even"] >= PALE_EVEN_MIN
+                and m["bright"] >= PALE_BRIGHT_MIN)     # clear, sunny and pale: Jodie keeps these (A38)
+
+
+def maybe(m: dict) -> str | None:
+    """A borderline sky, let through: what to write in the log. None for a clear pass or a grey one."""
+    if _clear(m) or not (m.get("mostly_gold") or (
+            m["lift"] >= MAYBE_LIFT_MIN and m["even"] >= MAYBE_EVEN_MIN and m["bright"] >= MAYBE_BRIGHT_MIN)):
+        return None
+    return (f"the sky is a maybe (a soft horizon or a little cloud), let through: look at it "
+            f"(blueness {m['lift']}, least blue part {m['even']}, brightness {m['bright']})")
 
 
 def verdict(m: dict) -> str | None:
-    """None when it is fine or there is no sky in view; otherwise what is wrong."""
-    if m["share"] < SKY_IN_VIEW or m["lift"] >= BLUE_LIFT_MIN or m.get("clear_patch") or m.get("golden"):
+    """None when it is fine, a maybe, or there is no sky in view; otherwise what is wrong."""
+    if _clear(m) or maybe(m):
         return None
-    if (m["lift"] >= PALE_LIFT_MIN and m["even"] >= PALE_EVEN_MIN
-            and m["bright"] >= PALE_BRIGHT_MIN):
-        return None                          # clear, sunny and pale: Jodie keeps these (A38)
     return (f"the sky is grey, cloudy, dull or hazy, not a clear gold or blue (blueness {m['lift']}, "
             f"least blue part {m['even']}, brightness {m['bright']})")
 
 
+_NOTED: set[str] = set()
+
+
+def _judge(m: dict, path) -> str | None:
+    """The verdict, writing a maybe into the log once."""
+    why = maybe(m)
+    if why:
+        line = f"    sky check: {Path(path).name}: {why}"
+        if line not in _NOTED:
+            _NOTED.add(line)
+            print(line, flush=True)
+    return verdict(m)
+
+
 def picture(path) -> str | None:
     with Image.open(path) as im:
-        return verdict(measure(im))
+        return _judge(measure(im), path)
 
 
 def clip(path, at=(0.5, 2.0, 4.0)) -> str | None:
@@ -160,7 +207,7 @@ def clip(path, at=(0.5, 2.0, 4.0)) -> str | None:
                 continue                     # the clip is shorter than this
             seen += 1
             with Image.open(f) as im:
-                worst = worst or verdict(measure(im))
+                worst = worst or _judge(measure(im), path)
     if not seen:
         raise RuntimeError(f"no picture could be read from {Path(path).name}")
     return worst

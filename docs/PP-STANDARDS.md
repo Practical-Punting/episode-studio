@@ -811,9 +811,11 @@ surfaced, and the run is recorded in the episode's run log.**
   - **In the instructions:** *"Low late-afternoon sun, rich warm golden-hour light, a clear warm sky glowing from gold at the horizon to clean blue above, crisp true colours, generously exposed."* `broll_prompt_rules` adds it, and turns midday or grey-sky wording into
     golden light, for clips and covers alike.
   - **In the check:** `engine/sky_check.py` measures any sky in view: clear gold, amber, gold-to-blue and blue
-    pass. A grey cover is made again once by itself; if it is grey twice, or a racing clip is grey, a person is
-    asked. A clip with no sky in view is not judged, so look at it. **By eye as well: reject a grey sky wherever
-    you see one.**
+    pass, and so does a pale sky warming to gold or a sky with a little light cloud. **A maybe passes, with a note
+    in the log** (31 Dec 2026): never pay for a remake on a maybe, Jodie sees every cover when she picks one. A
+    plainly grey, heavily clouded, dull or hazy sky stops: a grey cover is made again once by itself; if it is grey
+    twice, or a racing clip is grey, a person is asked. A clip with no sky in view is not judged, so look at it.
+    **By eye as well: reject a grey sky wherever you see one.**
   - **The shade behind the words is a deep warm tone, never navy or near-black**, on the thumbnail and title card,
     and clear by about two thirds across. Black greyed a blue sky and navy greys a golden one. Every word must
     still read on a phone: strengthen the glow behind a faint word, not the shade.

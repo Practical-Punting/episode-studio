@@ -52,10 +52,22 @@ check("a clear pale blue sky passes (A38)", S.verdict(S.measure(sky((181, 207, 2
 check("a clear, very pale blue sky passes", S.verdict(S.measure(sky((209, 223, 235)))) is None)
 check("a dull blue-grey sky fails", S.verdict(S.measure(sky((165, 178, 192)))))
 check("a white haze fails", S.verdict(S.measure(sky((222, 228, 235)))))
-def cloudy():
-    a = np.asarray(sky((181, 207, 223))).copy(); a[20:60, :120] = (214, 214, 216)
+def cloudy(rows=40, wide=120):
+    a = np.asarray(sky((181, 207, 223))).copy(); a[20:20 + rows, :wide] = (214, 214, 216)
     return Image.fromarray(a)
-check("a pale sky with cloud across it fails", S.verdict(S.measure(cloudy())))
+m = S.measure(cloudy())                       # 31 Dec 2026: a little light cloud is fine
+check("a pale sky with a little light cloud passes", S.verdict(m) is None, m)
+check("  and is noted as a maybe", S.maybe(m) and "look at it" in S.maybe(m), m)
+check("a pale sky heavily clouded fails", S.verdict(S.measure(cloudy(120, 180))))
+check("a clear blue sky is not noted", S.maybe(S.measure(sky((95, 165, 230)))) is None)
+check("a grey sky is never a maybe", S.maybe(S.measure(sky((190, 195, 200)))) is None)
+little = np.asarray(sky((250, 200, 110))).copy(); little[30:55, 20:150] = (232, 226, 218)
+m = S.measure(Image.fromarray(little))
+check("a golden sky with a little light cloud passes", S.verdict(m) is None, m)
+for n in ("finish", "fence", "paddock", "walkout"):      # Jodie's four, 31 Dec 2026
+    f = Path(__file__).parent / "testdata/sky" / f"golden-{n}.jpg"
+    v = S.picture(f)
+    check(f"her golden-hour picture '{n}' passes", v is None, v)
 def beside(sky_rgb, thing, gap=0):
     """A sky with something bright standing in front of the right half of it, up to the top edge."""
     a = np.asarray(sky(sky_rgb)).copy(); a[:150, 100:] = thing; a[:150, 100:100 + gap] = (30, 30, 30)
@@ -73,7 +85,8 @@ PP = Path(r"G:\My Drive\PP Videos")
 from ep_paths import episode_dir                # by number: a folder is renamed once it is published
 if episode_dir(72, PP).is_dir():
     for n, f, good in ((72, "broll/broll-three-horses-galloping*.mp4", True), (71, "broll/broll-the-field-going*.mp4", True),
-                       (70, "ebook/cover-src/hero-a.png", False), (70, "ebook/cover-src/hero-b.png", False),
+                       (70, "ebook/cover-src/hero-a.png", True),     # broken cloud: a maybe since 31 Dec
+                       (70, "ebook/cover-src/hero-b.png", False),
                        (71, "docs/cover-touch-up/hero-b-no-numbers.png", False)):
         p = next(episode_dir(n, PP).glob(f)); v = S.clip(p) if p.suffix == ".mp4" else S.picture(p)
         check(f"real: {p.parts[3]} {p.stem[:40]} {'passes' if good else 'stops'}", (v is None) == good, v)

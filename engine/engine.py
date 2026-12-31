@@ -4241,6 +4241,9 @@ def cmd_run(mock, watch):
     provider = MockProvider(MOCK_ROOT) if mock else RealProvider(PP_VIDEOS)
     log(f"engine up — worker={WORKER} pid={os.getpid()} provider={provider.name} watch={watch}")
     check_locked_order()
+    import commission                                                      # noqa: PLC0415
+    log(f"   models: writing {commission.engine_model('ENGINE_COMMISSION_MODEL')}, card reviews "
+        f"{commission.engine_model('ENGINE_CARD_REVIEW_MODEL')} (engine/models.json)")
     if watch:
         log(f"   yard: up to {episodes_at_once()} episode(s) at once, "
             f"{heavy_slot.heavy_limit()} heavy job(s) at once (engine/capacity.json)")

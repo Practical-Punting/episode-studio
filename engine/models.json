@@ -1,0 +1,5 @@
+{
+  "_read_me": "The Claude model the engine writes and reviews with (Jodie, 31 Dec 2026). Passed with --model, so this laptop's Claude Code default and /model never change it. An environment variable of the same name overrides it.",
+  "ENGINE_COMMISSION_MODEL": "claude-opus-5-6",
+  "ENGINE_CARD_REVIEW_MODEL": "claude-opus-5-6"
+}

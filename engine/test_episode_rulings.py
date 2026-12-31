@@ -172,6 +172,7 @@ def brief_from(mod, ep, pp):
     seen = {}
     fake = types.ModuleType("commission")
     fake.TIMEOUT_SCRIPT_S = 1
+    fake.engine_model = lambda name: "claude-test"
     fake.verdict_instructions = lambda: "<<verdict>>"
     fake.commission = lambda **kw: seen.setdefault("prompt", kw["prompt"]) and {"_path": ""}
     fake.commission_with_repair = lambda **kw: kw["attempt"]()

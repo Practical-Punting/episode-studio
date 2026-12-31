@@ -5275,7 +5275,7 @@ class RealProvider:
             add_dirs=[REPO_DIR / "docs"],
             budget_usd=float(os.environ.get("ENGINE_COMMISSION_BUDGET_USD", "15")),
             timeout=com.TIMEOUT_S,
-            model=os.environ.get("ENGINE_COMMISSION_MODEL") or None,
+            model=com.engine_model("ENGINE_COMMISSION_MODEL"),
         )
 
     # ---- the THIRD call site: episode.json and the cards --------------------
@@ -5446,7 +5446,7 @@ class RealProvider:
                 if (d / "docs/spoken-words.txt").is_file() else None),
             # the board's own sentence while the writer works (#6)
             on_start=on_start,
-            model=os.environ.get("ENGINE_COMMISSION_MODEL") or None,
+            model=com.engine_model("ENGINE_COMMISSION_MODEL"),
         )
         return verdict
 
@@ -5612,7 +5612,7 @@ class RealProvider:
                 add_dirs=[REPO_DIR / "docs", skills, capture.parent],
                 budget_usd=float(os.environ.get("ENGINE_COMMISSION_BUDGET_USD", "15")),
                 timeout=com.TIMEOUT_SCRIPT_S,
-                model=os.environ.get("ENGINE_COMMISSION_MODEL") or None,
+                model=com.engine_model("ENGINE_COMMISSION_MODEL"),
             )
 
         if gate is None:
@@ -5714,7 +5714,7 @@ class RealProvider:
             # because a report is not an artefact.
             budget_usd=float(os.environ.get("ENGINE_COMMISSION_BUDGET_USD", "15")),
             timeout=com.TIMEOUT_S,
-            model=os.environ.get("ENGINE_COMMISSION_MODEL") or None,
+            model=com.engine_model("ENGINE_COMMISSION_MODEL"),
         )
         # 🔴 THE FOURTH GATE, AND IT IS THE ONE THAT MATTERS HERE.
         # commission() already proved: a valid envelope, a typed verdict of ok,

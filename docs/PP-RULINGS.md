@@ -1678,8 +1678,18 @@ thumbnails and outdoor clips. **Greyhound, harness and indoor lighting stay exac
 4. The shade behind the thumbnail and title card words is a deep warm tone, not navy: navy turned a golden sky
    slate grey (checked on the real thumbnail layout over six golden covers).
 
-**Its limit:** a very pale cream sky, close to white, is read as haze and made again once. A small or thin cloud low
-against a cream horizon can get by, so reject a grey sky by eye as well.
+**A MAYBE PASSES, WITH A NOTE IN THE LOG** (Jodie, 31 Dec 2026): *"If the measurements can't separate a
+borderline sky from a good one, let it pass and write a note in the log. Don't pay for a remake on a maybe: Jodie
+sees every cover when she picks one."* A clear pale sky warming to gold passes, and so does a mostly blue or gold
+sky with a little light cloud. A plainly grey, heavily clouded, dull or hazy sky still stops.
+
+**The case:** two good golden-hour pictures were called grey (three horses at the finish, three friends at the
+fence). Small copies of all four of her test pictures are in `engine/testdata/sky/`. **EP70 A now passes** as a
+maybe: it is bluer and brighter than the finish picture she ruled good, so nothing measured can stop one and keep
+the other. EP70 B and EP71 B still stop.
+
+**Its limit:** a very pale cream sky, close to white, is read as haze and made again once. A sky with light cloud
+gets through as a maybe, so reject a grey one by eye.
 
 **Enforced:** `broll_prompt_rules.LIGHTING_OUTDOOR` and `sunny_light`, `engine/sky_check.py`,
 `author_title_card.DEFAULT_SCRIM`, the thumbnail template. `engine/test_sunny_sky.py`.
@@ -1712,3 +1722,14 @@ the picture"* passes. **The case:** EP79's cover A was asked for with a starting
 episodes already finished.
 
 **Enforced:** `scene_variety.cover_faults` and `NOT_OFFERED`. `engine/test_scene_variety.py`.
+
+## A58 · 🤖 THE ENGINE WRITES AND REVIEWS ON OPUS, AND SAYS SO · **Jodie**, 31 Dec 2026
+
+The engine's writing and card reviews use Opus, whatever the laptop's Claude Code default is. Typing `/model` in a
+Claude Code tab must never change the engine's model. The laptop's own default is left alone.
+
+**The case:** the engine passed no model, so it used the laptop's default, which had moved to Sonnet.
+
+**Enforced:** `engine/models.json` (`ENGINE_COMMISSION_MODEL`, `ENGINE_CARD_REVIEW_MODEL`), passed as `--model` on
+every job by `commission.py`. The engine prints both at start-up and the model on every job. An environment
+variable of the same name overrides the file. `engine/test_engine_models.py`.

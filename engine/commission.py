@@ -569,6 +569,23 @@ def cli_path() -> Path | None:
     return fallback if fallback.is_file() else None
 
 
+MODELS_FILE = Path(__file__).with_name("models.json")
+
+
+def engine_model(name: str) -> str:
+    """The model for ENGINE_COMMISSION_MODEL or ENGINE_CARD_REVIEW_MODEL, from models.json.
+
+    NEVER the CLI's own default: on 31 Dec 2026 a /model typed in a Claude Code tab moved the
+    engine's writing and card reviews to another model and nothing said so."""
+    got = os.environ.get(name) or json.loads(MODELS_FILE.read_text(encoding="utf-8")).get(name)
+    if not got:
+        raise CommissionHalt(
+            "The studio does not know which writing assistant to use, so nothing was written and "
+            "nothing was spent.\nRetrying will not fix it until someone has looked at the machine.",
+            detail=f"{name} is not set and is not in {MODELS_FILE.name}")
+    return got
+
+
 def build_argv(cli: Path, prompt: str, add_dirs, tools, budget_usd, model,
                sealed: bool = False) -> list[str]:
     """The exact command line, built in one place so a test can assert the scope.
@@ -913,13 +930,15 @@ def _commission(*, prompt: str, place: Path, find_artefact, what: str,
     child_env = dict(os.environ)
     assert_subscription_wallet(cli, child_env, runner=runner, log=log)
 
+    # EVERY job names its model. A caller that passes none is a writing job.
+    model = model or engine_model("ENGINE_COMMISSION_MODEL")
     argv = strip_prompt_from_argv(
         build_argv(cli, prompt, add_dirs, tools, budget_usd, model, sealed), prompt)
     started = time.time()
     # ANYTHING THAT WAITS MUST SAY IT IS WAITING (CLAUDE.md fault #3): the START
     # of the work, not only its finish, and who it is waiting on.
     log(f"    commissioning {what} — a writer is working, up to {timeout}s, "
-        f"capped at ${budget_usd:.2f}", flush=True)
+        f"capped at ${budget_usd:.2f}, model {model}", flush=True)
     # …AND THE SAME SENTENCE WHERE A HUMAN CAN SEE IT. The run log is the studio's;
     # the board is Jodie's, and it was reading a step NAME ("Checking the inputs") for
     # twenty minutes while a writer worked normally. `on_start` lets the caller put the
@@ -956,7 +975,8 @@ def _commission(*, prompt: str, place: Path, find_artefact, what: str,
                 f"{', '.join(names)} - place scoping held)")
         log(f"    {what} written in {time.time() - started:.0f}s, "
             f"${float(env.get('total_cost_usd') or 0):.2f}, "
-            f"{env.get('num_turns', '?')} turn(s)")
+            f"{env.get('num_turns', '?')} turn(s)"
+            f" (ran on {', '.join(sorted(env.get('modelUsage') or {})) or 'model not reported'})")
         verdict["_path"] = str(path)
         verdict["_cost_usd"] = float(env.get("total_cost_usd") or 0)
         return verdict

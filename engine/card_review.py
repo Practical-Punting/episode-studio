@@ -331,7 +331,7 @@ def _commission(place: Path, prompt: str, out: str, what: str, timeout: int) -> 
                    find_artefact=lambda: target if target.is_file() else None,
                    budget_usd=float(os.environ.get("ENGINE_CARD_REVIEW_BUDGET_USD", "8")),
                    timeout=timeout, sealed=True,
-                   model=os.environ.get("ENGINE_CARD_REVIEW_MODEL") or None)
+                   model=com.engine_model("ENGINE_CARD_REVIEW_MODEL"))
     return json.loads(target.read_text(encoding="utf-8"))
 
 
