@@ -1733,3 +1733,14 @@ Claude Code tab must never change the engine's model. The laptop's own default i
 **Enforced:** `engine/models.json` (`ENGINE_COMMISSION_MODEL`, `ENGINE_CARD_REVIEW_MODEL`), passed as `--model` on
 every job by `commission.py`. The engine prints both at start-up and the model on every job. An environment
 variable of the same name overrides the file. `engine/test_engine_models.py`.
+
+## A59 · 🚶 NOBODY STANDS IN THE MIDDLE OF A RACECOURSE · **Jodie**, 2 Jan 2027
+
+> *"It looks like the people are standing in the middle of a racecourse. People do not usually stand in the middle of
+> race courses nor walk on the track. Please take these ideas into consideration when making future clips."*
+
+Racegoers and other people on foot are shown where the public really goes (the lawn, the stand, the fence), on the
+public side of the running rail. Never standing or walking on the track or out in the middle of the course.
+
+**The case:** EP84's child on dad's shoulders. The first clip had them on a dirt track; she kept the remake.
+**Refines** A56. **NOT ENFORCED YET:** the clip writer's words (`broll_prompt_rules.REAL_PLACES`) do not say this.
